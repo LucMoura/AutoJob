@@ -34,9 +34,14 @@ Trabalhar continuamente para encontrar oportunidades, adaptar o currículo e rea
 - `.specs/`, `.research/`, `.tasks/`, `.decisions/` — estado persistente
 
 ## Estado atual
-- Fase: **Fase 0 — bootstrap do projeto e da equipe de desenvolvimento**.
-- Workspace inicializado com configuração de agentes OpenCode e documentação base.
-- Nenhuma funcionalidade do produto implementada ainda.
+- Fase: **Fase 0 concluída; Fase 1 (Currículo) prestes a iniciar**.
+- Equipe OpenCode configurada e validada (T-0004); repo Git `main` com commit inicial `f0eceaa` (T-0005).
+- ADRs iniciais aceitas (ADR-0001..0004).
+- Pesquisa de fontes BR concluída (T-0009): MVP = Gupy → IEL-DF → Programathor; LinkedIn/Indeed/Glassdoor fora de automação; apply assistido.
+- Contratos de módulos especificados (T-0007): 5 specs em `.specs/` (resume, matching, automation, shared/types+events, db schema); auditoria independente em andamento.
+- Bootstrap técnico do monorepo (T-0010) implementado; QA APROVADO; auditoria em andamento; commit pendente de autorização.
+- Pesquisa de fontes internacionais (T-0012) em andamento.
+- Nenhuma funcionalidade de produto implementada ainda (apenas scaffolding/specs).
 
 ## Como rodar (a definir na implementação)
 Será documentado quando a Fase 1/infra estiver pronta (Docker Compose + serviços).

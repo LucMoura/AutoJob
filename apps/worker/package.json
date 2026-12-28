@@ -1,0 +1,13 @@
+{
+  "name": "@autojob/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "tsc -b --clean",
+    "start": "node dist/main.js",
+    "test": "vitest run"
+  }
+}

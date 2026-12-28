@@ -71,3 +71,5 @@ redis-data/
 *.dump
 *.sqlite
 *.db
+# Allow versioned Prisma migrations (ADR-0002)
+!packages/db/prisma/migrations/**/*.sql

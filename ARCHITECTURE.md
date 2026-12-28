@@ -70,10 +70,20 @@ Tipos/DTOs/enums/schemas zod, constantes, utilitários puros.
 - `.gitignore` bloqueia .env, storage, sessões, documentos reais.
 - Logs sem dados pessoais sensíveis.
 
+## Decisões registradas (ADRs)
+- `ADR-0001` (Aceita): monorepo `apps/*` + `packages/*`, **npm workspaces**, Node alvo **22 LTS**, TS strict ESM, ESLint 9 + Prettier, scripts npm simples.
+- `ADR-0002` (Aceita): **Prisma** + PostgreSQL 16; schema/migrations/seeds/repos em `packages/db`; snake_case; Postgres via Docker Compose.
+- `ADR-0003` (Aceita): **BullMQ + Redis 7**; filas `discover/analyze/tailor/apply/maintenance`; `apply` com concorrência 1 e zero retry automático; idempotência (idempotencyKey + `task_run`); heartbeats/stalled detection; kill switch em 3 camadas; graceful shutdown.
+- `ADR-0004` (Aceita): **Vitest** (unit/integração) + **Playwright Test** (E2E/fixtures locais, nunca sites reais em CI); coberturas mínimas por módulo; hierarquia `AppError` (code/retryable/cause); logging **pino** com privacidade dura; Conventional Commits.
+
+## Decisão de fontes de vagas (pesquisa T-0009)
+Detalhes em `.research/R-0001-fontes-viaveis-mvp.md`.
+- **MVP (ordem de implementação)**: 1) **Gupy** (JSON público zero-auth; risco: endpoint não-oficial → fallback SSR + health monitor), 2) **IEL-DF** (SSR público; melhor p/ Brasília/estágio), 3) **Programathor** (SSR + robots permissivo + sitemap).
+- **Logo depois**: GeekHunter (JSON-LD), vagas.com (páginas SEO permitidas).
+- **Fora de automação**: LinkedIn, Indeed, Glassdoor (robots/ToS proíbem; anti-bot) → apenas deep-link manual.
+- **Apply**: nenhuma fonte BR é 100% automatizável sem conta → **modo assistido** (sessão persistida com consentimento + confirmação explícita) é o padrão do MVP.
+
 ## Decisões pendentes
-- ORM: Prisma ou Knex (default sugerido: Prisma).
-- Primeira plataforma real para prova de candidatura.
-- Ordem das fontes de busca no MVP.
-- Idioma da UI (assumido PT-BR).
+- Idioma da UI (assumido PT-BR; confirmar).
 
 (Detalhar em ADRs na pasta `.decisions/`.)

@@ -1,0 +1,43 @@
+# Infra local de desenvolvimento (ADR-0002/ADR-0003).
+# Somente Postgres 16 + Redis 7. Sem segredos reais — valores default só para dev.
+name: autojob-infra
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: autojob-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-autojob}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-autojob_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-autojob}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    container_name: autojob-redis
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  pgdata:
+  redisdata:

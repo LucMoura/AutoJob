@@ -5,9 +5,10 @@
 - [x] Estrutura de agentes OpenCode (`.opencode/agents`, `opencode.jsonc`)
 - [x] Documentação base (PROJECT/ARCHITECTURE/ROADMAP/TASKS/AGENTS)
 - [x] Validar invocação/delegação dos agentes no OpenCode (3 subagentes em paralelo, formato ok)
-- [ ] Inicializar Git + `.gitignore` + commit inicial (via GIT-MANAGER, autorizado)
-- [ ] ADRs iniciais (stack/ORM/estrutura)
-- [ ] Contratos de módulo em `.specs/`
+- [x] Inicializar Git + `.gitignore` + commit inicial (via GIT-MANAGER, autorizado) — commit `f0eceaa` na branch `main`
+- [x] ADRs iniciais (stack/ORM/estrutura) — ADR-0001..0004 aceitas
+- [x] Pesquisa de viabilidade de fontes (T-0009) — MVP: Gupy → IEL-DF → Programathor; apply assistido
+- [x] Contratos de módulo em `.specs/` (T-0007) — 5 specs criadas; auditoria independente em andamento
 
 ## Fase 1 — Currículo
 - [ ] Monorepo/bootstrap técnico (TS, lint, test, packages)
@@ -19,9 +20,12 @@
 
 ## Fase 2 — Busca
 - [ ] Framework de JobSourceAdapter
-- [ ] 2-3 fontes públicas iniciais (a definir: Programathor/Remotar/página carreira)
-- [ ] Normalização + dedupe + persistência
+- [ ] Fonte #1: Gupy (JSON público; fallback SSR + health monitor)
+- [ ] Fonte #2: IEL-DF (SSR público)
+- [ ] Fonte #3: Programathor (SSR + sitemap)
+- [ ] Normalização + dedupe (incluindo cross-source) + persistência
 - [ ] Scheduler/worker BullMQ
+- [ ] (Fase posterior) GeekHunter, vagas.com; CIEE/Nube/Remotar como assistido/manual
 
 ## Fase 3 — Compatibilidade
 - [ ] Taxonomia/sinônimos
