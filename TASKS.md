@@ -25,14 +25,17 @@
 - [x] T-0010 Bootstrap técnico monorepo — **DONE** (QA+AUDITOR aprovados). Commit `b4a4eaa` (`chore(repo): bootstrap monorepo e base de planejamento`), sem `.specs/`, sem currículo, sem push. Ver `.tasks/T-0010-bootstrap-monorepo.md`.
 - [x] T-0011 Infra Docker Compose (postgres, redis) — entregue em T-0010 (`infra/docker-compose.yml` válido; Postgres16+Redis7 com healthchecks)
 - [x] T-0013 `packages/core/resume` extração PDF/DOCX — **DONE** (commit `9e3d27d`; build+21 testes; fixture sintética; teste real-PDF estrutural skipável)
-- [ ] T-0014 Parser/normalização de CV — **REVIEW** (3ª QA APROVOU; 176 testes + 2 skip (178 com PDF real), eslint/prettier ok; auditoria final em andamento)
+- [x] T-0014 Parser/normalização de CV — **DONE** (commit `d508c84`; QA 3ª rodada APROVADO; AUDITOR APROVADO COM RESSALVAS (M1/M2 tipos CV no shared pendentes nos PRs da spec v1.1.0; M3 cobertura ≥90% não medida — `@vitest/coverage-v8` ausente; L1-L6 menores); 176 testes +2 skip (178 com PDF local via env))
 - [x] T-0021 `packages/shared` enums/schemas/AppError/canTransition — **DONE** (commit `9e3d27d`; build+33 testes)
-- [ ] T-0015 API perfil/CV + upload
-- [ ] T-0016 UI perfil/CV
+- [ ] T-0022 `packages/shared` aditivo (PR-1/PR-2): tipos CV + schemas revisão/SettingsInput/HealthDto/links/logger subpath + constantes/erros
+- [ ] T-0023 `packages/core` re-export tipos CV do shared (PR-3) + alinhar parser/extração ao contrato
+- [ ] T-0024 `packages/db` migration `0002_resume_review` + seed/sourceRefs/defaults (PR-4)
+- [ ] T-0015 API perfil/CV + upload (PR-5, depende T-0022..T-0024)
+- [ ] T-0016 UI perfil/CV (PR-6, depende T-0022/T-0015 contrato)
 - [ ] T-0017 Tailoring determinístico + geração DOCX/PDF
 - [ ] T-0018 Validação anti-invenção + testes
 - [ ] T-0019 Bump `vitest` (3.x → 4/5) para resolver vulns dev-only (QA T-0010)
-- [x] T-0020 `packages/db` migrations base (Prisma `0001_init`) — entregue como T-0008 (em revisão QA/AUDITOR)
+- [x] T-0020 `packages/db` migrations base (Prisma `0001_init`) — entregue como T-0008
 
 ## Registro
 - 2026-12-28: Fase 0 iniciada. Ambiente verificado. Config de agentes e docs base criadas.
@@ -48,3 +51,5 @@
 - 2026-12-28: Fase 1 iniciada (T-0013 extração PDF/DOCX em andamento; T-0021 shared types em andamento).
 - 2026-12-28: T-0013/T-0021 implementados e validados localmente (build+test ok). Commit `9e3d27d` autorizado.
 - 2026-12-28: Próximo: T-0014 parser/estruturação de CV (determinístico, anti-invenção).
+- 2026-12-29: T-0014 concluído (3 rodadas QA + auditor APROVADO COM RESSALVAS). Commit `d508c84` autorizado e executado.
+- 2026-12-29: Specs Fase 1 v1.1.0 (API/UI/ADR-0005 + emendas shared/core/db) re-auditadas pelo ORCHESTRATOR: APROVADO COM RESSALVAS (B1-B7/M1-M12/L1-L6 endereçados; PR-1..PR-6 pendentes de implementação). Specs ainda não commitadas.

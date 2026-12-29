@@ -1,11 +1,13 @@
 # SPEC-db-schema-initial — Schema Postgres inicial (Prisma)
 
-- **Spec-Version:** 1.0.0
-- **Status:** Aprovada (base para T-0008/T-0012)
+- **Spec-Version:** 1.1.0 (emenda pós-auditoria da Fase 1)
+- **Status:** Aprovada (base para T-0008/T-0012; migração 0002 é pré-requisito de T-0015)
 - **Owner:** architect
 - **Módulo:** `packages/db` (`prisma/schema.prisma` + migrations)
-- **Depende de:** ADR-0002 (Prisma, Postgres 16, convenções de nomes), ADR-0003 (`task_run` como fonte auditável), `SPEC-shared-types-and-events` (enums), demais specs (campos derivados)
+- **Depende de:** ADR-0002 (Prisma, Postgres 16, convenções de nomes), ADR-0003 (`task_run` como fonte auditável), **ADR-0005** (rascunho/auth/storage), `SPEC-shared-types-and-events` v1.1.0 (enums/tipos/defaults), `SPEC-core-resume` v1.1.0, `SPEC-api-profile-resume` v1.1.0, demais specs (campos derivados)
 - **Convenções (ADR-0002 §5):** tabelas `snake_case` singular; `id` uuid para entidades de domínio, bigserial para logs/eventos; FK `<tabela>_id`; `created_at`/`updated_at` em todas; `idx_<tabela>_<cols>`, `uq_<tabela>_<cols>`, `ck_<tabela>_<desc>`. Enums Prisma `PascalCase` espelhando 1:1 os enums de `SPEC-shared §1`.
+
+**Nota de emenda (v1.1.0, 2026-12-28):** resolve a auditoria da Fase 1. Mudanças aditivas no schema/migração **0002_resume_review** (M1/M2/M3/M12/B4/B5): colunas `parsed_data`/`review_revision` (+ CHECK) em `resume_original`; `file_path`/`raw_text_path` passam a ser **relativos POSIX ao storage root sem prefixo `storage/`**; `education.location` documentada como **reservada/não usada na Fase 1** (B4); normalização determinística de dados legados (paths, `settings` `matching.weights`/`tailoring.config` de `updated_by='system'`, `source_refs` inválidos do seed); seed passa a usar `DEFAULT_SETTINGS` e `SourceRef[]` válido e `packages/db` passa a depender de `@autojob/shared`. O mapa completo está em `SPEC-api-profile-resume` §12.
 
 Notação: `!` = NOT NULL, `?` = nullable, `→` = FK, `⇉` = FK nullable. Tipos Prisma-ish (`String`, `Int`, `BigInt`, `DateTime`, `Json`, `Boolean`).
 
@@ -55,22 +57,29 @@ Arquivo de CV importado + estado do parsing.
 |---|---|---|
 | id | uuid PK | |
 | profile_id | uuid → profile | |
-| file_path | String | `storage/resumes/original/<id>.<ext>` |
+| file_path | String | **relativo POSIX ao storage root**: `resumes/original/<id>.<ext>` (**sem** prefixo `storage/` — v1.1.0/M3; leitura aceita legado `storage/...`) |
 | file_hash | String | sha256 |
-| mime_type | String | pdf/docx/txt |
-| size_bytes | Int | |
+| mime_type | String | `application/pdf`/OLE DOCX (`text/plain` reservado; upload TXT fora da Fase 1) |
+| size_bytes | Int | ≤ `MAX_RESUME_FILE_BYTES` (5 MiB fixo) |
 | parser_version | String? | |
 | parsed_at | DateTime? | |
-| raw_text_path | String? | `storage/resumes/raw/<id>.txt` (texto extraído, para auditoria) |
+| raw_text_path | String? | **relativo POSIX ao storage root**: `resumes/raw/<id>.txt` (sem `storage/`; texto extraído, para auditoria) |
 | status | Enum `ResumeOriginalStatus` | parsing/parsed/needs_review/confirmed/failed |
 | warnings | Json? | `ParseWarning[]` |
 | error | Json? | `{code,message}` quando failed |
+| parsed_data | Json? | **(migração 0002; aditivo, nullable)** `ResumeDraftData`: `{ schemaVersion:'1.0.0', parsedResume (imutável), review (editável) }` (SPEC-api-profile-resume §3.3) |
+| review_revision | Int NOT NULL default 0 | **(migração 0002; aditivo)** concorrência otimista: `PATCH /review` incrementa; `POST /confirm` **não** incrementa (B5) |
 | created_at / updated_at | DateTime | |
 
 - `uq_resume_original_file_hash (file_hash)` — impede reimportar o mesmo arquivo
 - `idx_resume_original_profile (profile_id)`
+- `ck_resume_original_review_revision`: `review_revision >= 0` (SQL manual na 0002; espelhar em comentário no `schema.prisma`)
+- Linhas legadas/seed podem ter `parsed_data = NULL` e `review_revision = 0` (leitura tolerada; `GET` retorna sem `parsedResume`/`review`). Leitura de `parsed_data` com major de schema desconhecido ou JSON inválido ⇒ `CONFIG_INVALID` 500 (não é corrigido por DB constraint).
+- **Migração 0002** também normaliza linhas existentes (idempotente): remove prefixo `storage/` de `file_path`/`raw_text_path`; corrige `settings` legados; corrige `source_refs` inválidos do seed (§4).
 
 ### 2.3 Itens canônicos do perfil (todas com `profile_id → profile!`, `resume_original_id ⇉ resume_original`, `edited_by_user Boolean! default false`, `source_refs Json?` = `SourceRef[]`, `created_at/updated_at`)
+
+- **`source_refs` (M12):** quando presente, deve ser `SourceRef[]` válido (`resumeOriginalId`, `section`, `rawExcerpt` literal não vazio, `confidence`; ver `SourceRefSchema` em `@autojob/shared/resume.ts`). Item `origin='user_provided'` (adicionado na revisão) grava `resume_original_id = NULL`, `source_refs = []`, `edited_by_user = true`; item procedente do parser mantém `resume_original_id` e `source_refs` do item revisado. Dados de seed legados com `{section, evidence}` (inválidos) são corrigidos deterministicamente pela migração 0002 e o seed novo grava `SourceRef[]` válido (§4).
 
 **`skill`**: `id` uuid PK, `name String!` (literal como no CV, preservado para CV-1; apenas N-5/trim na escrita), `name_normalized String!` (derivado determinístico: N-5 + casefold/lowercase + remoção de acento + collapse spaces; usado para dedupe/matching), `canonical_name String?`, `level Enum SkillLevel?`.
 - `uq_skill_profile_name (profile_id, name_normalized)` · `idx_skill_profile (profile_id)`
@@ -82,6 +91,7 @@ Arquivo de CV importado + estado do parsing.
 
 **`education`**: `id`, `institution String!`, `degree String?`, `field_of_study String?`, `start_date?`, `end_date?`, `location String?`.
 - `ck_education_end_after_start` (idem) · `idx_education_profile`
+- **`education.location` é reservada/não usada na Fase 1 (B4):** permanece na tabela para evolução futura, mas o contrato de revisão/confirm não a aceita nem a grava (fica `NULL`). O parser não a emite. Nenhum mapeamento para ela na confirmação (SPEC-api-profile-resume §3.4/§4.9).
 
 **`project`**: `id`, `name String!`, `description String?`, `url String?`, `start_date?`, `end_date?`, `skills_mentioned Json?`.
 - `idx_project_profile`
@@ -281,12 +291,15 @@ Histórico imutável de análises (uma linha por execução distinta).
 ### 2.12 `settings` (chave/valor global)
 | coluna | tipo | notas |
 |---|---|---|
-| key | String PK | ex.: `kill_switch`, `matching.weights` (SPEC-shared §5) |
-| value | Json | validado por zod na escrita (API única) |
-| updated_by | Enum `Actor` | |
+| key | String PK | ex.: `kill_switch`, `matching.weights` (SPEC-shared §5; mapa completo em `SPEC-api-profile-resume` §3.5) |
+| value | Json | validado por zod na escrita (API única); cada chave tem schema próprio (ex.: `MatchingWeightsSchema`, `DiscoverySettingsSchema`, `TailoringConfigSchema`) |
+| updated_by | Enum `Actor` | **`system`** (seed/migração) ou **`user`** (PUT da API); **nunca** `'api'` (B1; origem ≠ ator) |
 | created_at / updated_at | DateTime | |
 
-- Seed inicial insere todas as chaves default (idempotente, ADR-0002 §4).
+- **Fonte única dos defaults (M2):** `DEFAULT_SETTINGS`/`DEFAULT_MATCHING_WEIGHTS`/`DEFAULT_TAILORING_CONFIG` em `@autojob/shared` (`schemas.ts`). O seed (`packages/db/prisma/seed.ts`) importa `DEFAULT_SETTINGS` de `@autojob/shared` — `packages/db` passa a depender desse workspace — e insere apenas chaves ausentes (`updated_by='system'`), nunca sobrescrevendo linhas `updated_by='user'`.
+- **Normalização de legado (migração 0002):** linhas `updated_by='system'` com `matching.weights` antigo (5 chaves) ou `tailoring.config` divergente (`maxExperiences=5`, `maxSkillsListed=20`, `orderExperiencesBy='recency'`, etc.) são atualizadas para os defaults de `@autojob/shared` (JSON literais determinísticos); linhas `updated_by='user'` não são tocadas.
+- Valores persistidos seguem os tipos da tabela §5 de `SPEC-shared` (ex.: `kill_switch` boolean; `apply.paused_queues` array de `QueueName`; `tailoring.config` objeto de 6 campos).
+- Teste de drift (PR-4): literais da migração/seed devem ser deep-equal aos defaults de `@autojob/shared`.
 
 ### 2.13 `platform_session`
 | coluna | tipo | notas |
@@ -325,19 +338,35 @@ Deleções: `job`/`application` **não** usam cascade a partir de `profile` (ras
 ## 4. Migrations e seed (para T-0008/T-0012)
 
 - Migration inicial única `0001_init` gerada pelo Prisma para estrutura base; **CHECKs e constraints parciais/funcionais NÃO são expressáveis no `schema.prisma`** e devem ser aplicados via SQL manual na migration (gerar com `prisma migrate dev --create-only`/editar SQL; revisar diff). Política anti-drift: toda constraint SQL manual é listada abaixo e espelhada em comentário no `schema.prisma`; teste de integração (T-0012) valida presença das constraints no banco.
-- Constraints SQL manual (CHECK/partial/functional) neste v1:
-  - CHECKs: `ck_experience_end_after_start`, `ck_experience_current_open`, `ck_education_end_after_start`, `ck_certification_expires_after_issued`, `ck_job_last_seen_after_first`, `ck_job_analysis_score`, `ck_tailored_rendered_has_file`, `ck_application_submitted_confirmed`, `ck_application_paused_reason`, `ck_task_run_progress`, `ck_task_run_attempt_seq`.
+- Constraints SQL manual (CHECK/partial/functional) neste v1 (+ 0002):
+  - CHECKs: `ck_experience_end_after_start`, `ck_experience_current_open`, `ck_education_end_after_start`, `ck_certification_expires_after_issued`, `ck_job_last_seen_after_first`, `ck_job_analysis_score`, `ck_tailored_rendered_has_file`, `ck_application_submitted_confirmed`, `ck_application_paused_reason`, `ck_task_run_progress`, `ck_task_run_attempt_seq`, **`ck_resume_original_review_revision`** (0002: `review_revision >= 0`).
   - Unique parcial: `uq_summary_variant_primary (profile_id) WHERE is_primary = true`.
   - Uniques/índices padrão (`@@unique`/`@@index`) e FKs: mapeáveis no Prisma.
 - Enums Prisma com **mesmos nomes/valores** de SPEC-shared §1 (mapeamento `ApplicationStatus` ↔ enum `ApplicationStatus`).
-- Seed (ADR-0002 §4): 1 profile fictício, 1 resume_original sintético, itens canônicos fake, 1 job_source (`adapter_id='fixture-local'`), 3 jobs de fixture, settings defaults. Idempotente por upsert em chaves naturais (`email`, `adapter_id`, `key`, `file_hash`).
+
+### 4.1 Migração aditiva `0002_resume_review` (Fase 1 — pré-requisito de T-0015)
+- **Schema (espelhar em `schema.prisma`):** `resume_original.parsed_data Json?`; `resume_original.review_revision Int @default(0)` (NOT NULL); CHECK `ck_resume_original_review_revision`.
+- **Normalização determinística e idempotente de dados legados (SQL manual na 0002):**
+  1. **Paths (M3):** `UPDATE resume_original SET file_path = regexp_replace(file_path, '^storage/', ''), raw_text_path = CASE WHEN raw_text_path IS NULL THEN NULL ELSE regexp_replace(raw_text_path, '^storage/', '') END WHERE file_path LIKE 'storage/%' OR raw_text_path LIKE 'storage/%';`
+  2. **Settings de seed (M2):** para linhas `updated_by = 'system'`, substituir `matching.weights` por `DEFAULT_MATCHING_WEIGHTS` e `tailoring.config` por `DEFAULT_TAILORING_CONFIG` (JSON literais exatos de `SPEC-api-profile-resume` §3.4) quando `value IS DISTINCT FROM` o default. Linhas `updated_by <> 'system'` não são tocadas.
+  3. **`source_refs` de seed inválidos (M12):** em `skill`, `language`, `summary_variant` (e demais tabelas canônicas com `source_refs`), linhas cujo `source_refs` não valide como `SourceRef[]` (ex.: `{section, evidence}`) são reescritas deterministicamente: com `resume_original_id NOT NULL` ⇒ `[{ resumeOriginalId: resume_original_id, section: <seção canônica>, rawExcerpt: <campo literal primário>, confidence: 'high' }]` (`skill`/`language`/`summary`; campo primário `name`/`language`/`text`); com `resume_original_id IS NULL` ⇒ `[]` e `edited_by_user = true`. Arrays já válidos são preservados.
+- **Seed (`packages/db/prisma/seed.ts`):**
+  - Importa `DEFAULT_SETTINGS` de `@autojob/shared` (adicionar dependência de workspace em `packages/db/package.json`) e deriva os valores das 10 chaves (`SPEC-api-profile-resume` §3.5); insere apenas chaves ausentes com `updatedBy:'system'`.
+  - `resume_original` sintético: `file_path = 'resumes/original/fixture-resume-original-0001.pdf'`, `raw_text_path = 'resumes/raw/fixture-resume-original-0001.txt'` (POSIX relativos ao root, sem `storage/`); `parsed_data` permanece `null` (legado tolerado: GET retorna sem `parsedResume`/`review`, `reviewRevision: 0`, status `confirmed`).
+  - `source_refs` válidos usando o `resumeOriginal.id` real: skill `[{ resumeOriginalId, section:'skills', rawExcerpt:'TypeScript', confidence:'high' }]`; language `rawExcerpt:'Inglês'`, `section:'language'`; summary `rawExcerpt:'Resumo fictício confirmado pelo usuário.'`, `section:'summary'`.
+- **Testes de drift/contrato (PR-4):** (a) literais do seed/migração deep-equal a `DEFAULT_SETTINGS`/`DEFAULT_MATCHING_WEIGHTS`/`DEFAULT_TAILORING_CONFIG` de `@autojob/shared`; (b) `SourceRef[]` do seed validam em `SourceRefSchema`; (c) paths do seed passam em `resolveStoredPath` e não têm prefixo `storage/`; (d) aplicar 0002 sobre DB com seed legado corrige paths/weights/tailoring/source_refs e é idempotente.
+
+### 4.2 Seed base (ADR-0002 §4)
+- 1 profile fictício, 1 resume_original sintético, itens canônicos fake (com `source_refs` válido), 1 job_source (`adapter_id='fixture-local'`), 3 jobs de fixture, settings derivados de `DEFAULT_SETTINGS`. Idempotente por upsert em chaves naturais (`email`, `adapter_id`, `key`, `file_hash`); nunca sobrescreve `settings.updated_by='user'`.
 - Índices de FK: toda FK sem unique próprio ganha índice (listados acima); revisão no T-0012.
 
 ## 5. Compatibilidade
 
-- Colunas/enums novos (aditivos) ⇒ migration `ALTER TABLE ADD COLUMN`/`ADD VALUE`; sem backfill obrigatório no MVP (registrar quando necessário).
+- Colunas/enums novos (aditivos) ⇒ migration `ALTER TABLE ADD COLUMN`/`ADD VALUE`; sem backfill obrigatório no MVP (registrar quando necessário). A **`0002_resume_review`** é totalmente aditiva (`parsed_data` nullable, `review_revision` default 0, CHECK) e inclui apenas normalizações determinísticas/idempotentes de dados legados conhecidos (paths/settings `updated_by='system'`/`source_refs` de seed — §4.1), sem alterar histórico de eventos nem linhas `updated_by='user'`.
 - Renomear/remover coluna ou valor de enum ⇒ breaking: ADR + migration com plano de dados (histórico em `application_event`/`task_run` nunca é reescrito).
-- `Json` columns têm schema zod versionado em `packages/shared`; leitura tolerante a campos desconhecidos (forward-compat), escrita estrita.
+- `Json` columns têm schema zod versionado em `packages/shared` (`resume.ts`/`review.ts`/`schemas.ts`); leitura tolerante a campos desconhecidos (forward-compat), escrita estrita. `resume_original.parsed_data` é validado por `ResumeDraftDataSchema`; major desconhecido/corrupção no estado persistido ⇒ `CONFIG_INVALID` 500 na API (B6).
+- `education.location` permanece no schema como coluna reservada (não usada na Fase 1 — B4); removê-la ou passar a usá-la exigirá emenda/ADR.
+- `review_revision` é o token de concorrência otimista de `PATCH /review` e `POST /confirm`; confirm **não** incrementa (B5, ADR-0005).
 
 ## 6. Riscos/notas
 

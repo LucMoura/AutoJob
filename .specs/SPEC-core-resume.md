@@ -1,18 +1,29 @@
 # SPEC-core-resume — Contratos de CV: ParsedResume, TailoringPlan, IntegrityCheck
 
-- **Spec-Version:** 1.0.0
+- **Spec-Version:** 1.1.0 (emenda pós-auditoria da Fase 1)
 - **Status:** Aprovada (base para Fase 1)
 - **Owner:** architect
-- **Módulo:** `packages/core/resume` (+ consumo por `apps/api`, `apps/worker`, `packages/db`)
-- **Depende de:** ADR-0001 (camadas), ADR-0002 (schema/nomes), ADR-0004 (erros/testes); `SPEC-shared-types-and-events` (enums), `SPEC-db-schema-initial` (persistência)
+- **Módulo:** `packages/core/resume` (+ consumo por `apps/api`, `apps/worker`, `packages/db`, `apps/web` type-only via `@autojob/shared`)
+- **Depende de:** ADR-0001 (camadas), ADR-0002 (schema/nomes), ADR-0004 (erros/testes), **ADR-0005**; `SPEC-shared-types-and-events` v1.1.0 (enums/tipos compartilhados), `SPEC-db-schema-initial` v1.1.0 (persistência)
 - **Regra de ouro:** personalização = **selecionar / reordenar / destacar / truncar** informações reais. Nunca gerar, reescrever ou inferir conteúdo novo. Sem IA/LLM em runtime.
+
+**Nota de emenda (v1.1.0, 2026-12-28):** resolve a auditoria da Fase 1 (B1–B7, M1–M12, L1–L6). Mudanças: (a) **tipos do CV movidos** para `@autojob/shared/src/resume.ts` (M1) com re-export em `@autojob/core` (mesmos nomes/exports; sem runtime novo); (b) `sourceFile.path` passa a ser **relativo POSIX ao storage root** (`resumes/original/<id>.<ext>`, sem `storage/` — M3); (c) defaults de `TailoringRuleConfig` alinhados à fonte única `DEFAULT_TAILORING_CONFIG` de `@autojob/shared` (M2 — `maxExperiences=4`, `maxSkillsListed=20`); (d) documentação dos campos aditivos já emitidos pelo parser (`needsReview`, `nameNormalized`, `languageNormalized`, códigos de warning estendidos) e `RESUME_SCHEMA_VERSION='1.1.0'` / `PARSER_VERSION='0.1.0'`; (e) §7 formato/limites de extração da Fase 1 (M11); (f) §10 separa `VALIDATION_ERROR` (valor/contrato `ParsedResume`) de `CONFIG_INVALID` (estado persistido `parsed_data` — B6). Nenhum contrato/export é removido ou renomeado.
 
 ---
 
 ## 1. Tipos primitivos compartilhados
 
 ```ts
-// packages/shared (zod é a fonte da verdade; tipos via z.infer)
+// Tipos type-only localizados em packages/shared/src/resume.ts (PR-1; M1) e re-exportados
+// por @autojob/core (packages/core/src/resume/parser/types.ts — PR-3), mantendo os mesmos
+// nomes/exports públicos. Lista completa movida: PartialDate, SourceRef, SpecParseWarningCode,
+// ExtendedParseWarningCode, ParseWarningCode, ParseWarning, ParsedSkill, ParsedExperience,
+// ParsedEducation, ParsedCertification, ParsedLanguage, ParsedProject, ParsedContactLink,
+// ParsedContact, ResumeLanguage, ResumeMimeType, ParsedResumeSourceFile, ParsedResume,
+// SkillDictionaryEntry, ParseResumeInput, ParseResumeOptions.
+// Enum schemas/literals (Confidence, DatePrecision, ResumeSection, SkillLevel,
+// LanguageProficiency) vêm de @autojob/shared (enums.ts; §1 de SPEC-shared).
+// PARSER_VERSION e RESUME_SCHEMA_VERSION continuam constantes runtime em @autojob/core.
 
 type Confidence = 'high' | 'medium' | 'low';
 type DatePrecision = 'day' | 'month' | 'year';
@@ -47,27 +58,20 @@ interface SourceRef {
 
 ```ts
 interface ParsedResume {
-  schemaVersion: string;         // ex.: "1.0.0"
-  parserVersion: string;         // versão semver do parser (reprodutibilidade)
+  schemaVersion: string;         // RESUME_SCHEMA_VERSION atual = "1.1.0" (major 1; §10)
+  parserVersion: string;         // PARSER_VERSION semver do parser ("0.1.0"; reprodutibilidade)
   sourceFile: {
-    path: string;                // caminho em storage/resumes/original/
+    path: string;                // relativo POSIX ao storage root: "resumes/original/<id>.<ext>" (sem prefixo storage/ — M3)
     hash: string;                // sha256 do arquivo
     mimeType: 'application/pdf'
       | 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-      | 'text/plain';
+      | 'text/plain';            // text/plain reservado (upload TXT fora da Fase 1)
     sizeBytes: number;
   };
-  parsedAt: string;              // ISO-8601 UTC
+  parsedAt: string;              // ISO-8601 UTC (clock injetável/override de teste)
   language: 'pt-BR' | 'en' | 'es' | 'unknown'; // detectado por heurística de stopwords (determinística)
 
-  contact: {
-    fullName?: string;
-    email?: string;
-    phone?: string;
-    location?: string;           // cidade/UF ou país, como no original
-    links: { label?: string; url: string }[]; // LinkedIn, GitHub, portfólio
-    refs: SourceRef[];           // procedência dos dados de contato
-  };
+  contact: ParsedContact;        // { fullName?, email?, phone?, location?, links: ParsedContactLink[] (literal do CV), refs: SourceRef[] }
 
   summary?: { text: string; ref: SourceRef };
 
@@ -79,12 +83,16 @@ interface ParsedResume {
   projects: ParsedProject[];
 
   warnings: ParseWarning[];      // campos ignorados/ambíguos (revisão humana)
+  needsReview: boolean;          // aditivo: true se há warnings, ref confidence='low' ou item com needsReview=true
   stats: { pageCount?: number; wordCount: number; sectionCount: number };
 }
 
+interface ParsedContactLink { label?: string; url: string; } // `url` é o literal extraído (normalização só em review.profile.links — B7)
+
 interface ParsedSkill {
-  name: string;                  // como aparece no CV
-  canonicalName?: string;        // nome canônico da taxonomia (SPEC-core-matching §2)
+  name: string;                  // como aparece no CV (após N-5)
+  nameNormalized?: string;       // aditivo: N-CMP(name); chave derivada (dedupe/unique), nunca substitui o literal
+  canonicalName?: string;        // nome canônico da taxonomia (SPEC-core-matching §2); ausente sem dicionário
   level?: SkillLevel;            // só se afirmado explicitamente no texto
   refs: SourceRef[];
 }
@@ -98,7 +106,8 @@ interface ParsedExperience {
   endDate?: PartialDate;         // ausente + isCurrent=true => "atual"
   isCurrent: boolean;            // apenas se o texto afirma (ex.: "atual", "present")
   bullets: string[];             // descrições literais (sem reescrita)
-  skillsMentioned: string[];     // skills da taxonomia encontradas NESTE texto
+  skillsMentioned: string[];     // skills da taxonomia encontradas NESTE texto (vazio sem dicionário)
+  needsReview?: boolean;         // aditivo: ambiguidade/baixa confiança detectada no item
   refs: SourceRef[];
 }
 
@@ -108,6 +117,7 @@ interface ParsedEducation {
   fieldOfStudy?: string;
   startDate?: PartialDate;
   endDate?: PartialDate;
+  needsReview?: boolean;         // aditivo
   refs: SourceRef[];
 }
 
@@ -117,11 +127,13 @@ interface ParsedCertification {
   issuedAt?: PartialDate;
   expiresAt?: PartialDate;
   credentialId?: string;         // só se literal no texto
+  needsReview?: boolean;         // aditivo
   refs: SourceRef[];
 }
 
 interface ParsedLanguage {
   language: string;              // ex.: "Inglês"
+  languageNormalized?: string;   // aditivo: N-CMP(language); chave derivada
   proficiency?: LanguageProficiency; // só se afirmado explicitamente
   refs: SourceRef[];
 }
@@ -134,6 +146,7 @@ interface ParsedProject {
   startDate?: PartialDate;
   endDate?: PartialDate;
   skillsMentioned: string[];
+  needsReview?: boolean;         // aditivo
   refs: SourceRef[];
 }
 
@@ -143,13 +156,22 @@ interface ParseWarning {
   section?: ResumeSection;
   rawExcerpt?: string;
 }
-type ParseWarningCode =
+// SpecParseWarningCode (base):
+type SpecParseWarningCode =
   | 'SECTION_UNRECOGNIZED'   // bloco de texto não mapeado a nenhuma seção
   | 'DATE_AMBIGUOUS'         // ex.: "03/04" sem ano
   | 'FIELD_WITHOUT_SOURCE'   // candidato a campo sem procedência (descartado)
   | 'DUPLICATE_ENTRY_MERGED' // item duplicado mesclado
   | 'ENCODING_FALLBACK';     // texto re-decodido com encoding alternativo
+// ExtendedParseWarningCode (aditivo, já emitido pelo parser — §10):
+type ExtendedParseWarningCode =
+  | 'ITEM_WITHOUT_DATES'     // experiência/formação/projeto sem qualquer data
+  | 'FIELD_AMBIGUOUS'        // campo emitido com interpretação ambígua (revisão manual)
+  | 'INVALID_FIELD_DISCARDED'; // candidato rejeitado por validação (N-6)
+type ParseWarningCode = SpecParseWarningCode | ExtendedParseWarningCode;
 ```
+
+**Nota (M1):** os tipos acima (incluindo `ParsedContact`, `ParsedContactLink`, `ResumeLanguage`, `ResumeMimeType`, `ParsedResumeSourceFile`, `SkillDictionaryEntry`, `ParseResumeInput`, `ParseResumeOptions`) vivem em `packages/shared/src/resume.ts` (PR-1) e são re-exportados sem alteração por `@autojob/core` (PR-3), para que API/UI consumam os contratos sem runtime do parser. `ParsedResumeSchema`/`SourceRefSchema`/`PartialDateSchema` em `resume.ts` validam os campos e usam `.passthrough()` em objetos (forward-compat).
 
 ### 2.1 Regras de normalização (determinísticas)
 
@@ -165,7 +187,7 @@ type ParseWarningCode =
 
 ### 2.2 Fluxo de revisão
 
-`ParsedResume` é **proposta**. O usuário revisa/edição no dashboard; após confirmação, os itens viram dados canônicos do `profile` (tabelas `skill`, `experience`, … — ver SPEC-db-schema-initial). Itens com `confidence: 'low'` ou warnings exigem confirmação explícita (checkbox por item). O matching/tailoring usam **somente** dados canônicos confirmados.
+`ParsedResume` é **proposta**. O usuário revisa/edita no dashboard; após confirmação, os itens viram dados canônicos do `profile` (tabelas `skill`, `experience`, … — ver SPEC-db-schema-initial). Itens com `confidence: 'low'` (`needsReview`) exigem decisão explícita na revisão e warnings exigem reconhecimento (`warningsAcknowledged`) — contrato operacional na Fase 1 em `SPEC-api-profile-resume` §4.8/§4.9 e `SPEC-ui-profile-resume` §3.3. O matching/tailoring usam **somente** dados canônicos confirmados.
 
 ---
 
@@ -216,15 +238,16 @@ type TailoringOperation =
   | { op: 'truncate';  section: ResumeSection; itemId: string; maxBullets: number; keepOrder: 'original' }
   | { op: 'set-summary-variant'; summaryVariantId: string }; // seleciona UMA summary_variant canônica existente do perfil (SPEC-db §2.3)
 
-interface TailoringRuleConfig {           // configurável em settings (SPEC-db §settings)
-  maxExperiences: number;                 // default 5
+interface TailoringRuleConfig {           // configurável em settings (SPEC-db §settings); tipo compartilhado TailoringConfig
+  maxExperiences: number;                 // default 4
   maxBulletsPerExperience: number;        // default 4
-  maxSkillsListed: number;                // default 30
+  maxSkillsListed: number;                // default 20
   includeProjects: boolean;               // default true
   includeCertifications: boolean;         // default true
   orderExperiencesBy: 'recency' | 'relevance'; // default 'relevance' (relevance = score por item, §4.1)
 }
 ```
+- **Fonte única dos defaults (M2):** `DEFAULT_TAILORING_CONFIG` (e `DEFAULT_SETTINGS`) em `@autojob/shared` (`schemas.ts`) — valores atuais `{ maxExperiences: 4, maxBulletsPerExperience: 4, maxSkillsListed: 20, includeProjects: true, includeCertifications: true, orderExperiencesBy: 'relevance' }`. Este contrato e o seed/migração do DB devem referenciar/testar contra esses objetos (sem literais divergentes). `TailoringRuleConfig` é estruturalmente igual ao tipo `TailoringConfig` inferido de `TailoringConfigSchema` em `packages/shared`.
 
 ### 4.1 Geração do plano (algoritmo determinístico)
 
@@ -315,15 +338,26 @@ interface TemplateDescriptor {
 
 | code | status | retryable | quando |
 |---|---|---|---|
-| `RESUME_UNSUPPORTED_FORMAT` | 415 | false | extensão/MIME fora de pdf/docx/txt |
-| `RESUME_PARSE_FAILED` | 422 | false | extrator falhou ou texto ilegível |
-| `RESUME_EMPTY` | 422 | false | nenhum conteúdo extraído |
+| `RESUME_UNSUPPORTED_FORMAT` | 415 | false | extensão/MIME/magic bytes fora do suportado (Fase 1: somente PDF/DOCX; `text/plain`/TXT reservado para fase futura) |
+| `RESUME_FILE_TOO_LARGE` | 413 | false | **upload** acima de `MAX_RESUME_FILE_BYTES` (5 MiB fixo; usado pela API — ver SPEC-shared §6) |
+| `RESUME_PARSE_FAILED` | 422 | false | extrator falhou, arquivo inválido/protegido/acima dos limites ou parser falhou (motivo em `details.reason`: `PDF_ENCRYPTED`/`PDF_TOO_MANY_PAGES`/`PDF_INVALID`/`DOCX_INVALID`/`DOCX_LIMIT_EXCEEDED`/`EXTRACTION_FAILED`/`PARSER_FAILED`) |
+| `RESUME_EMPTY` | 422 | false | nenhum conteúdo extraído (`details.reason:'NO_TEXT'`) |
 | `RESUME_INTEGRITY_VIOLATION` | 422 | false | IntegrityCheck `ok=false` usado em fluxo que exige validado |
 | `RESUME_NOT_CONFIRMED` | 409 | false | tailoring/matching sobre perfil sem revisão confirmada |
 | `TEMPLATE_NOT_FOUND` | 500 | false | `id@version` inexistente |
 | `TEMPLATE_RENDER_FAILED` | 500 | true | falha de renderer/LibreOffice (transiente) |
 
-`details` obrigatório com `{ planHash?, violations? | parserVersion, excerpt? }` — **sem** conteúdo integral do CV além do trecho mínimo (privacidade, ADR-0004 §6).
+`details` obrigatório com `{ planHash?, violations? | parserVersion, excerpt? }` — **sem** conteúdo integral do CV além do trecho mínimo (privacidade, ADR-0004 §6). Em respostas HTTP de upload/parse (`apps/api`), `details` nunca inclui `excerpt`/texto; apenas `reason`/contagens (SPEC-api-profile-resume §5.6).
+
+### 7.1 Extração de arquivo na Fase 1 (M11)
+
+| Item | Contrato |
+|---|---|
+| PDF | `extractPdfText(buffer, { maxPdfPages })` — default/máx. Fase 1 **200 páginas** (`MAX_RESUME_PDF_PAGES`); PDF protegido por senha (`PasswordException`), inválido ou acima do limite lança erro; a API mapeia para `RESUME_PARSE_FAILED` (`PDF_ENCRYPTED`/`PDF_TOO_MANY_PAGES`/`PDF_INVALID`) sem expor mensagem da lib; PDF só imagem (texto vazio após N-5) ⇒ `RESUME_EMPTY {reason:'NO_TEXT'}`. |
+| DOCX | `extractDocxText(buffer)` — DOCX corrompido/leitura falhou ⇒ `RESUME_PARSE_FAILED {reason:'DOCX_INVALID'}`. **Guarda zip** (antes de chamar o extrator, em `apps/api` na Fase 1): diretório central com ≤ `MAX_DOCX_ENTRIES` (500) entradas, ≤ `MAX_DOCX_ENTRY_UNCOMPRESSED_BYTES` (10 MiB) por entrada descompactada, ≤ `MAX_DOCX_TOTAL_UNCOMPRESSED_BYTES` (50 MiB) total, razão ≤ `MAX_DOCX_COMPRESSION_RATIO` (100), sem `compressedSize=0` com `uncompressedSize>0`, sem ZIP64, e exige `word/document.xml`; violação de limite ⇒ `RESUME_PARSE_FAILED {reason:'DOCX_LIMIT_EXCEEDED'}`. ZIP inválido/sem `word/document.xml` ⇒ `415 RESUME_UNSUPPORTED_FORMAT {reason:'MAGIC_BYTES'}` na API. |
+| Falha genérica | Qualquer outra exceção de extração/parser ⇒ `RESUME_PARSE_FAILED` 422 (`EXTRACTION_FAILED`/`PARSER_FAILED`) sem vazar mensagem/cause. |
+| Contrato de erro tipado | Extratores atuais lançam `Error` genérico com mensagens distintas (senha/limite de páginas); a API faz o mapeamento por contrato documentado (testes cobrem). Migração para erros tipados no core é recomendada em refatoração futura (sem quebra deste contrato). |
+| Formatos/limites fixos | `MAX_RESUME_FILE_BYTES = 5 * 1024 * 1024` (5 MiB, sem override por env na Fase 1), `MAX_JSON_BODY_BYTES = 1 MiB`, constantes em `@autojob/shared/src/constants.ts` (SPEC-api §1.6). |
 
 ---
 
@@ -331,9 +365,9 @@ interface TemplateDescriptor {
 
 ```json
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "parserVersion": "0.1.0",
-  "sourceFile": { "path": "storage/resumes/original/9f1c….pdf", "hash": "ab12…", "mimeType": "application/pdf", "sizeBytes": 182334 },
+  "sourceFile": { "path": "resumes/original/9f1c….pdf", "hash": "ab12…", "mimeType": "application/pdf", "sizeBytes": 182334 },
   "parsedAt": "2026-12-28T12:00:00.000Z",
   "language": "pt-BR",
   "contact": {
@@ -355,6 +389,7 @@ interface TemplateDescriptor {
     }
   ],
   "warnings": [{ "code": "SECTION_UNRECOGNIZED", "message": "Seção 'Voluntariado' não mapeada; conteúdo ignorado.", "rawExcerpt": "Voluntariado…" }],
+  "needsReview": true,
   "stats": { "pageCount": 2, "wordCount": 611, "sectionCount": 6 }
 }
 ```
@@ -373,9 +408,11 @@ interface TemplateDescriptor {
 
 ## 10. Compatibilidade
 
-- Mudanças **aditivas** (campos opcionais, novos códigos de warning/violation): bump minor do `schemaVersion`; consumidores ignoram campos desconhecidos.
+- Mudanças **aditivas** (campos opcionais, novos códigos de warning/violation): bump minor do `schemaVersion`; consumidores ignoram campos desconhecidos. Estado atual: `RESUME_SCHEMA_VERSION='1.1.0'` e `PARSER_VERSION='0.1.0'` (campos aditivos `needsReview`, `nameNormalized`, `languageNormalized`, `ExtendedParseWarningCode`). `ResumeDraftData.schemaVersion` (envelope de `parsed_data`) é `'1.0.0'` (major 1), independente.
 - Mudanças **quebram** parsing/planos existentes (renomear campos, mudar semântica de hash): bump major + ADR + migração de dados (`parserVersion`/`planHash` antigos permanecem válidos como registro histórico).
-- `ParsedResume` com `schemaVersion` major superior ao suportado ⇒ erro `VALIDATION_ERROR` (rejeição explícita, nunca parse parcial silencioso).
+- **Schema major desconhecido (B6 — separação de erros):**
+  - `ParsedResume` validado como **valor/contrato em memória** (saída do parser, testes, validações de contrato) com `schemaVersion` fora de semver ou major ≠ 1 ⇒ `ResumeError` `VALIDATION_ERROR` (**400**) `details:{ schemaVersion, supportedMajor: 1 }` (rejeição explícita, nunca parse parcial silencioso). Helper `assertSupportedParsedResumeSchemaVersion(schemaVersion)` no core/shared.
+  - **Estado persistido** `resume_original.parsed_data` (envelope `ResumeDraftData` ou `parsedResume` embutido) corrompido ou com major desconhecido ⇒ `CONFIG_INVALID` (**500**) com `details.reason` `DRAFT_INVALID`/`DRAFT_SCHEMA_UNSUPPORTED` (tratado na API — SPEC-api-profile-resume §3.6). `CONFIG_INVALID` nunca é usado para body de request.
 
 ## 11. Testabilidade (ADR-0004)
 
