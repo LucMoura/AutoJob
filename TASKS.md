@@ -30,7 +30,7 @@
 - [ ] T-0022 `packages/shared` aditivo (PR-1/PR-2): tipos CV + schemas revisão/SettingsInput/HealthDto/links/logger subpath + constantes/erros
 - [ ] T-0023 `packages/core` re-export tipos CV do shared (PR-3) + alinhar parser/extração ao contrato
 - [ ] T-0024 `packages/db` migration `0002_resume_review` + seed/sourceRefs/defaults (PR-4)
-- [ ] T-0015 API perfil/CV + upload (PR-5, depende T-0022..T-0024)
+- [ ] T-0015 API perfil/CV + upload (PR-5, depende T-0022..T-0024) — **REVIEW** (MVP em `apps/api`; B-001..B-004 QA corrigidos; build+18 testes ok com DB mockado; pendente integração Postgres real/ACs completos)
 - [ ] T-0016 UI perfil/CV (PR-6, depende T-0022/T-0015 contrato)
 - [ ] T-0017 Tailoring determinístico + geração DOCX/PDF
 - [ ] T-0018 Validação anti-invenção + testes

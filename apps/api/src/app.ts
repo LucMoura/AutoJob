@@ -1,20 +1,112 @@
-/**
- * apps/api — Express + TS (ARCHITECTURE.md).
- * Bootstrap T-0010: apenas wiring ("hello"/healthz). Nenhuma rota de negócio.
- */
-import express, { type Express } from 'express';
+import express, { type Express, type Request, type Response, type NextFunction } from 'express';
+import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+import type { PrismaClient } from '@autojob/db';
+import { MAX_JSON_BODY_BYTES } from '@autojob/shared';
+import { createLogger } from '@autojob/shared/logger';
+import type { Logger } from 'pino';
+import { requestIdMiddleware } from './http/request-id.js';
+import { createAuthMiddleware } from './http/auth.js';
+import { errorHandler, notFoundHandler } from './http/errors.js';
+import { resolveStorageRoot } from './config/storage.js';
+import { EventsHub } from './services/events-service.js';
+import { createSettingsService } from './services/settings-service.js';
+import { createResumeService } from './services/resume-service.js';
+import { createHealthRouter } from './routes/health.js';
+import { createSettingsRouter } from './routes/settings.js';
+import { createResumesRouter } from './routes/resumes.js';
+import { createEventsRouter } from './routes/events.js';
+import { createMonotonicUlidFactory } from './lib/ulid.js';
 
-export function createApp(): Express {
+export interface CreateAppDeps {
+  db: PrismaClient;
+  authToken: string;
+  storageDir?: string;
+  logger?: Logger;
+  clock?: () => Date;
+  idFactory?: () => string;
+  eventIdFactory?: (nowMs: number) => string;
+  version?: string;
+}
+
+function readApiVersion(): string {
+  try {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const pkgPath = path.resolve(here, '..', 'package.json');
+    const raw = fs.readFileSync(pkgPath, 'utf8');
+    const pkg = JSON.parse(raw) as { version?: string };
+    return typeof pkg.version === 'string' ? pkg.version : '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
+
+export function createApp(deps: CreateAppDeps): Express {
+  if (!deps || !deps.db) {
+    throw new Error('createApp requires db');
+  }
+  if (!deps.authToken) {
+    throw new Error('createApp requires authToken');
+  }
+
+  const logger = deps.logger ?? createLogger('api');
+  const clock = deps.clock ?? (() => new Date());
+  const idFactory = deps.idFactory ?? (() => randomUUID());
+  const eventIdFactory = deps.eventIdFactory ?? createMonotonicUlidFactory();
+  const version = deps.version ?? readApiVersion();
+
+  const storageRoot = resolveStorageRoot(
+    deps.storageDir
+      ? { envDir: deps.storageDir }
+      : { envDir: process.env['AUTOJOB_STORAGE_DIR'] },
+  );
+
+  const events = new EventsHub({ logger, clock, eventIdFactory });
+  const settingsService = createSettingsService({ db: deps.db, events, clock });
+  const resumeService = createResumeService({ db: deps.db, storageRoot, logger, clock, idFactory, events });
+
   const app = express();
-  app.use(express.json());
+  app.disable('x-powered-by');
 
-  app.get('/', (_req, res) => {
-    res.json({ service: 'autojob-api', status: 'bootstrap' });
+  app.use(requestIdMiddleware);
+
+  // Global headers for /api/v1 responses (SSE overrides Cache-Control)
+  app.use('/api/v1', (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Pragma', 'no-cache');
+    next();
   });
 
+  // JSON parser (limit). Multipart is handled by multer on specific route.
+  app.use('/api/v1', express.json({ limit: MAX_JSON_BODY_BYTES }));
+
+  // Health (no auth) - must be before auth middleware
+  app.use('/api/v1', createHealthRouter({ db: deps.db, version, clock }));
+
+  // Legacy alias at root (no auth)
   app.get('/healthz', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  // Auth for remaining /api/v1 routes
+  app.use('/api/v1', createAuthMiddleware({ token: deps.authToken }));
+
+  // Authenticated routes
+  app.use('/api/v1', createSettingsRouter(settingsService));
+  app.use('/api/v1', createResumesRouter(resumeService));
+  app.use('/api/v1', createEventsRouter(events));
+
+  // 404 for unknown /api/v1 routes (after auth so we don't leak route existence? spec says 401 before; but unknown route under /api/v1 after auth is fine as 404)
+  app.use('/api/v1', notFoundHandler);
+
+  // Error handler
+  app.use(errorHandler(logger));
+
+  // expose for shutdown/tests
+  (app.locals as any).eventsHub = events;
+  (app.locals as any).storageRoot = storageRoot;
 
   return app;
 }
