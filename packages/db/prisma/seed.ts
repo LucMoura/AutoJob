@@ -1,13 +1,30 @@
 /**
- * Seed mínimo idempotente (ADR-0002 §4 / SPEC-db §4).
+ * Seed mínimo idempotente (ADR-0002 §4 / SPEC-db §4.2 / SPEC-api-profile-resume §3.7).
  * Dados fictícios explícitos — NUNCA currículo real / PII real.
  * Idempotente por upsert em chaves naturais (email, adapter_id, key, file_hash).
  */
 import { PrismaClient } from '@prisma/client';
+import { DEFAULT_SETTINGS } from '@autojob/shared';
 
-const prisma = new PrismaClient();
+/** Chaves canônicas de settings (SPEC-api-profile-resume §3.5) derivadas da fonte única. */
+function settingsDefaultsFromShared(): Array<{ key: string; value: unknown }> {
+  return [
+    { key: 'kill_switch', value: DEFAULT_SETTINGS.killSwitch },
+    { key: 'discovery.enabled', value: DEFAULT_SETTINGS.discovery.enabled },
+    { key: 'discovery.interval_minutes', value: DEFAULT_SETTINGS.discovery.intervalMinutes },
+    { key: 'matching.weights', value: DEFAULT_SETTINGS.matching.weights },
+    { key: 'matching.eligible_threshold', value: DEFAULT_SETTINGS.matching.eligibleThreshold },
+    { key: 'matching.review_threshold', value: DEFAULT_SETTINGS.matching.reviewThreshold },
+    { key: 'apply.mode', value: DEFAULT_SETTINGS.apply.mode },
+    { key: 'apply.daily_limit', value: DEFAULT_SETTINGS.apply.dailyLimit },
+    { key: 'apply.paused_queues', value: DEFAULT_SETTINGS.apply.pausedQueues },
+    { key: 'tailoring.config', value: DEFAULT_SETTINGS.tailoring },
+  ];
+}
 
 async function main() {
+  const prisma = new PrismaClient();
+  try {
   const now = new Date('2026-01-01T00:00:00.000Z');
 
   const profile = await prisma.profile.upsert({
@@ -30,13 +47,14 @@ async function main() {
     update: { status: 'confirmed', parsedAt: now },
     create: {
       profileId: profile.id,
-      filePath: 'storage/resumes/original/fixture-resume-original-0001.pdf',
+      // Caminho relativo POSIX ao storage root (sem prefixo `storage/`).
+      filePath: 'resumes/original/fixture-resume-original-0001.pdf',
       fileHash: 'sha256:fixture-resume-original-0001',
       mimeType: 'application/pdf',
       sizeBytes: 12345,
       parserVersion: 'fixture-v1',
       parsedAt: now,
-      rawTextPath: 'storage/resumes/raw/fixture-resume-original-0001.txt',
+      rawTextPath: 'resumes/raw/fixture-resume-original-0001.txt',
       status: 'confirmed',
       warnings: [],
     },
@@ -58,7 +76,14 @@ async function main() {
       canonicalName: 'TypeScript',
       level: 'advanced',
       editedByUser: false,
-      sourceRefs: [{ section: 'skills', evidence: 'TypeScript' }],
+      sourceRefs: [
+        {
+          resumeOriginalId: resumeOriginal.id,
+          section: 'skills',
+          rawExcerpt: 'TypeScript',
+          confidence: 'high',
+        },
+      ],
     },
   });
 
@@ -77,23 +102,38 @@ async function main() {
       languageNormalized: 'ingles',
       proficiency: 'intermediate',
       editedByUser: false,
-      sourceRefs: [{ section: 'language', evidence: 'Inglês intermediário' }],
+      sourceRefs: [
+        {
+          resumeOriginalId: resumeOriginal.id,
+          section: 'language',
+          rawExcerpt: 'Inglês intermediário',
+          confidence: 'high',
+        },
+      ],
     },
   });
 
   // summary_variant: garantir no máximo 1 primary (partial unique). Upsert por id determinístico.
   const summaryId = '00000000-0000-0000-0000-000000000101';
+  const summaryText = 'Resumo fictício confirmado pelo usuário.';
   await prisma.summaryVariant.upsert({
     where: { id: summaryId },
-    update: { text: 'Resumo fictício confirmado pelo usuário.', isPrimary: true },
+    update: { text: summaryText, isPrimary: true },
     create: {
       id: summaryId,
       profileId: profile.id,
       resumeOriginalId: resumeOriginal.id,
-      text: 'Resumo fictício confirmado pelo usuário.',
+      text: summaryText,
       isPrimary: true,
       editedByUser: true,
-      sourceRefs: [{ section: 'summary', evidence: 'Resumo confirmado' }],
+      sourceRefs: [
+        {
+          resumeOriginalId: resumeOriginal.id,
+          section: 'summary',
+          rawExcerpt: summaryText,
+          confidence: 'high',
+        },
+      ],
     },
   });
 
@@ -199,20 +239,7 @@ async function main() {
     });
   }
 
-  const settingsDefaults: Array<{ key: string; value: unknown }> = [
-    { key: 'kill_switch', value: false },
-    { key: 'discovery.enabled', value: true },
-    { key: 'discovery.interval_minutes', value: 60 },
-    { key: 'matching.weights', value: { skill: 0.4, experience: 0.3, education: 0.1, language: 0.1, location: 0.1 } },
-    { key: 'matching.eligible_threshold', value: 70 },
-    { key: 'matching.review_threshold', value: 50 },
-    { key: 'apply.mode', value: 'approved' },
-    { key: 'apply.daily_limit', value: 10 },
-    { key: 'apply.paused_queues', value: [] },
-    { key: 'tailoring.config', value: { maxExperiences: 5, maxBulletsPerExperience: 4, maxSkillsListed: 20, includeProjects: true, includeCertifications: true, orderExperiencesBy: 'recency' } },
-  ];
-
-  for (const entry of settingsDefaults) {
+  for (const entry of settingsDefaultsFromShared()) {
     await prisma.settings.upsert({
       where: { key: entry.key },
       update: {}, // idempotente: não sobrescreve valor já configurado
@@ -225,13 +252,18 @@ async function main() {
   }
 
   console.log('Seed OK:', { profile: profile.id, jobSource: jobSource.adapterId, jobs: jobs.length });
+  } finally {
+    await prisma.$disconnect();
+  }
 }
 
-main()
-  .catch((err) => {
+const isDirectRun =
+  typeof process.argv[1] === 'string' &&
+  import.meta.url === new URL(`file://${process.argv[1]}`).href;
+
+if (isDirectRun) {
+  main().catch((err) => {
     console.error('Seed failed:', err);
     process.exitCode = 1;
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
   });
+}

@@ -249,20 +249,26 @@ model Profile {
 }
 
 model ResumeOriginal {
-  id            String               @id @default(uuid()) @db.Uuid
-  profileId     String               @map("profile_id") @db.Uuid
-  filePath      String               @map("file_path")
-  fileHash      String               @map("file_hash")
-  mimeType      String               @map("mime_type")
-  sizeBytes     Int                  @map("size_bytes")
-  parserVersion String?              @map("parser_version")
-  parsedAt      DateTime?            @map("parsed_at") @db.Timestamptz(6)
-  rawTextPath   String?              @map("raw_text_path")
-  status        ResumeOriginalStatus
-  warnings      Json?                @db.JsonB
-  error         Json?                @db.JsonB
-  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id             String               @id @default(uuid()) @db.Uuid
+  profileId      String               @map("profile_id") @db.Uuid
+  // Caminho relativo POSIX ao storage root (sem prefixo `storage/`).
+  filePath       String               @map("file_path")
+  fileHash       String               @map("file_hash")
+  mimeType       String               @map("mime_type")
+  sizeBytes      Int                  @map("size_bytes")
+  parserVersion  String?              @map("parser_version")
+  parsedAt       DateTime?            @map("parsed_at") @db.Timestamptz(6)
+  // Caminho relativo POSIX ao storage root (sem prefixo `storage/`).
+  rawTextPath    String?              @map("raw_text_path")
+  status         ResumeOriginalStatus
+  warnings       Json?                @db.JsonB
+  error          Json?                @db.JsonB
+  // Rascunho de revisão (ResumeDraftData). NULL em linhas legadas/seed.
+  parsedData     Json?                @map("parsed_data") @db.JsonB
+  // Concorrência otimista da revisão (PATCH incrementa; confirm não incrementa).
+  reviewRevision Int                  @default(0) @map("review_revision")
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   profile         Profile          @relation(fields: [profileId], references: [id], onDelete: Restrict)
   skills          Skill[]
@@ -274,6 +280,7 @@ model ResumeOriginal {
   summaryVariants SummaryVariant[]
   tailoredResumes TailoredResume[]
 
+  // CHECK (SQL manual, 0002): ck_resume_original_review_revision (review_revision >= 0)
   @@unique([fileHash], map: "uq_resume_original_file_hash")
   @@index([profileId], map: "idx_resume_original_profile")
   @@map("resume_original")
@@ -338,6 +345,7 @@ model Education {
   fieldOfStudy     String?   @map("field_of_study")
   startDate        DateTime? @map("start_date") @db.Timestamptz(6)
   endDate          DateTime? @map("end_date") @db.Timestamptz(6)
+  // Reservado/não usado na Fase 1 (B4). Não remover; confirmação/revisão não grava.
   location         String?
   editedByUser     Boolean   @default(false) @map("edited_by_user")
   sourceRefs       Json?     @map("source_refs") @db.JsonB

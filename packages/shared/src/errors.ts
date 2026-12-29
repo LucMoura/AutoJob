@@ -16,6 +16,7 @@ export const ErrorCode = {
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
+  /** Estado/env/config persistida inválidos (não confundir com VALIDATION_ERROR de input). */
   CONFIG_INVALID: 'CONFIG_INVALID',
   DB_ERROR: 'DB_ERROR',
   QUEUE_UNAVAILABLE: 'QUEUE_UNAVAILABLE',
@@ -26,6 +27,8 @@ export const ErrorCode = {
   RESUME_EMPTY: 'RESUME_EMPTY',
   RESUME_INTEGRITY_VIOLATION: 'RESUME_INTEGRITY_VIOLATION',
   RESUME_NOT_CONFIRMED: 'RESUME_NOT_CONFIRMED',
+  /** Upload excede MAX_RESUME_FILE_BYTES (limite fixo). */
+  RESUME_FILE_TOO_LARGE: 'RESUME_FILE_TOO_LARGE',
   TEMPLATE_NOT_FOUND: 'TEMPLATE_NOT_FOUND',
   TEMPLATE_RENDER_FAILED: 'TEMPLATE_RENDER_FAILED',
   // Matching
@@ -54,6 +57,49 @@ export const ErrorCode = {
   TASK_ABORTED: 'TASK_ABORTED',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+
+/** Metadados HTTP padrão para códigos onde o contrato fixa status/retryable (aditivo). */
+export const ERROR_DEFAULTS: Partial<Record<ErrorCode, { statusCode: number; retryable: boolean }>> = {
+  [ErrorCode.VALIDATION_ERROR]: { statusCode: 400, retryable: false },
+  [ErrorCode.UNAUTHORIZED]: { statusCode: 401, retryable: false },
+  [ErrorCode.FORBIDDEN]: { statusCode: 403, retryable: false },
+  [ErrorCode.NOT_FOUND]: { statusCode: 404, retryable: false },
+  [ErrorCode.CONFLICT]: { statusCode: 409, retryable: false },
+  [ErrorCode.INTERNAL_ERROR]: { statusCode: 500, retryable: false },
+  [ErrorCode.CONFIG_INVALID]: { statusCode: 500, retryable: false },
+  [ErrorCode.DB_ERROR]: { statusCode: 500, retryable: true },
+  [ErrorCode.QUEUE_UNAVAILABLE]: { statusCode: 503, retryable: true },
+  [ErrorCode.KILL_SWITCH_ACTIVE]: { statusCode: 409, retryable: false },
+  [ErrorCode.RESUME_UNSUPPORTED_FORMAT]: { statusCode: 415, retryable: false },
+  [ErrorCode.RESUME_PARSE_FAILED]: { statusCode: 422, retryable: false },
+  [ErrorCode.RESUME_EMPTY]: { statusCode: 422, retryable: false },
+  [ErrorCode.RESUME_INTEGRITY_VIOLATION]: { statusCode: 422, retryable: false },
+  [ErrorCode.RESUME_NOT_CONFIRMED]: { statusCode: 409, retryable: false },
+  [ErrorCode.RESUME_FILE_TOO_LARGE]: { statusCode: 413, retryable: false },
+  [ErrorCode.TEMPLATE_NOT_FOUND]: { statusCode: 404, retryable: false },
+  [ErrorCode.TEMPLATE_RENDER_FAILED]: { statusCode: 500, retryable: false },
+  [ErrorCode.MATCHING_CONFIG_INVALID]: { statusCode: 500, retryable: false },
+  [ErrorCode.MATCHING_PROFILE_NOT_CONFIRMED]: { statusCode: 409, retryable: false },
+  [ErrorCode.MATCHING_TAXONOMY_INVALID]: { statusCode: 500, retryable: false },
+  [ErrorCode.APPLICATION_INVALID_TRANSITION]: { statusCode: 409, retryable: false },
+  [ErrorCode.APPLICATION_NOT_ELIGIBLE_AUTO]: { statusCode: 409, retryable: false },
+  [ErrorCode.APPLICATION_DAILY_LIMIT]: { statusCode: 429, retryable: true },
+  [ErrorCode.DEDUPE_CROSS_POSTING]: { statusCode: 409, retryable: false },
+  [ErrorCode.TAILORING_PLAN_INVALID]: { statusCode: 422, retryable: false },
+  [ErrorCode.CAPTCHA_DETECTED]: { statusCode: 409, retryable: false },
+  [ErrorCode.MFA_REQUIRED]: { statusCode: 409, retryable: false },
+  [ErrorCode.LOGIN_REQUIRED]: { statusCode: 409, retryable: false },
+  [ErrorCode.SESSION_EXPIRED]: { statusCode: 409, retryable: false },
+  [ErrorCode.DOM_UNEXPECTED]: { statusCode: 409, retryable: false },
+  [ErrorCode.JOB_CLOSED]: { statusCode: 409, retryable: false },
+  [ErrorCode.FORM_VALIDATION_FAILED]: { statusCode: 422, retryable: false },
+  [ErrorCode.SUBMIT_UNCONFIRMED]: { statusCode: 409, retryable: false },
+  [ErrorCode.EVIDENCE_CAPTURE_FAILED]: { statusCode: 500, retryable: false },
+  [ErrorCode.SOURCE_UNAVAILABLE]: { statusCode: 503, retryable: true },
+  [ErrorCode.SOURCE_RATE_LIMITED]: { statusCode: 429, retryable: true },
+  [ErrorCode.SOURCE_PARSE_FAILED]: { statusCode: 422, retryable: false },
+  [ErrorCode.TASK_ABORTED]: { statusCode: 409, retryable: false },
+};
 
 export interface AppErrorOptions {
   code: string;

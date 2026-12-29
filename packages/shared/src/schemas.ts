@@ -103,6 +103,63 @@ export const TailoringConfigSchema = z
 
 export type TailoringConfig = z.infer<typeof TailoringConfigSchema>;
 
+// --- Settings INPUT (escrita) — estrito, SEM defaults (SPEC-api §3.4 / B2/B3) ---
+export const DiscoverySettingsInputSchema = z
+  .object({
+    enabled: z.boolean(),
+    intervalMinutes: z.number().int().min(5).max(1440),
+  })
+  .strict();
+
+export const MatchingSettingsInputSchema = z
+  .object({
+    weights: MatchingWeightsSchema,
+    eligibleThreshold: z.number().int().min(0).max(100),
+    reviewThreshold: z.number().int().min(0).max(100),
+  })
+  .strict()
+  .superRefine((m, ctx) => {
+    if (m.reviewThreshold > m.eligibleThreshold) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'matching.reviewThreshold must be <= matching.eligibleThreshold',
+        path: ['reviewThreshold'],
+      });
+    }
+  });
+
+export const ApplySettingsInputSchema = z
+  .object({
+    mode: ApplicationModeSchema,
+    dailyLimit: z.number().int().min(1).max(200),
+    pausedQueues: z.array(QueueNameSchema),
+  })
+  .strict();
+
+export const TailoringConfigInputSchema = z
+  .object({
+    maxExperiences: z.number().int().min(1).max(20),
+    maxBulletsPerExperience: z.number().int().min(1).max(20),
+    maxSkillsListed: z.number().int().min(1).max(100),
+    includeProjects: z.boolean(),
+    includeCertifications: z.boolean(),
+    orderExperiencesBy: z.enum(['recency', 'relevance']),
+  })
+  .strict();
+
+export const SettingsInputSchema = z
+  .object({
+    killSwitch: z.boolean(),
+    discovery: DiscoverySettingsInputSchema,
+    matching: MatchingSettingsInputSchema,
+    apply: ApplySettingsInputSchema,
+    tailoring: TailoringConfigInputSchema,
+  })
+  .strict();
+
+export type SettingsInput = z.infer<typeof SettingsInputSchema>;
+
+
 // --- Settings (SPEC-shared §5) ---
 export const DEFAULT_SETTINGS = {
   killSwitch: false,
@@ -208,3 +265,13 @@ export const ApiListEnvelopeSchema = <T extends z.ZodTypeAny>(item: T) =>
       total: z.number().int().min(0),
     }),
   });
+
+// --- Health (SPEC-shared v1.1.0 / SPEC-api §4.1) ---
+export const HealthDtoSchema = z
+  .object({
+    status: z.enum(['ok', 'degraded']),
+    version: z.string().min(1),
+    db: z.enum(['ok', 'error']),
+    timestamp: z.string().datetime({ offset: true }),
+  })
+  .strict();

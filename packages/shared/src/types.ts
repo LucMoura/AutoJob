@@ -20,7 +20,7 @@ import type {
   TaskRunStatus,
   WorkMode,
 } from './enums.js';
-import type { MatchingWeightKey } from './schemas.js';
+import type { MatchingWeightKey, SettingsInput } from './schemas.js';
 
 // --- Matching (referenciado por JobAnalysisDto; SPEC-core-matching §5.2) ---
 export interface ScoreDimension {
@@ -185,24 +185,13 @@ export interface TaskRunDto {
   createdAt: string;
 }
 
-export interface SettingsDto {
-  killSwitch: boolean;
-  discovery: { enabled: boolean; intervalMinutes: number };
-  matching: {
-    weights: Record<string, number>;
-    eligibleThreshold: number;
-    reviewThreshold: number;
-  };
-  apply: { mode: ApplicationMode; dailyLimit: number; pausedQueues: QueueName[] };
-  tailoring: {
-    maxExperiences: number;
-    maxBulletsPerExperience: number;
-    maxSkillsListed: number;
-    includeProjects: boolean;
-    includeCertifications: boolean;
-    orderExperiencesBy: 'recency' | 'relevance';
-  };
-  updatedAt: string;
+export type SettingsDto = SettingsInput & { updatedAt: string };
+
+export interface HealthDto {
+  status: 'ok' | 'degraded';
+  version: string;
+  db: 'ok' | 'error';
+  timestamp: string;
 }
 
 export interface DashboardStatsDto {
