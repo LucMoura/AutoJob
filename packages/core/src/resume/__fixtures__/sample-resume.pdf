@@ -1,0 +1,44 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 170 >>
+stream
+BT /F1 14 Tf 72 720 Td (Jane Doe) Tj 0 -20 Td /F1 10 Tf (Software Engineer) Tj 0 -16 Td (Email: jane.doe@example.com) Tj 0 -24 Td (Skills: TypeScript, Node.js, SQL) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 7 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+7 0 obj
+<< /Length 143 >>
+stream
+BT /F1 12 Tf 72 720 Td (Experience) Tj 0 -18 Td /F1 10 Tf (Acme Corp - Developer - 2020 to 2023) Tj 0 -14 Td (- Built APIs and services.) Tj ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000253 00000 n 
+0000000474 00000 n 
+0000000544 00000 n 
+0000000670 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+864
+%%EOF

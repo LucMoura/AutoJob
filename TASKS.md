@@ -17,15 +17,16 @@
 | T-0006 | DONE | P1 | architect | ADRs iniciais (monorepo, ORM, filas, estrutura) | T-0003 | ADR-0001..0004 criadas e aceitas em `.decisions/` (npm workspaces, Prisma+Postgres16, BullMQ+Redis, Vitest/PlaywrightTest, pino, AppError) |
 | T-0007 | DONE | P1 | architect | Especificar contratos (CV, JobSource, ApplyAdapter, status) | T-0006 | 5 specs em `.specs/` aprovadas (reauditoria T-0007b: APROVADA) |
 | T-0007b | DONE | P0 | architect | Corrigir bloqueantes das specs (A1-A4,M1,M2) | T-0007 | Bloqueantes A1-A4,M1,M2 resolvidos; reauditoria APROVADA (ses_d4206745...) |
-| T-0008 | REVIEW | P1 | database | Schema inicial Postgres/Prisma (`0001_init`) | T-0007 | Implementado; QA reprovou por B1 (lixo CLI na migration) — **B1 corrigido**; seed command ajustado; AUDITOR APROVADO condicional. Aguardando autorização de commit. |
+| T-0008 | DONE | P1 | database | Schema inicial Postgres/Prisma (`0001_init`) | T-0007 | Commit `ae88c10`. QA/AUDITOR ok após correção B1. Pendências não-bloqueantes: M1 shared enums, depreciação prisma config. |
 | T-0009 | DONE | P1 | scraper | Pesquisa de viabilidade de fontes BR (ranking MVP) | - | `.research/R-0001-fontes-viaveis-mvp.md`: TOP3 MVP = Gupy → IEL-DF → Programathor; LinkedIn/Indeed/Glassdoor fora de automação; apply majoritariamente assistido |
 | T-0012 | DONE | P1 | scraper | Pesquisa de viabilidade de fontes INTERNACIONAIS (remoto) | - | `.research/R-0002-fontes-internacionais-remoto.md`: TOP5 = Himalayas API → ATS públicos (Greenhouse/Lever/Ashby) → WWR RSS → RemoteOK API → EU Remote Jobs; Wellfound/Arc/Turing/LinkedIn/Indeed/Glassdoor assistido/deep-link; Turing/Remote.co bloqueados |
 
 ## Backlog Fase 1 (a detalhar)
 - [x] T-0010 Bootstrap técnico monorepo — **DONE** (QA+AUDITOR aprovados). Commit `b4a4eaa` (`chore(repo): bootstrap monorepo e base de planejamento`), sem `.specs/`, sem currículo, sem push. Ver `.tasks/T-0010-bootstrap-monorepo.md`.
 - [x] T-0011 Infra Docker Compose (postgres, redis) — entregue em T-0010 (`infra/docker-compose.yml` válido; Postgres16+Redis7 com healthchecks)
-- [ ] T-0013 `packages/core/resume` extração PDF/DOCX (após specs/T-0008)
+- [ ] T-0013 `packages/core/resume` extração PDF/DOCX — **REVIEW** (implementado; build+21 testes ok; QA/auditoria pendente)
 - [ ] T-0014 Parser/normalização de CV
+- [ ] T-0021 `packages/shared` enums/schemas/AppError/canTransition — **REVIEW** (implementado; build+33 testes ok; QA/auditoria pendente)
 - [ ] T-0015 API perfil/CV + upload
 - [ ] T-0016 UI perfil/CV
 - [ ] T-0017 Tailoring determinístico + geração DOCX/PDF
@@ -43,4 +44,6 @@
 - 2026-12-28: T-0012 concluído: pesquisa de fontes internacionais (`.research/R-0002-fontes-internacionais-remoto.md`); TOP5: Himalayas → ATS públicos (GH/Lever/Ashby) → WWR RSS → RemoteOK → EU Remote Jobs.
 - 2026-12-28: T-0007 auditoria REPROVOU specs (A1-A4,M1,M2 bloqueantes). Correção delegada (T-0007b).
 - 2026-12-28: T-0007b correções aplicadas e reauditoria APROVADA. T-0008 liberada.
-- 2026-12-28: T-0008 implementado; QA apontou B1 (migration SQL contaminada) corrigido; auditor aprovou condicionalmente. Commit pendente autorização.
+- 2026-12-28: T-0008 implementado; QA apontou B1 (migration SQL contaminada) corrigido; auditor aprovou condicionalmente. Commit `ae88c10` autorizado e executado.
+- 2026-12-28: Fase 1 iniciada (T-0013 extração PDF/DOCX em andamento; T-0021 shared types em andamento).
+- 2026-12-28: T-0013/T-0021 implementados e validados localmente (build+test ok). Aguardando autorização de commit.
