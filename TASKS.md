@@ -17,7 +17,7 @@
 | T-0006 | DONE | P1 | architect | ADRs iniciais (monorepo, ORM, filas, estrutura) | T-0003 | ADR-0001..0004 criadas e aceitas em `.decisions/` (npm workspaces, Prisma+Postgres16, BullMQ+Redis, Vitest/PlaywrightTest, pino, AppError) |
 | T-0007 | DONE | P1 | architect | Especificar contratos (CV, JobSource, ApplyAdapter, status) | T-0006 | 5 specs em `.specs/` aprovadas (reauditoria T-0007b: APROVADA) |
 | T-0007b | DONE | P0 | architect | Corrigir bloqueantes das specs (A1-A4,M1,M2) | T-0007 | Bloqueantes A1-A4,M1,M2 resolvidos; reauditoria APROVADA (ses_d4206745...) |
-| T-0008 | TODO | P1 | database | Schema inicial Postgres/Prisma (`0001_init`) | T-0007 | Liberado; seguir SPEC-db + política M2 (CHECKs/partials via SQL manual) |
+| T-0008 | REVIEW | P1 | database | Schema inicial Postgres/Prisma (`0001_init`) | T-0007 | Implementado; QA reprovou por B1 (lixo CLI na migration) — **B1 corrigido**; seed command ajustado; AUDITOR APROVADO condicional. Aguardando autorização de commit. |
 | T-0009 | DONE | P1 | scraper | Pesquisa de viabilidade de fontes BR (ranking MVP) | - | `.research/R-0001-fontes-viaveis-mvp.md`: TOP3 MVP = Gupy → IEL-DF → Programathor; LinkedIn/Indeed/Glassdoor fora de automação; apply majoritariamente assistido |
 | T-0012 | DONE | P1 | scraper | Pesquisa de viabilidade de fontes INTERNACIONAIS (remoto) | - | `.research/R-0002-fontes-internacionais-remoto.md`: TOP5 = Himalayas API → ATS públicos (Greenhouse/Lever/Ashby) → WWR RSS → RemoteOK API → EU Remote Jobs; Wellfound/Arc/Turing/LinkedIn/Indeed/Glassdoor assistido/deep-link; Turing/Remote.co bloqueados |
 
@@ -31,7 +31,7 @@
 - [ ] T-0017 Tailoring determinístico + geração DOCX/PDF
 - [ ] T-0018 Validação anti-invenção + testes
 - [ ] T-0019 Bump `vitest` (3.x → 4/5) para resolver vulns dev-only (QA T-0010)
-- [ ] T-0020 `packages/db` migrations base (Prisma `0001_init`) — renomeado (era T-0012 backlog; ID conflitou com pesquisa internacional)
+- [x] T-0020 `packages/db` migrations base (Prisma `0001_init`) — entregue como T-0008 (em revisão QA/AUDITOR)
 
 ## Registro
 - 2026-12-28: Fase 0 iniciada. Ambiente verificado. Config de agentes e docs base criadas.
@@ -43,3 +43,4 @@
 - 2026-12-28: T-0012 concluído: pesquisa de fontes internacionais (`.research/R-0002-fontes-internacionais-remoto.md`); TOP5: Himalayas → ATS públicos (GH/Lever/Ashby) → WWR RSS → RemoteOK → EU Remote Jobs.
 - 2026-12-28: T-0007 auditoria REPROVOU specs (A1-A4,M1,M2 bloqueantes). Correção delegada (T-0007b).
 - 2026-12-28: T-0007b correções aplicadas e reauditoria APROVADA. T-0008 liberada.
+- 2026-12-28: T-0008 implementado; QA apontou B1 (migration SQL contaminada) corrigido; auditor aprovou condicionalmente. Commit pendente autorização.

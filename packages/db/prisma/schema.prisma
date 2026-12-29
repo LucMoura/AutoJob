@@ -1,0 +1,713 @@
+// Schema inicial AutoJob (T-0008 / SPEC-db-schema-initial v1.0.0).
+// Convenções: snake_case no DB via @map/@@map (ADR-0002). Enums 1:1 com SPEC-shared §1.
+// CHECKs/partials não expressáveis aqui ficam no SQL manual em migrations/0001_init/migration.sql.
+// Política anti-drift: toda constraint SQL manual é listada no migration e refletida aqui em comentário.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums (catálogo único SPEC-shared §1) ───────────────────────────────
+
+enum QueueName {
+  discover
+  analyze
+  tailor
+  apply
+  maintenance
+}
+
+enum TaskRunStatus {
+  queued
+  running
+  succeeded
+  failed
+  paused
+  cancelled
+}
+
+enum JobStatus {
+  discovered
+  analyzed
+  applied
+  closed
+  stale
+  archived
+}
+
+enum WorkMode {
+  remote
+  hybrid
+  onsite
+  unknown
+}
+
+enum SeniorityLevel {
+  intern
+  junior
+  mid
+  senior
+  lead
+  unknown
+}
+
+enum ContractType {
+  clt
+  pj
+  contract
+  temporary
+  internship
+  unknown
+}
+
+enum EligibilityDecision {
+  eligible
+  review
+  not_eligible
+}
+
+enum RequirementCategory {
+  skill
+  experience_years
+  education
+  certification
+  language
+  location
+  work_mode
+  authorization
+  other
+}
+
+enum RequirementLevel {
+  required
+  preferred
+}
+
+enum MatchState {
+  matched
+  partial
+  missing
+  unknown
+}
+
+enum ResumeOriginalStatus {
+  parsing
+  parsed
+  needs_review
+  confirmed
+  failed
+}
+
+enum TailoredResumeStatus {
+  planned
+  rendered
+  validated
+  failed
+  archived
+}
+
+enum Confidence {
+  high
+  medium
+  low
+}
+
+enum DatePrecision {
+  day
+  month
+  year
+}
+
+enum SkillLevel {
+  basic
+  intermediate
+  advanced
+  expert
+}
+
+enum LanguageProficiency {
+  basic
+  intermediate
+  advanced
+  fluent
+  native
+  unknown
+}
+
+enum ApplyState {
+  login
+  captcha
+  mfa
+  form
+  closed
+  unknown
+}
+
+enum EvidenceType {
+  screenshot
+  html
+  text
+  url
+}
+
+enum PlatformSessionStatus {
+  unknown
+  valid
+  expired
+  locked
+  error
+}
+
+enum ApplicationStatus {
+  draft
+  pending_approval
+  approved
+  in_progress
+  paused
+  submitted
+  failed
+  cancelled
+}
+
+enum ApplicationMode {
+  manual
+  approved
+  auto
+}
+
+enum Actor {
+  user
+  system
+  worker
+  automation
+}
+
+enum JobSourceKind {
+  scraper
+  api
+  rss
+}
+
+enum ResumeFormat {
+  pdf
+  docx
+}
+
+enum LogLevel {
+  debug
+  info
+  warn
+  error
+}
+
+enum ResumeSection {
+  contact
+  summary
+  skills
+  experience
+  education
+  certification
+  language
+  project
+  other
+}
+
+// ─── Models ──────────────────────────────────────────────────────────────
+
+model Profile {
+  id                  String   @id @default(uuid()) @db.Uuid
+  fullName            String   @map("full_name")
+  email               String
+  phone               String?
+  location            String?
+  headline            String?
+  summaryText         String?  @map("summary_text")
+  links               Json?    @db.JsonB
+  authorizationStatus String?  @map("authorization_status")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resumeOriginals  ResumeOriginal[]
+  skills           Skill[]
+  experiences      Experience[]
+  educations       Education[]
+  projects         Project[]
+  certifications   Certification[]
+  languages        Language[]
+  summaryVariants  SummaryVariant[]
+  jobAnalyses      JobAnalysis[]
+  tailoredResumes  TailoredResume[]
+  applications     Application[]
+
+  @@unique([email], map: "uq_profile_email")
+  @@map("profile")
+}
+
+model ResumeOriginal {
+  id            String               @id @default(uuid()) @db.Uuid
+  profileId     String               @map("profile_id") @db.Uuid
+  filePath      String               @map("file_path")
+  fileHash      String               @map("file_hash")
+  mimeType      String               @map("mime_type")
+  sizeBytes     Int                  @map("size_bytes")
+  parserVersion String?              @map("parser_version")
+  parsedAt      DateTime?            @map("parsed_at") @db.Timestamptz(6)
+  rawTextPath   String?              @map("raw_text_path")
+  status        ResumeOriginalStatus
+  warnings      Json?                @db.JsonB
+  error         Json?                @db.JsonB
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile         Profile          @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  skills          Skill[]
+  experiences     Experience[]
+  educations      Education[]
+  projects        Project[]
+  certifications  Certification[]
+  languages       Language[]
+  summaryVariants SummaryVariant[]
+  tailoredResumes TailoredResume[]
+
+  @@unique([fileHash], map: "uq_resume_original_file_hash")
+  @@index([profileId], map: "idx_resume_original_profile")
+  @@map("resume_original")
+}
+
+model Skill {
+  id               String      @id @default(uuid()) @db.Uuid
+  profileId        String      @map("profile_id") @db.Uuid
+  resumeOriginalId String?     @map("resume_original_id") @db.Uuid
+  name             String
+  nameNormalized   String      @map("name_normalized")
+  canonicalName    String?     @map("canonical_name")
+  level            SkillLevel?
+  editedByUser     Boolean     @default(false) @map("edited_by_user")
+  sourceRefs       Json?       @map("source_refs") @db.JsonB
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile        Profile         @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  resumeOriginal ResumeOriginal? @relation(fields: [resumeOriginalId], references: [id], onDelete: SetNull)
+
+  @@unique([profileId, nameNormalized], map: "uq_skill_profile_name")
+  @@index([profileId], map: "idx_skill_profile")
+  @@index([resumeOriginalId], map: "idx_skill_resume_original")
+  @@map("skill")
+}
+
+model Experience {
+  id               String         @id @default(uuid()) @db.Uuid
+  profileId        String         @map("profile_id") @db.Uuid
+  resumeOriginalId String?        @map("resume_original_id") @db.Uuid
+  company          String
+  role             String
+  location         String?
+  startDate        DateTime?      @map("start_date") @db.Timestamptz(6)
+  startPrecision   DatePrecision? @map("start_precision")
+  endDate          DateTime?      @map("end_date") @db.Timestamptz(6)
+  endPrecision     DatePrecision? @map("end_precision")
+  isCurrent        Boolean        @default(false) @map("is_current")
+  bullets          Json           @db.JsonB
+  skillsMentioned  Json?          @map("skills_mentioned") @db.JsonB
+  editedByUser     Boolean        @default(false) @map("edited_by_user")
+  sourceRefs       Json?          @map("source_refs") @db.JsonB
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile        Profile         @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  resumeOriginal ResumeOriginal? @relation(fields: [resumeOriginalId], references: [id], onDelete: SetNull)
+
+  // CHECKs (SQL manual): ck_experience_end_after_start, ck_experience_current_open
+  @@index([profileId], map: "idx_experience_profile")
+  @@index([resumeOriginalId], map: "idx_experience_resume_original")
+  @@map("experience")
+}
+
+model Education {
+  id               String    @id @default(uuid()) @db.Uuid
+  profileId        String    @map("profile_id") @db.Uuid
+  resumeOriginalId String?   @map("resume_original_id") @db.Uuid
+  institution      String
+  degree           String?
+  fieldOfStudy     String?   @map("field_of_study")
+  startDate        DateTime? @map("start_date") @db.Timestamptz(6)
+  endDate          DateTime? @map("end_date") @db.Timestamptz(6)
+  location         String?
+  editedByUser     Boolean   @default(false) @map("edited_by_user")
+  sourceRefs       Json?     @map("source_refs") @db.JsonB
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile        Profile         @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  resumeOriginal ResumeOriginal? @relation(fields: [resumeOriginalId], references: [id], onDelete: SetNull)
+
+  // CHECK (SQL manual): ck_education_end_after_start
+  @@index([profileId], map: "idx_education_profile")
+  @@index([resumeOriginalId], map: "idx_education_resume_original")
+  @@map("education")
+}
+
+model Project {
+  id               String    @id @default(uuid()) @db.Uuid
+  profileId        String    @map("profile_id") @db.Uuid
+  resumeOriginalId String?   @map("resume_original_id") @db.Uuid
+  name             String
+  description      String?
+  url              String?
+  startDate        DateTime? @map("start_date") @db.Timestamptz(6)
+  endDate          DateTime? @map("end_date") @db.Timestamptz(6)
+  skillsMentioned  Json?     @map("skills_mentioned") @db.JsonB
+  editedByUser     Boolean   @default(false) @map("edited_by_user")
+  sourceRefs       Json?     @map("source_refs") @db.JsonB
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile        Profile         @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  resumeOriginal ResumeOriginal? @relation(fields: [resumeOriginalId], references: [id], onDelete: SetNull)
+
+  @@index([profileId], map: "idx_project_profile")
+  @@index([resumeOriginalId], map: "idx_project_resume_original")
+  @@map("project")
+}
+
+model Certification {
+  id               String    @id @default(uuid()) @db.Uuid
+  profileId        String    @map("profile_id") @db.Uuid
+  resumeOriginalId String?   @map("resume_original_id") @db.Uuid
+  name             String
+  issuer           String?
+  issuedAt         DateTime? @map("issued_at") @db.Timestamptz(6)
+  expiresAt        DateTime? @map("expires_at") @db.Timestamptz(6)
+  credentialId     String?   @map("credential_id")
+  editedByUser     Boolean   @default(false) @map("edited_by_user")
+  sourceRefs       Json?     @map("source_refs") @db.JsonB
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile        Profile         @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  resumeOriginal ResumeOriginal? @relation(fields: [resumeOriginalId], references: [id], onDelete: SetNull)
+
+  // CHECK (SQL manual): ck_certification_expires_after_issued
+  @@index([profileId], map: "idx_certification_profile")
+  @@index([resumeOriginalId], map: "idx_certification_resume_original")
+  @@map("certification")
+}
+
+model Language {
+  id                 String               @id @default(uuid()) @db.Uuid
+  profileId          String               @map("profile_id") @db.Uuid
+  resumeOriginalId   String?              @map("resume_original_id") @db.Uuid
+  language           String
+  languageNormalized String               @map("language_normalized")
+  proficiency        LanguageProficiency?
+  editedByUser       Boolean              @default(false) @map("edited_by_user")
+  sourceRefs         Json?                @map("source_refs") @db.JsonB
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile        Profile         @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  resumeOriginal ResumeOriginal? @relation(fields: [resumeOriginalId], references: [id], onDelete: SetNull)
+
+  @@unique([profileId, languageNormalized], map: "uq_language_profile_language")
+  @@index([profileId], map: "idx_language_profile")
+  @@index([resumeOriginalId], map: "idx_language_resume_original")
+  @@map("language")
+}
+
+model SummaryVariant {
+  id               String   @id @default(uuid()) @db.Uuid
+  profileId        String   @map("profile_id") @db.Uuid
+  resumeOriginalId String?  @map("resume_original_id") @db.Uuid
+  text             String
+  isPrimary        Boolean  @default(false) @map("is_primary")
+  editedByUser     Boolean  @default(false) @map("edited_by_user")
+  sourceRefs       Json?    @map("source_refs") @db.JsonB
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile        Profile         @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  resumeOriginal ResumeOriginal? @relation(fields: [resumeOriginalId], references: [id], onDelete: SetNull)
+
+  // PARTIAL UNIQUE (SQL manual): uq_summary_variant_primary (profile_id) WHERE is_primary = true
+  @@index([profileId], map: "idx_summary_variant_profile")
+  @@index([resumeOriginalId], map: "idx_summary_variant_resume_original")
+  @@map("summary_variant")
+}
+
+model JobSource {
+  id              String        @id @default(uuid()) @db.Uuid
+  adapterId       String        @map("adapter_id")
+  name            String
+  kind            JobSourceKind
+  enabled         Boolean       @default(true)
+  config          Json          @db.JsonB
+  adapterVersion  String?       @map("adapter_version")
+  lastDiscoveryAt DateTime?     @map("last_discovery_at") @db.Timestamptz(6)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  jobs            Job[]
+  automationLogs  AutomationLog[]
+  taskRuns        TaskRun[]
+
+  @@unique([adapterId], map: "uq_job_source_adapter")
+  @@map("job_source")
+}
+
+model Job {
+  id                 String          @id @default(uuid()) @db.Uuid
+  jobSourceId        String          @map("job_source_id") @db.Uuid
+  externalId         String          @map("external_id")
+  title              String
+  company            String
+  urlRaw             String          @map("url_raw")
+  urlCanonical       String          @map("url_canonical")
+  fingerprint        String
+  contentFingerprint String          @map("content_fingerprint")
+  location           String?
+  workMode           WorkMode        @default(unknown) @map("work_mode")
+  contractType       ContractType?   @map("contract_type")
+  seniorityLevel     SeniorityLevel? @map("seniority_level")
+  postedAt           DateTime?       @map("posted_at") @db.Timestamptz(6)
+  descriptionText    String?         @map("description_text")
+  requirementsText   String?         @map("requirements_text")
+  status             JobStatus       @default(discovered)
+  rawPayload         Json?           @map("raw_payload") @db.JsonB
+  firstSeenAt        DateTime        @map("first_seen_at") @db.Timestamptz(6)
+  lastSeenAt         DateTime        @map("last_seen_at") @db.Timestamptz(6)
+  closedAt           DateTime?       @map("closed_at") @db.Timestamptz(6)
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  jobSource       JobSource        @relation(fields: [jobSourceId], references: [id], onDelete: Restrict)
+  analyses        JobAnalysis[]
+  tailoredResumes TailoredResume[]
+  applications    Application[]
+  taskRuns        TaskRun[]
+
+  // CHECK (SQL manual): ck_job_last_seen_after_first
+  @@unique([fingerprint], map: "uq_job_fingerprint")
+  @@unique([jobSourceId, externalId], map: "uq_job_source_external")
+  @@index([contentFingerprint], map: "idx_job_content_fingerprint")
+  @@index([status, createdAt(sort: Desc)], map: "idx_job_status_created")
+  @@index([postedAt], map: "idx_job_posted")
+  @@index([jobSourceId], map: "idx_job_source")
+  @@map("job")
+}
+
+model JobAnalysis {
+  id                  String              @id @default(uuid()) @db.Uuid
+  jobId               String              @map("job_id") @db.Uuid
+  profileId           String              @map("profile_id") @db.Uuid
+  score               Int
+  eligibility         EligibilityDecision
+  breakdown           Json                @db.JsonB
+  requirements        Json                @db.JsonB
+  matches             Json                @db.JsonB
+  blockers            Json                @db.JsonB
+  explanation         String
+  matcherVersion      String              @map("matcher_version")
+  taxonomyVersion     String              @map("taxonomy_version")
+  profileSnapshotHash String              @map("profile_snapshot_hash")
+  warnings            Json?               @db.JsonB
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  job             Job              @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  profile         Profile          @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  tailoredResumes TailoredResume[]
+
+  // CHECK (SQL manual): ck_job_analysis_score
+  @@unique([jobId, matcherVersion, profileSnapshotHash], map: "uq_job_analysis_dedupe")
+  @@index([jobId, createdAt(sort: Desc)], map: "idx_job_analysis_job_created")
+  @@index([profileId], map: "idx_job_analysis_profile")
+  @@map("job_analysis")
+}
+
+model TailoredResume {
+  id               String               @id @default(uuid()) @db.Uuid
+  resumeOriginalId String               @map("resume_original_id") @db.Uuid
+  profileId        String               @map("profile_id") @db.Uuid
+  jobId            String               @map("job_id") @db.Uuid
+  jobAnalysisId    String               @map("job_analysis_id") @db.Uuid
+  templateId       String               @map("template_id")
+  templateVersion  String               @map("template_version")
+  plan             Json                 @db.JsonB
+  planHash         String               @map("plan_hash")
+  inputsHash       String               @map("inputs_hash")
+  filePath         String?              @map("file_path")
+  fileHash         String?              @map("file_hash")
+  format           ResumeFormat?
+  integrityCheck   Json?                @map("integrity_check") @db.JsonB
+  status           TailoredResumeStatus @default(planned)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resumeOriginal ResumeOriginal @relation(fields: [resumeOriginalId], references: [id], onDelete: Restrict)
+  profile        Profile        @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  job            Job            @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  jobAnalysis    JobAnalysis    @relation(fields: [jobAnalysisId], references: [id], onDelete: Restrict)
+  applications   Application[]
+
+  // CHECK (SQL manual): ck_tailored_rendered_has_file
+  @@unique([resumeOriginalId, jobId, templateVersion, planHash], map: "uq_tailored_resume_dedupe")
+  @@index([jobId], map: "idx_tailored_resume_job")
+  @@index([status], map: "idx_tailored_resume_status")
+  @@index([profileId], map: "idx_tailored_resume_profile")
+  @@index([jobAnalysisId], map: "idx_tailored_resume_analysis")
+  @@map("tailored_resume")
+}
+
+model Application {
+  id               String            @id @default(uuid()) @db.Uuid
+  profileId        String            @map("profile_id") @db.Uuid
+  jobId            String            @map("job_id") @db.Uuid
+  tailoredResumeId String            @map("tailored_resume_id") @db.Uuid
+  status           ApplicationStatus @default(draft)
+  mode             ApplicationMode
+  pausedReason     String?           @map("paused_reason")
+  failReason       Json?             @map("fail_reason") @db.JsonB
+  submittedAt      DateTime?         @map("submitted_at") @db.Timestamptz(6)
+  confirmedAt      DateTime?         @map("confirmed_at") @db.Timestamptz(6)
+  confirmation     Json?             @db.JsonB
+  lastTaskRunId    String?           @map("last_task_run_id") @db.Uuid
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile        Profile        @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  job            Job            @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  tailoredResume TailoredResume @relation(fields: [tailoredResumeId], references: [id], onDelete: Restrict)
+  lastTaskRun    TaskRun?       @relation("ApplicationLastTaskRun", fields: [lastTaskRunId], references: [id], onDelete: SetNull)
+
+  events         ApplicationEvent[]
+  automationLogs AutomationLog[]
+  taskRuns       TaskRun[]          @relation("TaskRunApplication")
+
+  // CHECKs (SQL manual): ck_application_submitted_confirmed, ck_application_paused_reason
+  @@unique([jobId, profileId], map: "uq_application_job_profile")
+  @@index([status], map: "idx_application_status")
+  @@index([profileId, createdAt(sort: Desc)], map: "idx_application_profile_created")
+  @@index([tailoredResumeId], map: "idx_application_tailored_resume")
+  @@index([lastTaskRunId], map: "idx_application_last_task_run")
+  @@map("application")
+}
+
+model ApplicationEvent {
+  id            BigInt             @id @default(autoincrement())
+  applicationId String             @map("application_id") @db.Uuid
+  type          String
+  fromStatus    ApplicationStatus? @map("from_status")
+  toStatus      ApplicationStatus? @map("to_status")
+  actor         Actor
+  taskRunId     String?            @map("task_run_id") @db.Uuid
+  payload       Json?              @db.JsonB
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  taskRun     TaskRun?    @relation(fields: [taskRunId], references: [id], onDelete: SetNull)
+
+  // Append-only (sem updated_at). Repositório não expõe update/delete.
+  @@index([applicationId, id], map: "idx_application_event_app")
+  @@index([createdAt], map: "idx_application_event_created")
+  @@index([taskRunId], map: "idx_application_event_task_run")
+  @@map("application_event")
+}
+
+model AutomationLog {
+  id             BigInt      @id @default(autoincrement())
+  taskRunId      String?     @map("task_run_id") @db.Uuid
+  applicationId  String?     @map("application_id") @db.Uuid
+  jobSourceId    String?     @map("job_source_id") @db.Uuid
+  adapterId      String      @map("adapter_id")
+  adapterVersion String?     @map("adapter_version")
+  step           String
+  state          ApplyState?
+  level          LogLevel
+  message        String
+  evidencePath   String?     @map("evidence_path")
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  taskRun     TaskRun?     @relation(fields: [taskRunId], references: [id], onDelete: SetNull)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  jobSource   JobSource?   @relation(fields: [jobSourceId], references: [id], onDelete: SetNull)
+
+  // Append-only (sem updated_at).
+  @@index([taskRunId], map: "idx_automation_log_task")
+  @@index([applicationId, createdAt], map: "idx_automation_log_app")
+  @@index([createdAt], map: "idx_automation_log_created")
+  @@index([jobSourceId], map: "idx_automation_log_job_source")
+  @@map("automation_log")
+}
+
+model TaskRun {
+  id              String        @id @default(uuid()) @db.Uuid
+  queue           QueueName
+  idempotencyKey  String        @map("idempotency_key")
+  attemptSeq      Int           @default(1) @map("attempt_seq")
+  bullmqJobId     String?       @map("bullmq_job_id")
+  status          TaskRunStatus @default(queued)
+  attempts        Int           @default(0)
+  progress        Int?
+  payload         Json?         @db.JsonB
+  jobId           String?       @map("job_id") @db.Uuid
+  applicationId   String?       @map("application_id") @db.Uuid
+  jobSourceId     String?       @map("job_source_id") @db.Uuid
+  error           Json?         @db.JsonB
+  queuedAt        DateTime      @map("queued_at") @db.Timestamptz(6)
+  startedAt       DateTime?     @map("started_at") @db.Timestamptz(6)
+  finishedAt      DateTime?     @map("finished_at") @db.Timestamptz(6)
+  lastHeartbeatAt DateTime?     @map("last_heartbeat_at") @db.Timestamptz(6)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  job              Job?              @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  application      Application?      @relation("TaskRunApplication", fields: [applicationId], references: [id], onDelete: SetNull)
+  jobSource        JobSource?        @relation(fields: [jobSourceId], references: [id], onDelete: SetNull)
+  applicationEvents ApplicationEvent[]
+  automationLogs   AutomationLog[]
+  lastForApplications Application[]  @relation("ApplicationLastTaskRun")
+  lockedSessions   PlatformSession[] @relation("PlatformSessionLockedBy")
+
+  // CHECKs (SQL manual): ck_task_run_progress, ck_task_run_attempt_seq
+  @@unique([queue, idempotencyKey, attemptSeq], map: "uq_task_run_idempotency")
+  @@index([status, lastHeartbeatAt], map: "idx_task_run_stuck")
+  @@index([queue, createdAt(sort: Desc)], map: "idx_task_run_queue_created")
+  @@index([jobId], map: "idx_task_run_job")
+  @@index([applicationId], map: "idx_task_run_application")
+  @@index([jobSourceId], map: "idx_task_run_job_source")
+  @@map("task_run")
+}
+
+model Settings {
+  key       String   @id
+  value     Json     @db.JsonB
+  updatedBy Actor    @map("updated_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("settings")
+}
+
+model PlatformSession {
+  id               String                @id @default(uuid()) @db.Uuid
+  adapterId        String                @map("adapter_id")
+  userDataDir      String                @map("user_data_dir")
+  status           PlatformSessionStatus @default(unknown)
+  lastCheckedAt    DateTime?             @map("last_checked_at") @db.Timestamptz(6)
+  lockedAt         DateTime?             @map("locked_at") @db.Timestamptz(6)
+  lockedByTaskRunId String?              @map("locked_by_task_run_id") @db.Uuid
+  notes            String?
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  lockedByTaskRun TaskRun? @relation("PlatformSessionLockedBy", fields: [lockedByTaskRunId], references: [id], onDelete: SetNull)
+
+  @@unique([adapterId], map: "uq_platform_session_adapter")
+  @@index([lockedByTaskRunId], map: "idx_platform_session_locked_by")
+  @@map("platform_session")
+}
