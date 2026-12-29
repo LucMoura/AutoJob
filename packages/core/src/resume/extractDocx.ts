@@ -15,7 +15,9 @@ async function toBuffer(input: ResumeFileInput): Promise<Buffer> {
   if (input instanceof ArrayBuffer) {
     return Buffer.from(input);
   }
-  throw new Error('Entrada de DOCX inválida: esperado caminho (string), Uint8Array ou ArrayBuffer.');
+  throw new Error(
+    'Entrada de DOCX inválida: esperado caminho (string), Uint8Array ou ArrayBuffer.',
+  );
 }
 
 function formatMammothMessage(message: unknown): string | null {

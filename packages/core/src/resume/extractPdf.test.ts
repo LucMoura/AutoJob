@@ -7,7 +7,9 @@ import { extractPdfText } from './extractPdf.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixturePath = path.join(here, '__fixtures__', 'sample-resume.pdf');
-const realPdfPath = path.resolve(here, '../../../../CurriculoLucasMoura.pdf');
+const configuredRealPdf = process.env.AUTOJOB_LOCAL_RESUME_PDF;
+const realPdfPath = configuredRealPdf ? path.resolve(configuredRealPdf) : null;
+const hasRealPdf = realPdfPath !== null && existsSync(realPdfPath);
 
 describe('extractPdfText', () => {
   it('extrai texto normalizado e metadados básicos de PDF (path)', async () => {
@@ -30,7 +32,9 @@ describe('extractPdfText', () => {
 
   it('aceita Uint8Array (buffer)', async () => {
     const bytes = await readFile(fixturePath);
-    const result = await extractPdfText(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    const result = await extractPdfText(
+      new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+    );
 
     expect(result.pageCount).toBe(2);
     expect(result.text).toContain('Jane Doe');
@@ -71,15 +75,19 @@ describe('extractPdfText', () => {
     );
   });
 
-  const realPdfIt = existsSync(realPdfPath) ? it : it.skip;
-  realPdfIt('extração manual/local do CurriculoLucasMoura.pdf (não falha; sem vazar conteúdo)', async () => {
-    // Teste estrutural apenas: não imprime nem asserta conteúdo pessoal.
-    const result = await extractPdfText(realPdfPath);
-    expect(result.kind).toBe('pdf');
-    expect(result.pageCount).toBeGreaterThan(0);
-    expect(result.text.length).toBeGreaterThan(0);
-    expect(result.pages.length).toBe(result.pageCount);
-    // Garantia: warnings é array (pode conter avisos legítimos).
-    expect(Array.isArray(result.warnings)).toBe(true);
-  });
+  const realPdfIt = hasRealPdf ? it : it.skip;
+  realPdfIt(
+    'extração manual/local de PDF real via AUTOJOB_LOCAL_RESUME_PDF (sem vazar conteúdo)',
+    async () => {
+      if (!realPdfPath) throw new Error('AUTOJOB_LOCAL_RESUME_PDF não configurado');
+      // Teste estrutural apenas: não imprime nem asserta conteúdo pessoal.
+      const result = await extractPdfText(realPdfPath);
+      expect(result.kind).toBe('pdf');
+      expect(result.pageCount).toBeGreaterThan(0);
+      expect(result.text.length).toBeGreaterThan(0);
+      expect(result.pages.length).toBe(result.pageCount);
+      // Garantia: warnings é array (pode conter avisos legítimos).
+      expect(Array.isArray(result.warnings)).toBe(true);
+    },
+  );
 });

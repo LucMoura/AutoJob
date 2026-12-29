@@ -12,6 +12,10 @@ import type {
 
 const DEFAULT_MAX_PDF_PAGES = 200;
 
+type PdfDocumentInitParameters = Parameters<typeof pdfjs.getDocument>[0];
+type PdfLoadingTask = ReturnType<typeof pdfjs.getDocument>;
+type PdfDocument = Awaited<PdfLoadingTask['promise']>;
+
 interface PdfTextItem {
   str: string;
   transform?: number[];
@@ -44,9 +48,18 @@ async function toUint8Array(input: ResumeFileInput): Promise<Uint8Array> {
   throw new Error('Entrada de PDF inválida: esperado caminho (string), Uint8Array ou ArrayBuffer.');
 }
 
+function stripControlChars(value: string): string {
+  let result = '';
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (!(code <= 0x1f || code === 0x7f)) result += value[i];
+  }
+  return result;
+}
+
 function normalizeMetadataValue(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
-  const normalized = value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  const normalized = stripControlChars(value).trim();
   return normalized.length > 0 ? normalized : undefined;
 }
 
@@ -115,8 +128,7 @@ function groupItemsIntoLines(items: PdfTextItem[]): string[] {
 }
 
 async function extractPageText(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  doc: any,
+  doc: PdfDocument,
   pageNumber: number,
 ): Promise<{ lines: string[]; warning?: string }> {
   const page = await doc.getPage(pageNumber);
@@ -163,10 +175,10 @@ export async function extractPdfText(
     isEvalSupported: false,
     useSystemFonts: true,
     disableWorker: true,
-  } as any;
-  const loadingTask: any = pdfjs.getDocument(pdfOptions);
+  } as PdfDocumentInitParameters & { disableWorker: boolean };
+  const loadingTask: PdfLoadingTask = pdfjs.getDocument(pdfOptions);
 
-  let doc: any;
+  let doc: PdfDocument;
   try {
     doc = await loadingTask.promise;
   } catch (err) {
@@ -180,9 +192,7 @@ export async function extractPdfText(
       throw new Error('PDF inválido: documento sem páginas.');
     }
     if (pageCount > maxPages) {
-      throw new Error(
-        `PDF excede o limite de páginas suportado (${pageCount} > ${maxPages}).`,
-      );
+      throw new Error(`PDF excede o limite de páginas suportado (${pageCount} > ${maxPages}).`);
     }
 
     const warnings: string[] = [];
@@ -199,7 +209,12 @@ export async function extractPdfText(
       });
     }
 
-    const text = normalizeExtractedText(pages.map((p) => p.text).filter(Boolean).join('\n\n'));
+    const text = normalizeExtractedText(
+      pages
+        .map((p) => p.text)
+        .filter(Boolean)
+        .join('\n\n'),
+    );
 
     if (!text) {
       warnings.push('Nenhum texto extraível foi encontrado no PDF.');
@@ -227,8 +242,11 @@ export async function extractPdfText(
     };
   } finally {
     try {
-      if (doc && typeof doc.destroy === 'function') {
-        await doc.destroy();
+      // Compatibilidade entre versões do pdfjs: versões antigas expõem destroy()
+      // no documento; na atual o destroy fica na loadingTask.
+      const docWithDestroy = doc as PdfDocument & { destroy?: () => Promise<void> };
+      if (typeof docWithDestroy.destroy === 'function') {
+        await docWithDestroy.destroy();
       }
     } catch {
       // cleanup best-effort; não mascarar erro original

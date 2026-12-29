@@ -11,3 +11,6 @@ export type {
   ResumeExtractionResult,
   ResumeFileInput,
 } from './types.js';
+
+// Parser determinístico (T-0014) — SPEC-core-resume.
+export * from './parser/index.js';

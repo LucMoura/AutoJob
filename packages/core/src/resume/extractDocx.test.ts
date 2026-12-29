@@ -48,7 +48,9 @@ describe('extractDocxText', () => {
   });
 
   it('falha com mensagem clara para arquivo vazio', async () => {
-    await expect(extractDocxText(new Uint8Array())).rejects.toThrow('DOCX inválido: arquivo vazio.');
+    await expect(extractDocxText(new Uint8Array())).rejects.toThrow(
+      'DOCX inválido: arquivo vazio.',
+    );
   });
 
   it('falha com mensagem clara para entrada inválida', async () => {

@@ -24,9 +24,9 @@
 ## Backlog Fase 1 (a detalhar)
 - [x] T-0010 Bootstrap técnico monorepo — **DONE** (QA+AUDITOR aprovados). Commit `b4a4eaa` (`chore(repo): bootstrap monorepo e base de planejamento`), sem `.specs/`, sem currículo, sem push. Ver `.tasks/T-0010-bootstrap-monorepo.md`.
 - [x] T-0011 Infra Docker Compose (postgres, redis) — entregue em T-0010 (`infra/docker-compose.yml` válido; Postgres16+Redis7 com healthchecks)
-- [ ] T-0013 `packages/core/resume` extração PDF/DOCX — **REVIEW** (implementado; build+21 testes ok; QA/auditoria pendente)
-- [ ] T-0014 Parser/normalização de CV
-- [ ] T-0021 `packages/shared` enums/schemas/AppError/canTransition — **REVIEW** (implementado; build+33 testes ok; QA/auditoria pendente)
+- [x] T-0013 `packages/core/resume` extração PDF/DOCX — **DONE** (commit `9e3d27d`; build+21 testes; fixture sintética; teste real-PDF estrutural skipável)
+- [ ] T-0014 Parser/normalização de CV — **REVIEW** (3ª QA APROVOU; 176 testes + 2 skip (178 com PDF real), eslint/prettier ok; auditoria final em andamento)
+- [x] T-0021 `packages/shared` enums/schemas/AppError/canTransition — **DONE** (commit `9e3d27d`; build+33 testes)
 - [ ] T-0015 API perfil/CV + upload
 - [ ] T-0016 UI perfil/CV
 - [ ] T-0017 Tailoring determinístico + geração DOCX/PDF
@@ -46,4 +46,5 @@
 - 2026-12-28: T-0007b correções aplicadas e reauditoria APROVADA. T-0008 liberada.
 - 2026-12-28: T-0008 implementado; QA apontou B1 (migration SQL contaminada) corrigido; auditor aprovou condicionalmente. Commit `ae88c10` autorizado e executado.
 - 2026-12-28: Fase 1 iniciada (T-0013 extração PDF/DOCX em andamento; T-0021 shared types em andamento).
-- 2026-12-28: T-0013/T-0021 implementados e validados localmente (build+test ok). Aguardando autorização de commit.
+- 2026-12-28: T-0013/T-0021 implementados e validados localmente (build+test ok). Commit `9e3d27d` autorizado.
+- 2026-12-28: Próximo: T-0014 parser/estruturação de CV (determinístico, anti-invenção).
