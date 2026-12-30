@@ -35,7 +35,7 @@
 - [ ] T-0017 Tailoring determinístico + geração DOCX/PDF
 - [ ] T-0018 Validação anti-invenção + testes
 - [ ] T-0019 Bump `vitest` (3.x → 4/5) para resolver vulns dev-only (QA T-0010)
-- [ ] T-0025 E2E integração real Postgres/API/UI — **BLOCKED** (2026-12-29: executado contra Postgres real local 127.0.0.1:5432; fluxo PDF+settings+confirm OK; DOCX upload falha 500 `PARSED_RESUME_SHAPE_INVALID` por experience com company/role vazios; seed drift corrigido localmente em `packages/db/prisma/seed.ts` (não commitado); prisma CLI quebrada por jiti/createJiti — migrations aplicadas via psql). Ver `.tasks/T-0025-e2e-integracao-real.md`.
+- [x] T-0025 E2E integração real Postgres/API/UI — **DONE (parcial UI browser)** (2026-12-29: E2E real Postgres+API reexecutado; A1 prisma/jiti corrigido com override `c12.jiti`; A2 parser DOCX corrigido (groupEntries+guarda) + teste regressão; A3 seed corrigido; A4 confirm idempotente conforme spec. PDF/DOCX upload+parse+confirm OK; UI build ok; smoke browser Playwright pendente). Ver `.tasks/T-0025-e2e-integracao-real.md`.
 - [x] T-0020 `packages/db` migrations base (Prisma `0001_init`) — entregue como T-0008
 
 ## Registro
@@ -57,3 +57,4 @@
 - 2026-12-29: PR-1..PR-4 implementados (shared/core/db) commit `ce78ead`. PR-5 API MVP commit `af7e5e5`. PR-6 UI MVP commit `5aa1e73`.
 - 2026-12-29: Revisão de segurança (RESSALVAS M1-M4/L1-L2): M3 docker ports loopback aplicado; L1 guard DOCX OOB aplicado. QA geral: build/test ok, lint/format gates restaurados (0 erros lint). Testes reforçados (API 48, Web 17). E2E Postgres real bloqueado por permissão no docker.sock.
 - 2026-12-29: T-0025 tentada/executada parcialmente com Postgres real local (já disponível em 127.0.0.1:5432). Fluxo API+DB OK para PDF (upload/parse/get/list/current/confirm + settings round-trip + 409 em patch de confirmado). Achados: A1 prisma CLI quebrada (jiti/createJiti) => migrations via psql; A2 BUG bloqueante DOCX upload 500 `PARSED_RESUME_SHAPE_INVALID` (experience company/role vazios no parse do DOCX fixture); A3 seed drift de unique composto corrigido em `packages/db/prisma/seed.ts` (não commitado). UI build ok; smoke browser não executado. Ver `.tasks/T-0025-e2e-integracao-real.md`.
+- 2026-12-29: T-0025 reexecutada após correções. A1 resolvido (override `c12.jiti@^2.4.2` no package.json; prisma migrate/generate/validate/CLI ok). A2 resolvido (parser `groupEntries`+guarda defensiva; DOCX upload 201 + confirm 200; PDF ok). QA APROVADO; AUDITOR APROVADO (ressalvas baixas/médias não bloqueantes). T-0025 marcada DONE (parcial UI browser).
