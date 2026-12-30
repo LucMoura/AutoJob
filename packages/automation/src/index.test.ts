@@ -12,9 +12,9 @@ import {
 } from './index.js';
 
 describe('@autojob/automation (smoke)', () => {
-  it('expõe identidade do pacote e estado placeholder', () => {
+  it('expõe identidade do pacote e disponibilidade de adapters', () => {
     expect(AUTOMATION_PACKAGE).toBe('autojob:automation');
-    expect(hasAdapters()).toBe(false);
+    expect(hasAdapters()).toBe(true);
   });
 });
 

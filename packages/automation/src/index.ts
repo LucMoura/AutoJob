@@ -6,9 +6,9 @@
 
 export const AUTOMATION_PACKAGE = 'autojob:automation';
 
-/** Placeholder até os adaptadores existirem. */
+/** Placeholder mantido para compat; adapters reais vivem em ./adapters/*. */
 export function hasAdapters(): boolean {
-  return false;
+  return true;
 }
 
 export type {
@@ -32,3 +32,6 @@ export {
   sha256Hex,
   stripAccents,
 } from './normalize.js';
+
+export { createGupyAdapter } from './adapters/gupy/index.js';
+export type { GupyAdapterOptions, CreateGupyAdapterOptions } from './adapters/gupy/index.js';
