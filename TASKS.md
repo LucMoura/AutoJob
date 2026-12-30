@@ -33,7 +33,7 @@
 - [x] T-0015 API perfil/CV + upload (PR-5, depende T-0022..T-0024) — **DONE** (commit `af7e5e5`; MVP; QA B-001..B-004 corrigidos; 18 testes mockados; pendente integração Postgres real)
 - [x] T-0016 UI perfil/CV (PR-6, depende T-0022/T-0015 contrato) — **DONE** (commit `5aa1e73`; MVP web Vite+React+TS+Tailwind; testes reforçados; QA/security review ok com ressalvas; pendente E2E integrado com Postgres real)
 - [x] T-0017 Tailoring determinístico + geração DOCX/PDF — **DONE** (core-only: shared tailoring types + core planner/hash + template classic@1.0.0 + render DOCX + convert PDF runner injetável + integrity IC-1; QA+AUDITOR; fix TP-1 órfãos aplicado). Sem API/worker/UI de tailoring (depende de match Fase 3/decisão de produto).
-- [ ] T-0018 Validação anti-invenção + testes
+- [ ] T-0018 Validação anti-invenção + testes — **DOING** (hardening IC-1: assinatura/contagem estrutural de conteúdo renderizado vs esperado; testes de mutação extra-content)
 - [ ] T-0019 Bump `vitest` (3.x → 4/5) para resolver vulns dev-only (QA T-0010)
 - [x] T-0025 E2E integração real Postgres/API/UI — **DONE (parcial UI browser)** (2026-12-29: E2E real Postgres+API reexecutado; A1 prisma/jiti corrigido com override `c12.jiti`; A2 parser DOCX corrigido (groupEntries+guarda) + teste regressão; A3 seed corrigido; A4 confirm idempotente conforme spec. PDF/DOCX upload+parse+confirm OK; UI build ok; smoke browser Playwright pendente). Ver `.tasks/T-0025-e2e-integracao-real.md`.
 - [x] T-0020 `packages/db` migrations base (Prisma `0001_init`) — entregue como T-0008
