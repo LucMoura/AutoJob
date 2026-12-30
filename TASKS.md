@@ -39,6 +39,12 @@
 - [x] T-0025 E2E integração real Postgres/API/UI — **DONE (parcial UI browser)** (2026-12-29: E2E real Postgres+API reexecutado; A1 prisma/jiti corrigido com override `c12.jiti`; A2 parser DOCX corrigido (groupEntries+guarda) + teste regressão; A3 seed corrigido; A4 confirm idempotente conforme spec. PDF/DOCX upload+parse+confirm OK; UI build ok; smoke browser Playwright pendente). Ver `.tasks/T-0025-e2e-integracao-real.md`.
 - [x] T-0020 `packages/db` migrations base (Prisma `0001_init`) — entregue como T-0008
 
+## Backlog Fase 2 (Discovery)
+- [ ] T-0030 Framework JobSourceAdapter (tipos/contrato + normalize/dedupe utils + testes) — DOING
+- [ ] T-0031 Adapter Gupy (discovery JSON público + fixtures + health/rate limit)
+- [ ] T-0032 Persistência de jobs + dedupe cross-source + API listagem básica
+- [ ] T-0033 Worker/scheduler BullMQ para discovery
+
 ## Registro
 - 2026-12-28: Fase 0 iniciada. Ambiente verificado. Config de agentes e docs base criadas.
 - 2026-12-28: T-0004 validado (architect/git-manager/auditor).
