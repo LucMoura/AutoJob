@@ -1,6 +1,6 @@
 # SPEC-core-resume — Contratos de CV: ParsedResume, TailoringPlan, IntegrityCheck
 
-- **Spec-Version:** 1.1.0 (emenda pós-auditoria da Fase 1)
+- **Spec-Version:** 1.1.1 (alinhamento ao contrato implementado em shared)
 - **Status:** Aprovada (base para Fase 1)
 - **Owner:** architect
 - **Módulo:** `packages/core/resume` (+ consumo por `apps/api`, `apps/worker`, `packages/db`, `apps/web` type-only via `@autojob/shared`)
@@ -8,6 +8,8 @@
 - **Regra de ouro:** personalização = **selecionar / reordenar / destacar / truncar** informações reais. Nunca gerar, reescrever ou inferir conteúdo novo. Sem IA/LLM em runtime.
 
 **Nota de emenda (v1.1.0, 2026-12-28):** resolve a auditoria da Fase 1 (B1–B7, M1–M12, L1–L6). Mudanças: (a) **tipos do CV movidos** para `@autojob/shared/src/resume.ts` (M1) com re-export em `@autojob/core` (mesmos nomes/exports; sem runtime novo); (b) `sourceFile.path` passa a ser **relativo POSIX ao storage root** (`resumes/original/<id>.<ext>`, sem `storage/` — M3); (c) defaults de `TailoringRuleConfig` alinhados à fonte única `DEFAULT_TAILORING_CONFIG` de `@autojob/shared` (M2 — `maxExperiences=4`, `maxSkillsListed=20`); (d) documentação dos campos aditivos já emitidos pelo parser (`needsReview`, `nameNormalized`, `languageNormalized`, códigos de warning estendidos) e `RESUME_SCHEMA_VERSION='1.1.0'` / `PARSER_VERSION='0.1.0'`; (e) §7 formato/limites de extração da Fase 1 (M11); (f) §10 separa `VALIDATION_ERROR` (valor/contrato `ParsedResume`) de `CONFIG_INVALID` (estado persistido `parsed_data` — B6). Nenhum contrato/export é removido ou renomeado.
+
+**Nota de emenda (v1.1.1, 2026-12-30):** alinhamento contratual §4/§5 ao shape real implementado em `packages/shared/src/tailoring.ts` (fonte canônica) e `packages/core` (T-0017/QA drift). Sem mudança de semântica nem de código: (a) `select` usa `reason { matchedRequirements[], relevanceScore }` (sem `include`); (b) `reorder` usa `orderedIds` (não `order`); (c) `truncate` sem `keepOrder` (ordem original é invariante implícita de TP-2); (d) `IntegrityCheck` reflete shape real `{ok, tailoredResumeId, planHash, templateId, templateVersion, checkedAt, checkerVersion, violations}` (sem `schemaVersion`/`stats`; template versionado explícito); (e) `IntegrityViolation` reflete shape real `{code, message, path?, expected?, found?}` (diagnóstico estruturado, passthrough). Invariantes IC-1/TP-1..3 preservados.
 
 ---
 
@@ -218,24 +220,30 @@ Plano determinístico de personalização para uma vaga. **Não contém texto ge
 
 ```ts
 interface TailoringPlan {
-  schemaVersion: string;         // "1.0.0"
+  schemaVersion: '1.0.0';       // literal
   planId: string;                // uuid
-  resumeOriginalId: string;
-  profileId: string;
-  jobId: string;
-  jobAnalysisId: string;         // análise que motivou o plano
+  resumeOriginalId: string;      // uuid
+  profileId: string;             // uuid
+  jobId: string;                 // uuid
+  jobAnalysisId: string;         // uuid — análise que motivou o plano
   template: { id: string; version: string }; // §6
   operations: TailoringOperation[];
-  inputsHash: string;            // sha256 (canonical JSON) de {profileSnapshot, jobAnalysis.matchResult, weights}
+  inputsHash: string;            // sha256 (canonical JSON) dos inputs determinísticos
   planHash: string;              // sha256 (canonical JSON de operations+template) — reprodutibilidade
-  createdAt: string;
+  createdAt: string;             // ISO-8601 UTC (com offset)
 }
+// Shape versionado/persistido: leitura tolerante (passthrough) para forward-compat (EV-1/EN-1).
+
+type TailoringSelectReason = {
+  matchedRequirements: string[]; // ids/valores canônicos dos requisitos atendidos pelo item
+  relevanceScore: number;        // score determinístico de relevância do item
+};
 
 type TailoringOperation =
-  | { op: 'select';    section: ResumeSection; itemId: string; include: boolean }
-  | { op: 'reorder';   section: ResumeSection; order: string[] /* itemIds, ordem final */ }
+  | { op: 'select'; section: ResumeSection; itemId: string; reason: TailoringSelectReason }
+  | { op: 'reorder'; section: ResumeSection; orderedIds: string[] /* itemIds, ordem final */ }
   | { op: 'highlight'; section: ResumeSection; itemId: string; mode: 'bold' | 'top-of-section' }
-  | { op: 'truncate';  section: ResumeSection; itemId: string; maxBullets: number; keepOrder: 'original' }
+  | { op: 'truncate'; section: ResumeSection; itemId: string; maxBullets: number /* >= 0; mantém ordem original das bullets (TP-2) */ }
   | { op: 'set-summary-variant'; summaryVariantId: string }; // seleciona UMA summary_variant canônica existente do perfil (SPEC-db §2.3)
 
 interface TailoringRuleConfig {           // configurável em settings (SPEC-db §settings); tipo compartilhado TailoringConfig
@@ -248,6 +256,7 @@ interface TailoringRuleConfig {           // configurável em settings (SPEC-db 
 }
 ```
 - **Fonte única dos defaults (M2):** `DEFAULT_TAILORING_CONFIG` (e `DEFAULT_SETTINGS`) em `@autojob/shared` (`schemas.ts`) — valores atuais `{ maxExperiences: 4, maxBulletsPerExperience: 4, maxSkillsListed: 20, includeProjects: true, includeCertifications: true, orderExperiencesBy: 'relevance' }`. Este contrato e o seed/migração do DB devem referenciar/testar contra esses objetos (sem literais divergentes). `TailoringRuleConfig` é estruturalmente igual ao tipo `TailoringConfig` inferido de `TailoringConfigSchema` em `packages/shared`.
+- **Fonte canônica do shape (v1.1.1):** `packages/shared/src/tailoring.ts` (`TailoringPlanSchema` / `TailoringOperationSchema`, zod). Esta seção espelha esse contrato; em caso de divergência, o shared prevalece.
 
 ### 4.1 Geração do plano (algoritmo determinístico)
 
@@ -272,24 +281,25 @@ Executado **antes** de marcar `tailored_resume` como `validated` e **antes** de 
 
 ```ts
 interface IntegrityCheck {
-  schemaVersion: string;
-  checkerVersion: string;
-  tailoredResumeId: string;
-  planHash: string;
-  checkedAt: string;             // ISO
   ok: boolean;
+  tailoredResumeId: string;      // uuid
+  planHash: string;              // sha256 do plano (deve bater com o documento)
+  templateId: string;            // template efetivamente renderizado
+  templateVersion: string;       // versão efetivamente renderizada
+  checkedAt: string;             // ISO-8601 UTC (com offset)
+  checkerVersion: string;        // versão do verificador (reprodutibilidade)
   violations: IntegrityViolation[];
-  stats: { itemsRendered: number; itemsTraced: number };
 }
+// Shape versionado/persistido: leitura tolerante (passthrough) para forward-compat (EV-1/EN-1).
 
 interface IntegrityViolation {
   code: IntegrityViolationCode;
   message: string;               // PT-BR
-  section: ResumeSection;
-  itemId?: string;
-  renderedText?: string;         // o que estava no documento gerado
-  sourceText?: string;           // o que existe no original/canônico
+  path?: string;                 // caminho lógico do campo/item (ex.: "experiences[0].bullets[1]")
+  expected?: unknown;            // valor esperado (canônico/plano/template)
+  found?: unknown;               // valor encontrado (renderizado/documento)
 }
+// Shape versionado/persistido: leitura tolerante (passthrough) para forward-compat.
 
 type IntegrityViolationCode =
   | 'UNSOURCED_ITEM'        // item renderizado sem sourceRef/canônico correspondente
@@ -301,12 +311,13 @@ type IntegrityViolationCode =
   | 'TEMPLATE_MISMATCH'     // template/version renderizados != registrados
   | 'ORPHAN_ITEM_ID';       // operação referencia itemId inexistente
 ```
+- **Fonte canônica do shape (v1.1.1):** `packages/shared/src/tailoring.ts` (`IntegrityCheckSchema` / `IntegrityViolationSchema`, zod). Esta seção espelha esse contrato; em caso de divergência, o shared prevalece.
 
 ### 5.1 Algoritmo (determinístico)
 
 1. Extrair texto do documento gerado (mesmo extrator do parsing: pdf-parse/mammoth).
 2. Para cada item renderizado, localizar item canônico por `itemId` (marcado no plano) e comparar texto/data **após normalização N-5** (preservação literal) — igualdade estrita, sem fuzzy. Para skills/idiomas, a comparação anti-invenção usa o `name`/`language` literal canônico (N-5); `name_normalized`/`language_normalized` são apenas chaves derivadas de dedupe/matching (N-CMP) e não autorizam substituição de texto.
-3. Verificar `planHash` e `template.version` registrados vs. executados.
+3. Verificar `planHash`, `templateId` e `templateVersion` registrados vs. executados.
 4. Qualquer violação ⇒ `ok=false`; o documento **não** pode ser usado em candidatura; status `tailored_resume = 'failed'`.
 
 **Invariante IC-1:** `application` só pode referenciar `tailored_resume` com `status='validated'` e `integrity_check.ok=true` (reforçado na camada de aplicação + evento `resume.integrity_failed`).
