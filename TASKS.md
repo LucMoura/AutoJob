@@ -27,12 +27,12 @@
 - [x] T-0013 `packages/core/resume` extração PDF/DOCX — **DONE** (commit `9e3d27d`; build+21 testes; fixture sintética; teste real-PDF estrutural skipável)
 - [x] T-0014 Parser/normalização de CV — **DONE** (commit `d508c84`; QA 3ª rodada APROVADO; AUDITOR APROVADO COM RESSALVAS (M1/M2 tipos CV no shared pendentes nos PRs da spec v1.1.0; M3 cobertura ≥90% não medida — `@vitest/coverage-v8` ausente; L1-L6 menores); 176 testes +2 skip (178 com PDF local via env))
 - [x] T-0021 `packages/shared` enums/schemas/AppError/canTransition — **DONE** (commit `9e3d27d`; build+33 testes)
-- [ ] T-0022 `packages/shared` aditivo (PR-1/PR-2): tipos CV + schemas revisão/SettingsInput/HealthDto/links/logger subpath + constantes/erros
-- [ ] T-0023 `packages/core` re-export tipos CV do shared (PR-3) + alinhar parser/extração ao contrato
-- [ ] T-0024 `packages/db` migration `0002_resume_review` + seed/sourceRefs/defaults (PR-4)
+- [x] T-0022 `packages/shared` aditivo (PR-1/PR-2): tipos CV + schemas revisão/SettingsInput/HealthDto/links/logger subpath + constantes/erros — **DONE** (commit `ce78ead`)
+- [x] T-0023 `packages/core` re-export tipos CV do shared (PR-3) + alinhar parser/extração ao contrato — **DONE** (commit `ce78ead`)
+- [x] T-0024 `packages/db` migration `0002_resume_review` + seed/sourceRefs/defaults (PR-4) — **DONE** (commit `ce78ead`; seed drift A3 corrigido em `734c5d5`)
 - [x] T-0015 API perfil/CV + upload (PR-5, depende T-0022..T-0024) — **DONE** (commit `af7e5e5`; MVP; QA B-001..B-004 corrigidos; 18 testes mockados; pendente integração Postgres real)
 - [x] T-0016 UI perfil/CV (PR-6, depende T-0022/T-0015 contrato) — **DONE** (commit `5aa1e73`; MVP web Vite+React+TS+Tailwind; testes reforçados; QA/security review ok com ressalvas; pendente E2E integrado com Postgres real)
-- [ ] T-0017 Tailoring determinístico + geração DOCX/PDF
+- [ ] T-0017 Tailoring determinístico + geração DOCX/PDF — **DOING** (escopo definido pelo architect: core-only PR-1 shared types, PR-2 planner, PR-3 render DOCX, PR-4 convert PDF+integrity; sem matching Fase 3 completo; match mínimo compatível)
 - [ ] T-0018 Validação anti-invenção + testes
 - [ ] T-0019 Bump `vitest` (3.x → 4/5) para resolver vulns dev-only (QA T-0010)
 - [x] T-0025 E2E integração real Postgres/API/UI — **DONE (parcial UI browser)** (2026-12-29: E2E real Postgres+API reexecutado; A1 prisma/jiti corrigido com override `c12.jiti`; A2 parser DOCX corrigido (groupEntries+guarda) + teste regressão; A3 seed corrigido; A4 confirm idempotente conforme spec. PDF/DOCX upload+parse+confirm OK; UI build ok; smoke browser Playwright pendente). Ver `.tasks/T-0025-e2e-integracao-real.md`.
