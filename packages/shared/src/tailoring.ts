@@ -9,6 +9,7 @@
 import { z } from 'zod';
 import { RequirementCategory } from './enums.js';
 import { ResumeSectionSchema } from './resume.js';
+import { TailoringConfigSchema } from './schemas.js';
 
 // --- Reuse enum schemas (valores canônicos) ---
 export const RequirementCategorySchema = z.enum([
@@ -231,3 +232,38 @@ export const TailoringMatchInputSchema = z
   })
   .passthrough();
 export type TailoringMatchInput = z.infer<typeof TailoringMatchInputSchema>;
+
+// --- API DTOs / request schemas (T-0026) ---
+
+export const TailoredResumeTemplateRefSchema = z
+  .object({
+    id: z.string().min(1),
+    version: z.string().min(1),
+  })
+  .strict();
+export type TailoredResumeTemplateRef = z.infer<typeof TailoredResumeTemplateRefSchema>;
+
+export const CreateTailoredResumeRequestSchema = z
+  .object({
+    resumeOriginalId: z.string().uuid(),
+    jobId: z.string().uuid(),
+    jobAnalysisId: z.string().uuid().optional(),
+    match: TailoringMatchInputSchema,
+    config: TailoringConfigSchema.optional(),
+    template: TailoredResumeTemplateRefSchema.optional(),
+    format: z.enum(['docx', 'pdf', 'both']).optional().default('both'),
+  })
+  .strict();
+export type CreateTailoredResumeRequest = z.infer<typeof CreateTailoredResumeRequestSchema>;
+
+export const TailoredResumeListQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(20),
+    resumeOriginalId: z.string().uuid().optional(),
+    jobId: z.string().uuid().optional(),
+    status: z.enum(['planned', 'rendered', 'validated', 'failed', 'archived']).optional(),
+  })
+  .strict();
+export type TailoredResumeListQuery = z.infer<typeof TailoredResumeListQuerySchema>;
+

@@ -157,6 +157,16 @@ export interface TailoredResumeDto {
   createdAt: string;
 }
 
+export interface TailoredResumeDetailDto extends TailoredResumeDto {
+  jobAnalysisId: string;
+  profileId: string;
+  inputsHash: string;
+  plan: unknown;
+  integrityCheck: unknown | null;
+  fileName?: string;
+  updatedAt: string;
+}
+
 export interface TaskRunErrorDto {
   code: string;
   message: string;
