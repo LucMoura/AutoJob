@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ResumeSection } from '@autojob/shared';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ParsedResumeSchema, ResumeSection } from '@autojob/shared';
+import { extractDocxText } from '../extractDocx.js';
 import { normalizeExtractedText } from '../normalize.js';
 import { PARSER_VERSION, RESUME_SCHEMA_VERSION, parseResume } from './parseResume.js';
 import {
@@ -218,16 +222,22 @@ describe('parseResume — datas parciais', () => {
     expect(sample?.isCurrent).toBe(false);
   });
 
-  it('"2020" isolado => precision year (sem mês inventado)', () => {
+  it('entrada sem empresa/cargo identificáveis não é emitida (evita item inválido de schema)', () => {
     const consultoria = parsed.experiences.find((e) => e.role === 'Consultoria Independente');
-    expect(consultoria?.startDate).toEqual({ year: 2020, precision: 'year', raw: '2020' });
-    expect(consultoria?.endDate).toBeUndefined();
-    expect(consultoria?.needsReview).toBe(true); // empresa/cargo ambíguos
+    expect(consultoria).toBeUndefined();
+    expect(
+      parsed.warnings.some(
+        (w) =>
+          w.code === 'FIELD_AMBIGUOUS' &&
+          w.section === 'experience' &&
+          /sem empresa\/cargo identificáveis/i.test(w.message),
+      ),
+    ).toBe(true);
   });
 
   it('N-4: ordenação startDate desc (nulls por último)', () => {
     const years = parsed.experiences.map((e) => e.startDate?.year);
-    expect(years).toEqual([2024, 2023, 2020]);
+    expect(years).toEqual([2024, 2023]);
   });
 
   it('formação técnica com datas MM/AAAA', () => {
@@ -587,17 +597,16 @@ describe('parseResume — dedupe cross-section (M5)', () => {
 describe('parseResume — bloco incompleto (M2)', () => {
   const parsed = parse(FIXTURE_INCOMPLETE_ITEMS);
 
-  it('não emite empresa/cargo vazios com confiança high nem sem warning', () => {
-    expect(parsed.experiences).toHaveLength(1);
-    const exp = parsed.experiences[0];
-    expect(exp?.company).toBe('');
-    expect(exp?.role).toBe('');
-    expect(exp?.needsReview).toBe(true);
-    expect(exp?.refs[0]?.confidence).toBe('low');
+  it('não emite experiência com empresa/cargo vazios (schema); sinaliza e descarta', () => {
+    expect(parsed.experiences).toHaveLength(0);
     expect(
-      parsed.warnings.some((w) => w.code === 'FIELD_AMBIGUOUS' && w.section === 'experience'),
+      parsed.warnings.some(
+        (w) =>
+          w.code === 'FIELD_AMBIGUOUS' &&
+          w.section === 'experience' &&
+          /descartado|anexado/i.test(w.message),
+      ),
     ).toBe(true);
-    expect(parsed.warnings.some((w) => w.code === 'ITEM_WITHOUT_DATES')).toBe(true);
   });
 
   it('formação sem instituição fica em revisão com ref low', () => {
@@ -717,5 +726,49 @@ describe('parseResume — conectores/parênteses no período (M11)', () => {
 
   it('SR-1 literal', () => {
     expectSourceRefsLiteral(parsed, FIXTURE_DATE_CONNECTORS);
+  });
+});
+
+describe('parseResume — regressão DOCX (A2): bullet após linha em branco não gera experiência inválida', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const fixturePath = path.join(here, '..', '__fixtures__', 'sample-resume.docx');
+
+  it('parseia o DOCX de fixture com shape válido e preserva a experiência', async () => {
+    const bytes = await readFile(fixturePath);
+    const extracted = await extractDocxText(bytes);
+    const parsed = parseResume(
+      {
+        text: extracted.text,
+        resumeOriginalId: '11111111-1111-4111-8111-111111111111',
+        sourceFile: {
+          path: 'storage/resumes/original/sample-resume.docx',
+          hash: 'sha256-sample-resume-docx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          sizeBytes: bytes.length,
+        },
+      },
+      { parsedAt: '2026-12-28T00:00:00.000Z' },
+    );
+
+    // Shape deve ser válido para o contrato compartilhado.
+    const validation = ParsedResumeSchema.safeParse(parsed);
+    expect(validation.success, JSON.stringify(validation.success ? [] : validation.error.issues)).toBe(true);
+
+    // Nenhuma experiência com company/role vazios.
+    for (const exp of parsed.experiences) {
+      expect(exp.company.trim().length).toBeGreaterThan(0);
+      expect(exp.role.trim().length).toBeGreaterThan(0);
+    }
+
+    // Experiência real preservada.
+    expect(parsed.experiences).toHaveLength(1);
+    expect(parsed.experiences[0]).toMatchObject({
+      company: 'Acme Corp',
+      role: 'Developer',
+      isCurrent: false,
+      startDate: { year: 2020, precision: 'year', raw: '2020' },
+      endDate: { year: 2023, precision: 'year', raw: '2023' },
+      bullets: ['Built APIs and services.'],
+    });
   });
 });

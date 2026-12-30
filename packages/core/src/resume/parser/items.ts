@@ -75,8 +75,28 @@ export function groupEntries(lines: TextLine[]): TextLine[][] {
     hasBullet = false;
   };
 
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i]!;
     if (line.blank) {
+      // Não separa um header do seu bloco de bullets/rótulo quando há linha em
+      // branco entre eles (comum em extração DOCX). Só se a entrada corrente
+      // ainda não tem bullets e a próxima linha não-vazia é bullet ou rótulo.
+      if (current.length > 0 && !hasBullet) {
+        let nextNonBlank: TextLine | undefined;
+        for (let j = i + 1; j < lines.length; j += 1) {
+          const candidate = lines[j];
+          if (candidate && !candidate.blank) {
+            nextNonBlank = candidate;
+            break;
+          }
+        }
+        if (
+          nextNonBlank &&
+          (isBulletLine(nextNonBlank.text) || isContentLabelLine(nextNonBlank.text))
+        ) {
+          continue;
+        }
+      }
       flush();
       continue;
     }
@@ -271,6 +291,60 @@ export function buildExperiences(
       ambiguous = true;
     }
     if (company === '' || role === '') ambiguous = true;
+
+    // Bloco órfão (só bullets, sem header/data): continuação evidente da
+    // experiência anterior (ex.: linha em branco entre header e bullets no
+    // DOCX). Não emitir item inválido (schema exige company/role min 1).
+    if ((company === '' || role === '') && contentSegments.length === 0 && !dateInfo && bullets.length > 0) {
+      const prev = items[items.length - 1];
+      const rawExcerpt = ctx.text.slice(
+        (nonBlank[0] as TextLine).start,
+        (nonBlank[nonBlank.length - 1] as TextLine).end,
+      );
+      if (prev) {
+        prev.bullets.push(...bullets);
+        const orphanRef = refFromLines(
+          ctx.text,
+          entry,
+          ctx.resumeOriginalId,
+          ResumeSection.EXPERIENCE,
+          'low',
+        );
+        if (orphanRef) prev.refs.push(orphanRef);
+        prev.needsReview = true;
+        warnings.push({
+          code: 'FIELD_AMBIGUOUS',
+          message:
+            'Bloco de bullets sem empresa/cargo identificado; anexado à experiência anterior. Revise.',
+          section: ResumeSection.EXPERIENCE,
+          rawExcerpt,
+        });
+      } else {
+        warnings.push({
+          code: 'FIELD_AMBIGUOUS',
+          message:
+            'Bloco de bullets sem empresa/cargo identificado; item descartado para evitar dado inválido.',
+          section: ResumeSection.EXPERIENCE,
+          rawExcerpt,
+        });
+      }
+      continue;
+    }
+
+    // Guarda de schema: company/role são obrigatórios (min 1). Nunca inventar.
+    if (company === '' || role === '') {
+      warnings.push({
+        code: 'FIELD_AMBIGUOUS',
+        message:
+          'Experiência sem empresa/cargo identificáveis; item descartado para evitar dado inválido. Revise manualmente.',
+        section: ResumeSection.EXPERIENCE,
+        rawExcerpt: ctx.text.slice(
+          (nonBlank[0] as TextLine).start,
+          (nonBlank[nonBlank.length - 1] as TextLine).end,
+        ),
+      });
+      continue;
+    }
 
     if (ambiguous) {
       warnings.push({
