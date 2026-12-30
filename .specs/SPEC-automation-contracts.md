@@ -245,9 +245,11 @@ Regras:
 ### 5.3 Fingerprint de conteúdo (cross-fonte / URL instável)
 
 ```
-contentFingerprint = sha256("content|" + lower(stripAccents(title)) + "|"
-  + lower(stripAccents(company)) + "|" + (postedAt?.slice(0,10) ?? ""))
+contentFingerprint = sha256("content|" + lower(stripAccents(normalizeWhitespace(title))) + "|"
+  + lower(stripAccents(normalizeWhitespace(company))) + "|" + (postedAt?.slice(0,10) ?? ""))
 ```
+
+(Nota: `normalizeWhitespace` aplicado antes de lower/stripAccents para determinismo robusto; emenda T-0030 QA.)
 
 - DD-1: no import: `fingerprint` existente ⇒ **não** cria job; atualiza `last_seen_at` (+ `JobDetailPatch` se houver) e registra `task_run` normally.
 - DD-2: `contentFingerprint` igual em jobs de fontes diferentes ⇒ **não** bloqueia criação (mesma vaga cross-posted é legítima); o worker cria `job_duplicate` link? **v1: não** — apenas expõe `contentFingerprint` indexado para o dashboard agrupar visualmente (decisão simples; extensão futura via ADR).
