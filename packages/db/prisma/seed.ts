@@ -62,7 +62,7 @@ async function main() {
 
     await prisma.skill.upsert({
       where: {
-        uq_skill_profile_name: {
+        profileId_nameNormalized: {
           profileId: profile.id,
           nameNormalized: 'typescript',
         },
@@ -89,7 +89,7 @@ async function main() {
 
     await prisma.language.upsert({
       where: {
-        uq_language_profile_language: {
+        profileId_languageNormalized: {
           profileId: profile.id,
           languageNormalized: 'ingles',
         },
@@ -199,7 +199,7 @@ async function main() {
     for (const job of jobs) {
       await prisma.job.upsert({
         where: {
-          uq_job_source_external: {
+          jobSourceId_externalId: {
             jobSourceId: jobSource.id,
             externalId: job.externalId,
           },
