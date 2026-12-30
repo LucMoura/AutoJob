@@ -34,14 +34,29 @@ Trabalhar continuamente para encontrar oportunidades, adaptar o currículo e rea
 - `.specs/`, `.research/`, `.tasks/`, `.decisions/` — estado persistente
 
 ## Estado atual
-- Fase: **Fase 0 concluída; Fase 1 (Currículo) prestes a iniciar**.
-- Equipe OpenCode configurada e validada (T-0004); repo Git `main` com commit inicial `f0eceaa` (T-0005).
-- ADRs iniciais aceitas (ADR-0001..0004).
-- Pesquisa de fontes BR concluída (T-0009): MVP = Gupy → IEL-DF → Programathor; LinkedIn/Indeed/Glassdoor fora de automação; apply assistido.
-- Contratos de módulos especificados (T-0007): 5 specs em `.specs/` (resume, matching, automation, shared/types+events, db schema); auditoria independente em andamento.
-- Bootstrap técnico do monorepo (T-0010) implementado; QA APROVADO; auditoria em andamento; commit pendente de autorização.
-- Pesquisa de fontes internacionais (T-0012) em andamento.
-- Nenhuma funcionalidade de produto implementada ainda (apenas scaffolding/specs).
+- Fase: **Fase 1 (Currículo) em andamento (MVP vertical implementado)**.
+- Monorepo npm workspaces + TS strict ESM + Vitest (`apps/api`, `apps/web`, `apps/worker`, `packages/core`, `packages/db`, `packages/shared`, `infra/`).
+- Git `main` local (sem remote configurado). Commits relevantes: `f0eceaa` bootstrap, `b4a4eaa` T-0010, `db6c838` specs T-0007, `ae88c10` DB schema, `9e3d27d` shared/core extração, `d508c84` parser CV, `b7b6e55` specs v1.1.0, `ce78ead` PR-1..PR-4, `af7e5e5` API MVP.
+- ADRs aceitas: ADR-0001..0005. Specs v1.1.0: shared/types+events, core-resume, core-matching, db-schema, automation-contracts, api-profile-resume, ui-profile-resume.
+- Implementado (determinístico, sem IA/LLM):
+  - `packages/shared`: enums/DTOs/AppError/schemas zod/settings/review/links/logger (subpath).
+  - `packages/core/resume`: extração PDF/DOCX + parser PT/EN/ES com `SourceRef` literal, `PartialDate`, warnings/needsReview, anti-invenção.
+  - `packages/db`: Prisma schema + migrations `0001_init` e `0002_resume_review` + seed determinístico.
+  - `apps/api`: MVP auth header-only (token local), storage local seguro, upload/parse/revisão/confirmação de CV, settings, health, SSE (header-only). Testes unitários/HTTP com DB mockado.
+  - `apps/web`: MVP Vite+React+TS+Tailwind (`/resume`, `/resume/:id`, `/settings`) consumindo API.
+- Pendente/risco conhecido: integração E2E com Postgres real + cobertura completa dos ACs de API/UI; T-0016 commit pendente; automação/matching/discovery ainda não implementados.
 
-## Como rodar (a definir na implementação)
-Será documentado quando a Fase 1/infra estiver pronta (Docker Compose + serviços).
+## Como rodar (dev local)
+Pré-requisitos: Node >= 22, npm, Docker (para Postgres/Redis).
+
+```bash
+npm install
+npm run build
+npm test
+docker compose -f infra/docker-compose.yml up -d   # postgres/redis
+# configurar .env local (ver infra/.env.example) e apps/web/.env.local (VITE_API_TOKEN)
+npm run dev -w apps/api   # API (loopback por padrão)
+npm run dev -w apps/web   # UI (proxy /api -> 127.0.0.1:3000)
+```
+
+Notas: API exige `AUTOJOB_API_TOKEN` (>=32 chars) e `DATABASE_URL`. Sem token real no repositório. Para aplicar migrations: `npm run -w packages/db db:migrate:dev` (ou `db:migrate:deploy`).

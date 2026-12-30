@@ -71,10 +71,11 @@ Tipos/DTOs/enums/schemas zod, constantes, utilitários puros.
 - Logs sem dados pessoais sensíveis.
 
 ## Decisões registradas (ADRs)
-- `ADR-0001` (Aceita): monorepo `apps/*` + `packages/*`, **npm workspaces**, Node alvo **22 LTS**, TS strict ESM, ESLint 9 + Prettier, scripts npm simples.
-- `ADR-0002` (Aceita): **Prisma** + PostgreSQL 16; schema/migrations/seeds/repos em `packages/db`; snake_case; Postgres via Docker Compose.
-- `ADR-0003` (Aceita): **BullMQ + Redis 7**; filas `discover/analyze/tailor/apply/maintenance`; `apply` com concorrência 1 e zero retry automático; idempotência (idempotencyKey + `task_run`); heartbeats/stalled detection; kill switch em 3 camadas; graceful shutdown.
-- `ADR-0004` (Aceita): **Vitest** (unit/integração) + **Playwright Test** (E2E/fixtures locais, nunca sites reais em CI); coberturas mínimas por módulo; hierarquia `AppError` (code/retryable/cause); logging **pino** com privacidade dura; Conventional Commits.
+- `ADR-0001` (Aceita): monorepo `apps/*` + `packages/*`, **npm workspaces**, Node >= 22, TS strict ESM, ESLint 9 + Prettier.
+- `ADR-0002` (Aceita): **Prisma** + PostgreSQL 16; schema/migrations/seed em `packages/db`; snake_case; Docker Compose.
+- `ADR-0003` (Aceita): **BullMQ + Redis 7**; filas `discover/analyze/tailor/apply/maintenance`; `apply` concorrência 1 e zero retry automático; idempotência; kill switch; graceful shutdown.
+- `ADR-0004` (Aceita): **Vitest** + **Playwright Test** (fixtures locais); AppError; pino com privacidade; Conventional Commits.
+- `ADR-0005` (Aceita): API local single-user (loopback, token >=32 chars header-only), storage privado fora do git, parsing síncrono, rascunho de revisão (`parsed_data`/`review_revision`) com confirmação transacional.
 
 ## Decisão de fontes de vagas (pesquisa T-0009)
 Detalhes em `.research/R-0001-fontes-viaveis-mvp.md`.

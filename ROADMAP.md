@@ -1,22 +1,23 @@
 # Roadmap — AutoJob
 
-## Fase 0 — Bootstrap (em andamento)
-- [x] Inspeção do ambiente (OpenCode v2.6.7, Node/Docker/Git presentes)
+## Fase 0 — Bootstrap (concluída)
+- [x] Inspeção do ambiente (OpenCode, Node/Docker/Git)
 - [x] Estrutura de agentes OpenCode (`.opencode/agents`, `opencode.jsonc`)
 - [x] Documentação base (PROJECT/ARCHITECTURE/ROADMAP/TASKS/AGENTS)
-- [x] Validar invocação/delegação dos agentes no OpenCode (3 subagentes em paralelo, formato ok)
-- [x] Inicializar Git + `.gitignore` + commit inicial (via GIT-MANAGER, autorizado) — commit `f0eceaa` na branch `main`
-- [x] ADRs iniciais (stack/ORM/estrutura) — ADR-0001..0004 aceitas
-- [x] Pesquisa de viabilidade de fontes (T-0009) — MVP: Gupy → IEL-DF → Programathor; apply assistido
-- [x] Contratos de módulo em `.specs/` (T-0007) — 5 specs criadas; auditoria independente em andamento
+- [x] Validar invocação/delegação dos agentes
+- [x] Inicializar Git + `.gitignore` + commit inicial (`f0eceaa`)
+- [x] ADRs iniciais (ADR-0001..0005)
+- [x] Pesquisa de fontes BR (`.research/R-0001`) e internacionais (`.research/R-0002`)
+- [x] Contratos/specs v1.1.0 (resume/matching/automation/shared/db/api-profile/ui-profile)
 
-## Fase 1 — Currículo
-- [ ] Monorepo/bootstrap técnico (TS, lint, test, packages)
-- [ ] Schema DB inicial + migrations
-- [ ] Importação PDF/DOCX e extração de texto
-- [ ] Parser/estruturação do CV + revisão manual (API/UI)
-- [ ] Template ATS + geração de CV personalizado por vaga
-- [ ] Validação anti-invenção
+## Fase 1 — Currículo (em andamento)
+- [x] Monorepo/bootstrap técnico (TS, lint, test, packages)
+- [x] Schema DB inicial + migrations (`0001_init`, `0002_resume_review`)
+- [x] Importação PDF/DOCX e extração de texto
+- [x] Parser/estruturação do CV + revisão manual (API/UI MVP)
+- [ ] Tailoring determinístico + geração DOCX/PDF (T-0017)
+- [ ] Validação anti-invenção + testes dedicados (T-0018)
+- [ ] Integração E2E com Postgres real / cobertura AC completa
 
 ## Fase 2 — Busca
 - [ ] Framework de JobSourceAdapter
