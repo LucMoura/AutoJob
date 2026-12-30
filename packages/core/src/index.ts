@@ -90,3 +90,70 @@ export type {
   SpecParseWarningCode,
   TextLine,
 } from './resume/index.js';
+
+// Tailoring determinístico (T-0017 PR-2).
+export {
+  buildTailoringPlan,
+  canonicalJson,
+  computeInputsHash,
+  computePlanHash,
+  selectBulletIndexes,
+  sha256Hex,
+} from './resume/index.js';
+
+export type {
+  BuildTailoringPlanInput,
+  CanonicalCertification,
+  CanonicalContact,
+  CanonicalEducation,
+  CanonicalExperience,
+  CanonicalLanguage,
+  CanonicalProfileSnapshot,
+  CanonicalProject,
+  CanonicalSkill,
+  CanonicalSummaryVariant,
+  PlanHashInput,
+  TailoringTemplateRef,
+} from './resume/index.js';
+
+// Template + render DOCX (T-0017 PR-3).
+export {
+  CLASSIC_TEMPLATE_ID,
+  CLASSIC_TEMPLATE_VERSION,
+  classicDescriptor,
+  classicTemplate,
+  computeRenderedContentHash,
+  getTemplate,
+  getTemplateDescriptor,
+  listTemplates,
+  renderTailoredDocx,
+  resolveRenderedContent,
+} from './resume/index.js';
+
+export type {
+  RegisteredTemplate,
+  RenderedCertification,
+  RenderedContact,
+  RenderedEducation,
+  RenderedExperience,
+  RenderedLanguage,
+  RenderedProject,
+  RenderedResumeContent,
+  RenderedSkill,
+  RenderedSummary,
+  RenderTailoredDocxInput,
+  RenderTailoredDocxResult,
+  TemplateBuildInput,
+  TemplateBuildMeta,
+} from './resume/index.js';
+
+// Conversão PDF + integridade (T-0017 PR-4).
+export { convertDocxToPdf, defaultSofficeRunner, checkIntegrity } from './resume/index.js';
+export type {
+  CheckIntegrityInput,
+  ConvertDocxToPdfInput,
+  ConvertDocxToPdfResult,
+  SofficeRunArgs,
+  SofficeRunResult,
+  SofficeRunner,
+} from './resume/index.js';

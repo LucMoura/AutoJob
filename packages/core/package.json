@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@autojob/shared": "*",
+    "docx": "^9.5.1",
     "mammoth": "^1.13.1",
     "pdfjs-dist": "^6.5.438"
   }
