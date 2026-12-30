@@ -339,6 +339,242 @@ function collectExpectedRenderedStrings(content: RenderedResumeContent): Set<str
   return out;
 }
 
+function joinNonEmpty(parts: Array<string | undefined | null>, sep: string): string {
+  return parts.filter((p): p is string => typeof p === 'string' && p.trim().length > 0).join(sep);
+}
+
+function stripBulletPrefix(line: string): string {
+  // mammoth extractRawText pode ocasionalmente preservar marcadores; normaliza defensivamente.
+  return line.replace(/^\s*(?:[-•·*◦▪●○‣⁃]|\u2013|\u2014)\s+/, '').trim();
+}
+
+/**
+ * Constrói o conjunto de linhas normalizadas (N-5) que o template classic emite.
+ * Usado para defesa estrutural anti-invenção: qualquer linha factual extra
+ * (bullet/parágrafo) que não seja explicada por esta projeção é violação.
+ * NÃO inventa conteúdo: apenas recompõe as mesmas strings do renderer.
+ */
+function buildExpectedRenderedLineSet(content: RenderedResumeContent): Set<string> {
+  const out = new Set<string>();
+  const add = (v: string | undefined | null) => {
+    const n = normText(v);
+    if (n) out.add(n);
+  };
+  const addComposed = (parts: Array<string | undefined | null>, sep: string) => {
+    const line = joinNonEmpty(parts, sep);
+    add(line);
+  };
+
+  if (content.contact) {
+    add(content.contact.fullName);
+    const contactParts = [
+      content.contact.email,
+      content.contact.phone,
+      content.contact.location,
+      ...(content.contact.links ?? []).map((l) => l.url),
+    ];
+    addComposed(contactParts, ' | ');
+    // também aceita átomos individuais (defensivo contra extração que separa)
+    add(content.contact.email);
+    add(content.contact.phone);
+    add(content.contact.location);
+    for (const l of content.contact.links ?? []) {
+      add(l.url);
+      add(l.label);
+    }
+  }
+
+  if (content.summary?.text) {
+    // summary pode ser multiline no texto; aceita bloco inteiro e linhas individuais
+    add(content.summary.text);
+    for (const line of content.summary.text.split('\n')) add(line);
+  }
+
+  if (content.skills.length > 0) {
+    add(content.skills.map((s) => s.name).join(', '));
+    for (const s of content.skills) add(s.name);
+  }
+
+  for (const exp of content.experiences) {
+    addComposed([exp.role, exp.company], ' — ');
+    addComposed([exp.location, exp.dateLabel], ' | ');
+    add(exp.company);
+    add(exp.role);
+    add(exp.location);
+    add(exp.dateLabel);
+    for (const b of exp.bullets ?? []) add(b);
+  }
+
+  for (const edu of content.educations) {
+    const title = joinNonEmpty([edu.degree, edu.fieldOfStudy], ' em ');
+    add(joinNonEmpty([title || undefined, edu.institution], ' — ') || edu.institution);
+    add(edu.institution);
+    add(edu.degree);
+    add(edu.fieldOfStudy);
+    add(title || undefined);
+    add(edu.dateLabel);
+  }
+
+  for (const cert of content.certifications) {
+    addComposed(
+      [cert.name, cert.issuer, cert.dateLabel, cert.credentialId ? `ID: ${cert.credentialId}` : undefined],
+      ' — ',
+    );
+    add(cert.name);
+    add(cert.issuer);
+    add(cert.dateLabel);
+    add(cert.credentialId);
+  }
+
+  for (const lang of content.languages) {
+    addComposed([lang.language, lang.proficiency], ' — ');
+    add(lang.language);
+    add(lang.proficiency);
+  }
+
+  for (const project of content.projects) {
+    addComposed([project.name, project.dateLabel], ' — ');
+    add(project.name);
+    add(project.description);
+    add(project.url);
+    add(project.dateLabel);
+    for (const s of project.skillsMentioned ?? []) add(s);
+    const meta = joinNonEmpty(
+      [project.url, project.skillsMentioned.length > 0 ? `Skills: ${project.skillsMentioned.join(', ')}` : undefined],
+      ' | ',
+    );
+    add(meta);
+    if (project.skillsMentioned.length > 0) {
+      add(`Skills: ${project.skillsMentioned.join(', ')}`);
+    }
+  }
+
+  return out;
+}
+
+function isExplainedLine(
+  rawLine: string,
+  expectedNormLines: Set<string>,
+  expectedNormLinesCmp: Set<string>,
+  expectedAtomCmp: Set<string>,
+): boolean {
+  const stripped = stripBulletPrefix(rawLine);
+  const norm = normText(stripped);
+  if (!norm) return true;
+
+  const cmp = comparisonNormalize(stripped);
+  if (!cmp) return true;
+
+  // Label de seção do template
+  if (expectedLabels().has(cmp)) return true;
+
+  // Match exato com linha/forma esperada
+  if (expectedNormLines.has(norm)) return true;
+  if (expectedNormLinesCmp.has(cmp)) return true;
+
+  // Match exato com átomo esperado
+  if (expectedAtomCmp.has(cmp)) return true;
+
+  // Algumas extrações podem manter o bullet marker original; tenta também a linha crua normalizada
+  const normRaw = normText(rawLine);
+  const cmpRaw = comparisonNormalize(rawLine);
+  if (normRaw && expectedNormLines.has(normRaw)) return true;
+  if (cmpRaw && expectedNormLinesCmp.has(cmpRaw)) return true;
+  if (cmpRaw && expectedAtomCmp.has(cmpRaw)) return true;
+
+  // Linha de contato pode ser extraída com separadores ligeiramente diferentes;
+  // aceita se cada parte separada por '|' bate com átomo esperado ou é vazia.
+  if (stripped.includes('|')) {
+    const parts = stripped.split('|').map((p) => normText(p)).filter(Boolean);
+    if (parts.length > 0 && parts.every((p) => {
+      const pc = comparisonNormalize(p);
+      return expectedAtomCmp.has(pc) || expectedNormLinesCmp.has(pc);
+    })) {
+      return true;
+    }
+  }
+
+  // Linha de skills pode ser extraída com vírgulas; aceita se todas as partes são skills esperadas.
+  if (stripped.includes(',')) {
+    const parts = stripped.split(',').map((p) => normText(stripHighlightSuffix(p))).filter(Boolean);
+    if (parts.length > 0 && parts.every((p) => {
+      const pc = comparisonNormalize(p);
+      return expectedAtomCmp.has(pc) || expectedNormLinesCmp.has(pc);
+    })) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function detectUnexpectedExtraContent(
+  c: Collected,
+  content: RenderedResumeContent,
+  extractedLines: string[],
+): void {
+  const expectedNormLines = buildExpectedRenderedLineSet(content);
+  const expectedNormLinesCmp = new Set<string>();
+  for (const v of expectedNormLines) {
+    const cmp = comparisonNormalize(v);
+    if (cmp) expectedNormLinesCmp.add(cmp);
+  }
+  const expectedAtomCmp = new Set<string>();
+  for (const v of collectExpectedRenderedStrings(content)) {
+    const cmp = comparisonNormalize(v);
+    if (cmp) expectedAtomCmp.add(cmp);
+  }
+
+  // Contagem/assinatura de bullets por experiência (defesa estrutural explícita).
+  const expectedBulletCounts = new Map<string, number>();
+  for (const exp of content.experiences) {
+    for (const b of exp.bullets ?? []) {
+      const cmp = comparisonNormalize(b);
+      if (!cmp) continue;
+      expectedBulletCounts.set(cmp, (expectedBulletCounts.get(cmp) ?? 0) + 1);
+    }
+  }
+  const seenBulletCounts = new Map<string, number>();
+  for (const rawLine of extractedLines) {
+    const normLine = normText(stripBulletPrefix(rawLine));
+    const cmp = comparisonNormalize(normLine);
+    if (!cmp) continue;
+    if (expectedBulletCounts.has(cmp)) {
+      seenBulletCounts.set(cmp, (seenBulletCounts.get(cmp) ?? 0) + 1);
+    }
+  }
+  for (const [cmp, expectedCount] of expectedBulletCounts.entries()) {
+    const seen = seenBulletCounts.get(cmp) ?? 0;
+    if (seen > expectedCount) {
+      // Encontrado mais vezes que o esperado: conteúdo duplicado/extra.
+      push(c, 'TEXT_ALTERED', 'Bullet de experiência duplicado/extra no documento renderizado.', {
+        path: 'experiences[].bullets',
+        found: cmp,
+        expected: expectedCount,
+      });
+    }
+  }
+
+  // Defesa genérica: qualquer linha factual não explicada é conteúdo extra.
+  const seenViolations = new Set<string>();
+  for (const rawLine of extractedLines) {
+    const stripped = stripBulletPrefix(rawLine);
+    const norm = normText(stripped);
+    const cmp = comparisonNormalize(stripped);
+    if (!norm || !cmp) continue;
+    if (expectedLabels().has(cmp)) continue;
+    if (isExplainedLine(rawLine, expectedNormLines, expectedNormLinesCmp, expectedAtomCmp)) continue;
+
+    const key = `extra:${cmp}`;
+    if (seenViolations.has(key)) continue;
+    seenViolations.add(key);
+    push(c, 'TEXT_ALTERED', 'Conteúdo extra não esperado no documento renderizado.', {
+      path: 'rendered.text',
+      found: stripped,
+    });
+  }
+}
+
 function detectInventedSkillsAndCertsAndLangs(
   c: Collected,
   profile: CanonicalProfileSnapshot,
@@ -625,6 +861,9 @@ export async function checkIntegrity(input: CheckIntegrityInput): Promise<Integr
   if (content) {
     checkRenderedContent(c, content, haystack);
     detectInventedSkillsAndCertsAndLangs(c, input.profile, content, extracted.lines);
+    // Defesa estrutural: detecta conteúdo factual extra (ex.: bullet/parágrafo/linha)
+    // comparando assinatura/contagem do renderizado vs projeção esperada (plan+profile).
+    detectUnexpectedExtraContent(c, content, extracted.lines);
   }
 
   // Defensive: also flag if extracted is empty but we expected content

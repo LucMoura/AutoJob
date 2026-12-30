@@ -398,4 +398,129 @@ describe('checkIntegrity', () => {
     // Não deve ser mascarado como "ok" nem apenas como mismatch de hash.
     expect(check.violations.some((v) => v.code === 'PLAN_HASH_MISMATCH')).toBe(false);
   });
+
+  it('round-trip permanece ok (sem falsos positivos na projeção esperada)', async () => {
+    const { profile, plan, rendered, template } = await makeRendered();
+
+    const check = await checkIntegrity({
+      tailoredResumeId: UUID.tailored,
+      plan,
+      profile,
+      rendered: { format: 'docx', buffer: rendered.buffer },
+      template,
+      checkerVersion: '1.0.0',
+      checkedAt: '2026-01-01T00:00:00.000Z',
+    });
+
+    expect(check.ok).toBe(true);
+    expect(check.violations).toEqual([]);
+  });
+
+  it('detecta bullet extra injetado em experiência (conteúdo factual não esperado)', async () => {
+    const { profile, plan, rendered, template } = await makeRendered();
+    const real = await extractDocxText(rendered.buffer);
+
+    // Forja: injeta um bullet factual extra que não existe no canônico/plan.
+    const forgedBullet = 'Criou arquitetura blockchain quântica que reduziu custos em 90%.';
+    const forgedLines = [...real.lines, forgedBullet];
+    const forgedText = real.text + '\n' + forgedBullet;
+
+    const check = await checkIntegrity({
+      tailoredResumeId: UUID.tailored,
+      plan,
+      profile,
+      rendered: { format: 'docx', buffer: rendered.buffer },
+      template,
+      checkerVersion: '1.0.0',
+      checkedAt: '2026-01-01T00:00:00.000Z',
+      extractors: {
+        extractDocxText: async () => ({
+          kind: 'docx',
+          text: forgedText,
+          lines: forgedLines,
+          paragraphs: [forgedText],
+          warnings: [],
+        }),
+      },
+    });
+
+    expect(check.ok).toBe(false);
+    const extra = check.violations.find(
+      (v) => v.code === 'TEXT_ALTERED' && String(v.found ?? '').includes('blockchain quântica'),
+    );
+    expect(extra).toBeDefined();
+    expect(extra?.path).toBe('rendered.text');
+  });
+
+  it('detecta parágrafo factual extra injetado (conteúdo não esperado)', async () => {
+    const { profile, plan, rendered, template } = await makeRendered();
+    const real = await extractDocxText(rendered.buffer);
+
+    // Forja: injeta parágrafo factual livre (não skill/cert no formato heurístico).
+    const forgedParagraph = 'Responsável por gerenciar equipe de 50 pessoas em Londres.';
+    const forgedLines = [...real.lines, forgedParagraph];
+    const forgedText = real.text + '\n' + forgedParagraph;
+
+    const check = await checkIntegrity({
+      tailoredResumeId: UUID.tailored,
+      plan,
+      profile,
+      rendered: { format: 'docx', buffer: rendered.buffer },
+      template,
+      checkerVersion: '1.0.0',
+      checkedAt: '2026-01-01T00:00:00.000Z',
+      extractors: {
+        extractDocxText: async () => ({
+          kind: 'docx',
+          text: forgedText,
+          lines: forgedLines,
+          paragraphs: [forgedText],
+          warnings: [],
+        }),
+      },
+    });
+
+    expect(check.ok).toBe(false);
+    expect(
+      check.violations.some(
+        (v) => v.code === 'TEXT_ALTERED' && String(v.found ?? '').includes('Londres'),
+      ),
+    ).toBe(true);
+  });
+
+  it('detecta bullet extra duplicado de experiência (assinatura/contagem)', async () => {
+    const { profile, plan, rendered, template } = await makeRendered();
+    const real = await extractDocxText(rendered.buffer);
+
+    // Forja: duplica um bullet esperado (contagem diverge).
+    const duplicated = 'Construiu APIs em Node.js com TypeScript.';
+    const forgedLines = [...real.lines, duplicated];
+    const forgedText = real.text + '\n' + duplicated;
+
+    const check = await checkIntegrity({
+      tailoredResumeId: UUID.tailored,
+      plan,
+      profile,
+      rendered: { format: 'docx', buffer: rendered.buffer },
+      template,
+      checkerVersion: '1.0.0',
+      checkedAt: '2026-01-01T00:00:00.000Z',
+      extractors: {
+        extractDocxText: async () => ({
+          kind: 'docx',
+          text: forgedText,
+          lines: forgedLines,
+          paragraphs: [forgedText],
+          warnings: [],
+        }),
+      },
+    });
+
+    expect(check.ok).toBe(false);
+    expect(
+      check.violations.some(
+        (v) => v.code === 'TEXT_ALTERED' && v.path === 'experiences[].bullets',
+      ),
+    ).toBe(true);
+  });
 });
