@@ -120,6 +120,7 @@ export async function ensureStorageLayout(root: string): Promise<void> {
     path.join(root, 'resumes'),
     path.join(root, 'resumes', 'original'),
     path.join(root, 'resumes', 'raw'),
+    path.join(root, 'resumes', 'tailored'),
   ];
   for (const dir of dirs) {
     await fs.mkdir(dir, { recursive: true, mode: 0o700 });
