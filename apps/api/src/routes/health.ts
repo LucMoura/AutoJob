@@ -21,7 +21,13 @@ export function createHealthRouter(deps: HealthRouteDeps): Router {
         message: 'Parâmetros inválidos',
         statusCode: 400,
         retryable: false,
-        details: { issues: queryKeys.map((k) => ({ path: k, code: 'unrecognized_keys', message: 'Unknown query parameter' })) },
+        details: {
+          issues: queryKeys.map((k) => ({
+            path: k,
+            code: 'unrecognized_keys',
+            message: 'Unknown query parameter',
+          })),
+        },
       });
     }
 

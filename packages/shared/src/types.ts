@@ -57,11 +57,7 @@ export interface Evidence {
 }
 
 export type ConfirmationMethod =
-  | 'success_marker'
-  | 'success_url'
-  | 'email_receipt'
-  | 'application_listed'
-  | 'none';
+  'success_marker' | 'success_url' | 'email_receipt' | 'application_listed' | 'none';
 
 export interface ConfirmationResult {
   confirmed: boolean;

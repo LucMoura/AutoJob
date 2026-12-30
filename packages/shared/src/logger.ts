@@ -45,7 +45,8 @@ export function createLogger(
   bindings?: Record<string, unknown>,
   options: CreateLoggerOptions = {},
 ): Logger {
-  const level = options.level ?? process.env.LOG_LEVEL ?? (process.env.NODE_ENV === 'test' ? 'silent' : 'info');
+  const level =
+    options.level ?? process.env.LOG_LEVEL ?? (process.env.NODE_ENV === 'test' ? 'silent' : 'info');
   const pinoOptions: LoggerOptions = {
     name: component,
     level,

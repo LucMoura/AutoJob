@@ -175,7 +175,8 @@ export const PlatformSessionStatus = {
   LOCKED: 'locked',
   ERROR: 'error',
 } as const;
-export type PlatformSessionStatus = (typeof PlatformSessionStatus)[keyof typeof PlatformSessionStatus];
+export type PlatformSessionStatus =
+  (typeof PlatformSessionStatus)[keyof typeof PlatformSessionStatus];
 
 // Candidatura
 export const ApplicationStatus = {

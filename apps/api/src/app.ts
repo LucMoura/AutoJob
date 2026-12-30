@@ -58,14 +58,19 @@ export function createApp(deps: CreateAppDeps): Express {
   const version = deps.version ?? readApiVersion();
 
   const storageRoot = resolveStorageRoot(
-    deps.storageDir
-      ? { envDir: deps.storageDir }
-      : { envDir: process.env['AUTOJOB_STORAGE_DIR'] },
+    deps.storageDir ? { envDir: deps.storageDir } : { envDir: process.env['AUTOJOB_STORAGE_DIR'] },
   );
 
   const events = new EventsHub({ logger, clock, eventIdFactory });
   const settingsService = createSettingsService({ db: deps.db, events, clock });
-  const resumeService = createResumeService({ db: deps.db, storageRoot, logger, clock, idFactory, events });
+  const resumeService = createResumeService({
+    db: deps.db,
+    storageRoot,
+    logger,
+    clock,
+    idFactory,
+    events,
+  });
 
   const app = express();
   app.disable('x-powered-by');

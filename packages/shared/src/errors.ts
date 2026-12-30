@@ -59,7 +59,9 @@ export const ErrorCode = {
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 
 /** Metadados HTTP padrão para códigos onde o contrato fixa status/retryable (aditivo). */
-export const ERROR_DEFAULTS: Partial<Record<ErrorCode, { statusCode: number; retryable: boolean }>> = {
+export const ERROR_DEFAULTS: Partial<
+  Record<ErrorCode, { statusCode: number; retryable: boolean }>
+> = {
   [ErrorCode.VALIDATION_ERROR]: { statusCode: 400, retryable: false },
   [ErrorCode.UNAUTHORIZED]: { statusCode: 401, retryable: false },
   [ErrorCode.FORBIDDEN]: { statusCode: 403, retryable: false },

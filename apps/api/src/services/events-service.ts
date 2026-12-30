@@ -61,7 +61,10 @@ export class EventsHub {
       this.broadcast(event);
       return event;
     } catch (err) {
-      this.logger.warn({ errName: err instanceof Error ? err.name : 'Error' }, 'sse_publish_failed');
+      this.logger.warn(
+        { errName: err instanceof Error ? err.name : 'Error' },
+        'sse_publish_failed',
+      );
       return null;
     }
   }

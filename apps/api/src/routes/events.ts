@@ -16,7 +16,9 @@ export function createEventsRouter(events: EventsHub): Router {
           message: 'Parâmetros inválidos',
           statusCode: 400,
           retryable: false,
-          details: { issues: [{ path: k, code: 'unrecognized_keys', message: 'Unknown query parameter' }] },
+          details: {
+            issues: [{ path: k, code: 'unrecognized_keys', message: 'Unknown query parameter' }],
+          },
         });
       }
     }

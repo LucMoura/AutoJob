@@ -1,10 +1,5 @@
 import { z } from 'zod';
-import {
-  LanguageProficiency,
-  ResumeOriginalStatus,
-  ResumeSection,
-  SkillLevel,
-} from './enums.js';
+import { ResumeOriginalStatus } from './enums.js';
 import { tryNormalizeProfileLinkUrl } from './links.js';
 import {
   LanguageProficiencySchema,
@@ -21,10 +16,11 @@ import {
   type ParsedSkill,
   type SourceRef,
 } from './resume.js';
-import { MAX_REVIEW_OPERATIONS, RESUME_DRAFT_SCHEMA_VERSION } from './constants.js';
+import { MAX_REVIEW_OPERATIONS } from './constants.js';
 import type { ResumeOriginalDto } from './types.js';
 
-export type ResumeReviewSection = 'summary' | 'skills' | 'experiences' | 'educations' | 'certifications' | 'languages' | 'projects';
+export type ResumeReviewSection =
+  'summary' | 'skills' | 'experiences' | 'educations' | 'certifications' | 'languages' | 'projects';
 export type ReviewDecision = 'pending' | 'accepted' | 'rejected';
 export type ReviewOrigin = 'parsed' | 'user_provided';
 
@@ -180,9 +176,14 @@ export const ReviewProfilePatchSchema = z
 
 const NonEmptyTrimmed = (max: number) => z.string().trim().min(1).max(max);
 const OptionalNullableTrimmed = (max: number) =>
-  z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? null : v), z.string().trim().min(1).max(max).nullable().optional());
+  z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
+    z.string().trim().min(1).max(max).nullable().optional(),
+  );
 
-export const SummaryItemDataSchema = z.object({ text: z.string().trim().min(1).max(4000) }).strict();
+export const SummaryItemDataSchema = z
+  .object({ text: z.string().trim().min(1).max(4000) })
+  .strict();
 export const SummaryItemPatchSchema = z
   .object({ text: z.string().trim().min(1).max(4000).optional() })
   .strict()
@@ -346,7 +347,15 @@ export const ProjectItemPatchSchema = z
     description: OptionalNullableTrimmed(2000),
     url: z
       .union([
-        z.string().trim().min(1).max(2048).url().refine((v) => v.startsWith('https://') || v.startsWith('http://'), { message: 'URL must be http/https' }),
+        z
+          .string()
+          .trim()
+          .min(1)
+          .max(2048)
+          .url()
+          .refine((v) => v.startsWith('https://') || v.startsWith('http://'), {
+            message: 'URL must be http/https',
+          }),
         z.null(),
       ])
       .optional(),
@@ -366,7 +375,9 @@ export const ProjectItemInputSchema = z
       .min(1)
       .max(2048)
       .url()
-      .refine((v) => v.startsWith('https://') || v.startsWith('http://'), { message: 'URL must be http/https' })
+      .refine((v) => v.startsWith('https://') || v.startsWith('http://'), {
+        message: 'URL must be http/https',
+      })
       .optional(),
     startDate: PartialDatePatchSchema,
     endDate: PartialDatePatchSchema,

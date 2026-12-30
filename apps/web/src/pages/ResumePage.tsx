@@ -4,7 +4,16 @@ import type { ResumeListItemDto, ResumeReviewDto } from '@autojob/shared';
 import { MAX_RESUME_FILE_BYTES } from '@autojob/shared';
 import { ApiError, getCurrentResume, hasApiToken, listResumes, uploadResume } from '../api/client';
 import { formatApiError } from '../api/errors';
-import { Banner, Card, FieldError, Loading, PageTitle, StatusBadge, formatBytes, formatDate } from '../components/Ui';
+import {
+  Banner,
+  Card,
+  FieldError,
+  Loading,
+  PageTitle,
+  StatusBadge,
+  formatBytes,
+  formatDate,
+} from '../components/Ui';
 
 type LoadState = 'loading' | 'ready' | 'empty' | 'error';
 
@@ -52,7 +61,11 @@ export function ResumePage() {
       setCurrent(dto);
       setState('ready');
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404 && (err.details as any)?.reason === 'NO_RESUME') {
+      if (
+        err instanceof ApiError &&
+        err.status === 404 &&
+        (err.details as { reason?: string } | undefined)?.reason === 'NO_RESUME'
+      ) {
         setCurrent(null);
         setState('empty');
         return;
@@ -65,7 +78,6 @@ export function ResumePage() {
   useEffect(() => {
     void loadCurrent();
     void loadHistory(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenOk]);
 
   const validateFile = (file: File | null): string | null => {
@@ -105,8 +117,14 @@ export function ResumePage() {
       await loadHistory(1);
       navigate(`/resume/${dto.resume.id}`);
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'CONFLICT' && (err.details as any)?.reason === 'RESUME_DUPLICATE') {
-        const existing = (err.details as any)?.existingResumeOriginalId;
+      if (
+        err instanceof ApiError &&
+        err.code === 'CONFLICT' &&
+        (err.details as { reason?: string; existingResumeOriginalId?: string } | undefined)
+          ?.reason === 'RESUME_DUPLICATE'
+      ) {
+        const existing = (err.details as { existingResumeOriginalId?: string } | undefined)
+          ?.existingResumeOriginalId;
         setDuplicateId(typeof existing === 'string' ? existing : null);
         setUploadError(formatApiError(err));
       } else {
@@ -124,8 +142,9 @@ export function ResumePage() {
         <Banner kind="warning" title="Token de acesso não configurado">
           <p>
             Configure <code className="rounded bg-amber-100 px-1">VITE_API_TOKEN</code> em{' '}
-            <code className="rounded bg-amber-100 px-1">apps/web/.env.local</code> com o mesmo valor de{' '}
-            <code className="rounded bg-amber-100 px-1">AUTOJOB_API_TOKEN</code> da API e recarregue a página.
+            <code className="rounded bg-amber-100 px-1">apps/web/.env.local</code> com o mesmo valor
+            de <code className="rounded bg-amber-100 px-1">AUTOJOB_API_TOKEN</code> da API e
+            recarregue a página.
           </p>
         </Banner>
       </div>
@@ -134,19 +153,35 @@ export function ResumePage() {
 
   return (
     <div className="space-y-6">
-      <PageTitle title="Currículo" subtitle="Importe um PDF/DOCX, revise os dados extraídos e confirme o perfil." />
+      <PageTitle
+        title="Currículo"
+        subtitle="Importe um PDF/DOCX, revise os dados extraídos e confirme o perfil."
+      />
 
       {error && state === 'error' && (
-        <Banner kind="error" title="Não foi possível carregar o currículo" onRetry={() => { void loadCurrent(); void loadHistory(historyMeta.page); }}>
+        <Banner
+          kind="error"
+          title="Não foi possível carregar o currículo"
+          onRetry={() => {
+            void loadCurrent();
+            void loadHistory(historyMeta.page);
+          }}
+        >
           <p>{error}</p>
         </Banner>
       )}
 
-      {state === 'loading' && <Card><Loading label="Carregando currículo…" /></Card>}
+      {state === 'loading' && (
+        <Card>
+          <Loading label="Carregando currículo…" />
+        </Card>
+      )}
 
       {(state === 'empty' || state === 'ready') && (
         <Card>
-          <h2 className="text-lg font-medium text-slate-900">{state === 'empty' ? 'Nenhum currículo importado' : 'Enviar novo CV'}</h2>
+          <h2 className="text-lg font-medium text-slate-900">
+            {state === 'empty' ? 'Nenhum currículo importado' : 'Enviar novo CV'}
+          </h2>
           <p className="mt-1 text-sm text-slate-600">
             {state === 'empty'
               ? 'Envie seu currículo em PDF ou DOCX para iniciar a revisão.'
@@ -154,7 +189,9 @@ export function ResumePage() {
           </p>
           <div className="mt-4 space-y-3">
             <div>
-              <label htmlFor="resume-file" className="block text-sm font-medium text-slate-700">Arquivo do currículo (PDF ou DOCX)</label>
+              <label htmlFor="resume-file" className="block text-sm font-medium text-slate-700">
+                Arquivo do currículo (PDF ou DOCX)
+              </label>
               <input
                 ref={fileInputRef}
                 id="resume-file"
@@ -165,7 +202,9 @@ export function ResumePage() {
                 onChange={(e) => onFileChange(e.target.files?.[0] ?? null)}
                 disabled={uploading}
               />
-              <p className="mt-1 text-xs text-slate-500">PDF ou DOCX, até 5 MB (5 MiB). O arquivo fica apenas neste computador.</p>
+              <p className="mt-1 text-xs text-slate-500">
+                PDF ou DOCX, até 5 MB (5 MiB). O arquivo fica apenas neste computador.
+              </p>
               <FieldError message={fileFieldError ?? undefined} />
             </div>
 
@@ -174,7 +213,9 @@ export function ResumePage() {
                 <p>{uploadError}</p>
                 {duplicateId && (
                   <p className="mt-2">
-                    <Link to={`/resume/${duplicateId}`} className="underline font-medium">Abrir versão existente</Link>
+                    <Link to={`/resume/${duplicateId}`} className="underline font-medium">
+                      Abrir versão existente
+                    </Link>
                   </p>
                 )}
               </Banner>
@@ -189,7 +230,9 @@ export function ResumePage() {
               >
                 {uploading ? 'Importando…' : 'Importar currículo'}
               </button>
-              {uploading && <span className="text-sm text-slate-600">Extraindo e analisando currículo…</span>}
+              {uploading && (
+                <span className="text-sm text-slate-600">Extraindo e analisando currículo…</span>
+              )}
             </div>
           </div>
         </Card>
@@ -201,15 +244,22 @@ export function ResumePage() {
             <div>
               <h2 className="text-lg font-medium text-slate-900">Currículo atual</h2>
               <p className="mt-1 text-sm text-slate-600">
-                <span className="font-medium">{current.resume.fileName}</span> · {formatBytes(current.sizeBytes)} · importado em {formatDate(current.resume.createdAt)}
+                <span className="font-medium">{current.resume.fileName}</span> ·{' '}
+                {formatBytes(current.sizeBytes)} · importado em{' '}
+                {formatDate(current.resume.createdAt)}
               </p>
               <div className="mt-2 flex items-center gap-2">
                 <StatusBadge status={current.resume.status} />
-                <span className="text-xs text-slate-500">Avisos: {current.resume.warningsCount}</span>
+                <span className="text-xs text-slate-500">
+                  Avisos: {current.resume.warningsCount}
+                </span>
                 <span className="text-xs text-slate-500">Revisão #{current.reviewRevision}</span>
               </div>
             </div>
-            <Link to={`/resume/${current.resume.id}`} className="rounded-md border px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <Link
+              to={`/resume/${current.resume.id}`}
+              className="rounded-md border px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
               Abrir revisão
             </Link>
           </div>
@@ -219,10 +269,26 @@ export function ResumePage() {
       <Card>
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-medium text-slate-900">Histórico de versões</h2>
-          <button type="button" onClick={() => void loadHistory(historyMeta.page)} className="text-sm text-slate-600 underline hover:text-slate-900">Atualizar</button>
+          <button
+            type="button"
+            onClick={() => void loadHistory(historyMeta.page)}
+            className="text-sm text-slate-600 underline hover:text-slate-900"
+          >
+            Atualizar
+          </button>
         </div>
-        {historyLoading && <div className="mt-3"><Loading label="Carregando histórico…" /></div>}
-        {historyError && <div className="mt-3"><Banner kind="error" title="Erro ao carregar histórico"><p>{historyError}</p></Banner></div>}
+        {historyLoading && (
+          <div className="mt-3">
+            <Loading label="Carregando histórico…" />
+          </div>
+        )}
+        {historyError && (
+          <div className="mt-3">
+            <Banner kind="error" title="Erro ao carregar histórico">
+              <p>{historyError}</p>
+            </Banner>
+          </div>
+        )}
         {!historyLoading && !historyError && history.length === 0 && (
           <p className="mt-3 text-sm text-slate-600">Nenhuma versão encontrada.</p>
         )}
@@ -243,13 +309,22 @@ export function ResumePage() {
                   <tr key={item.id} className="border-b last:border-0">
                     <td className="py-2 pr-3">
                       <div className="font-medium text-slate-900">{item.fileName}</div>
-                      {current?.resume.id === item.id && <span className="text-xs text-green-700">(atual)</span>}
+                      {current?.resume.id === item.id && (
+                        <span className="text-xs text-green-700">(atual)</span>
+                      )}
                     </td>
-                    <td className="py-2 pr-3"><StatusBadge status={item.status} /></td>
+                    <td className="py-2 pr-3">
+                      <StatusBadge status={item.status} />
+                    </td>
                     <td className="py-2 pr-3 text-slate-600">{formatDate(item.createdAt)}</td>
                     <td className="py-2 pr-3 text-slate-600">{item.warningsCount}</td>
                     <td className="py-2">
-                      <Link to={`/resume/${item.id}`} className="text-slate-900 underline hover:text-slate-700">Abrir</Link>
+                      <Link
+                        to={`/resume/${item.id}`}
+                        className="text-slate-900 underline hover:text-slate-700"
+                      >
+                        Abrir
+                      </Link>
                     </td>
                   </tr>
                 ))}
@@ -264,11 +339,17 @@ export function ResumePage() {
               >
                 Anterior
               </button>
-              <span className="text-slate-600">Página {historyMeta.page} de {Math.max(1, Math.ceil(historyMeta.total / historyMeta.pageSize))}</span>
+              <span className="text-slate-600">
+                Página {historyMeta.page} de{' '}
+                {Math.max(1, Math.ceil(historyMeta.total / historyMeta.pageSize))}
+              </span>
               <button
                 type="button"
                 className="rounded border px-2 py-1 disabled:opacity-50"
-                disabled={historyMeta.page >= Math.ceil(historyMeta.total / historyMeta.pageSize) || historyLoading}
+                disabled={
+                  historyMeta.page >= Math.ceil(historyMeta.total / historyMeta.pageSize) ||
+                  historyLoading
+                }
                 onClick={() => void loadHistory(historyMeta.page + 1)}
               >
                 Próxima

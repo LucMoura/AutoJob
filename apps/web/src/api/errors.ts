@@ -15,7 +15,8 @@ export function getIssues(details: unknown): FieldIssue[] {
     .map((it) => {
       if (!it || typeof it !== 'object') return null;
       const o = it as Record<string, unknown>;
-      const path = typeof o.path === 'string' ? o.path : Array.isArray(o.path) ? o.path.join('.') : '';
+      const path =
+        typeof o.path === 'string' ? o.path : Array.isArray(o.path) ? o.path.join('.') : '';
       const message = typeof o.message === 'string' ? o.message : 'Valor inválido';
       const code = typeof o.code === 'string' ? o.code : undefined;
       return { path, message, code } as FieldIssue;
@@ -24,7 +25,9 @@ export function getIssues(details: unknown): FieldIssue[] {
 }
 
 export function issueForPath(issues: FieldIssue[], path: string): string | undefined {
-  const found = issues.find((i) => i.path === path || i.path.endsWith(path) || i.path === path.replace(/^\./, ''));
+  const found = issues.find(
+    (i) => i.path === path || i.path.endsWith(path) || i.path === path.replace(/^\./, ''),
+  );
   return found?.message;
 }
 
@@ -33,14 +36,16 @@ export function formatApiError(err: unknown): string {
     if (err.code === 'NETWORK_ERROR') return err.message;
     if (err.code === 'UNAUTHORIZED') {
       const reason = (err.details as any)?.reason;
-      if (reason === 'INVALID_TOKEN') return 'Token de acesso inválido. Configure VITE_API_TOKEN conforme o README.';
+      if (reason === 'INVALID_TOKEN')
+        return 'Token de acesso inválido. Configure VITE_API_TOKEN conforme o README.';
       return 'Token de acesso ausente ou inválido. Configure VITE_API_TOKEN conforme o README.';
     }
     if (err.code === 'NOT_FOUND') {
       const reason = (err.details as any)?.reason;
       if (reason === 'NO_RESUME') return 'Nenhum currículo encontrado.';
       if (reason === 'RESUME_NOT_FOUND') return 'Versão do currículo não encontrada.';
-      if (reason === 'REVIEW_ITEM_NOT_FOUND') return 'Item não encontrado na revisão atual. Recarregue os dados.';
+      if (reason === 'REVIEW_ITEM_NOT_FOUND')
+        return 'Item não encontrado na revisão atual. Recarregue os dados.';
       return err.message || 'Recurso não encontrado.';
     }
     if (err.code === 'CONFLICT') {
@@ -71,26 +76,36 @@ export function formatApiError(err: unknown): string {
       if (reason === 'BODY_TOO_LARGE') return 'Requisição muito grande.';
       if (reason === 'INVALID_JSON') return 'Dados inválidos enviados à API.';
       const issues = getIssues(err.details);
-      if (issues.length > 0) return issues.map((i) => (i.path ? `${i.path}: ${i.message}` : i.message)).join(' | ');
+      if (issues.length > 0)
+        return issues.map((i) => (i.path ? `${i.path}: ${i.message}` : i.message)).join(' | ');
       return err.message || 'Dados inválidos.';
     }
     if (err.code === 'RESUME_FILE_TOO_LARGE') return 'Arquivo maior que o limite de 5 MB (5 MiB).';
     if (err.code === 'RESUME_UNSUPPORTED_FORMAT') {
       const reason = (err.details as any)?.reason;
       if (reason === 'EXTENSION') return 'Extensão não suportada. Envie PDF ou DOCX.';
-      if (reason === 'MIME' || reason === 'MAGIC_BYTES') return 'Formato não suportado. Envie PDF ou DOCX.';
+      if (reason === 'MIME' || reason === 'MAGIC_BYTES')
+        return 'Formato não suportado. Envie PDF ou DOCX.';
       return 'Formato não suportado. Envie PDF ou DOCX.';
     }
     if (err.code === 'RESUME_PARSE_FAILED') {
       const reason = (err.details as any)?.reason;
-      if (reason === 'PDF_ENCRYPTED') return 'PDF protegido por senha. Remova a proteção e tente novamente.';
+      if (reason === 'PDF_ENCRYPTED')
+        return 'PDF protegido por senha. Remova a proteção e tente novamente.';
       if (reason === 'PDF_TOO_MANY_PAGES') return 'PDF com mais de 200 páginas.';
-      if (reason === 'PDF_INVALID' || reason === 'DOCX_INVALID' || reason === 'EXTRACTION_FAILED' || reason === 'PARSER_FAILED' || reason === 'DOCX_LIMIT_EXCEEDED') {
+      if (
+        reason === 'PDF_INVALID' ||
+        reason === 'DOCX_INVALID' ||
+        reason === 'EXTRACTION_FAILED' ||
+        reason === 'PARSER_FAILED' ||
+        reason === 'DOCX_LIMIT_EXCEEDED'
+      ) {
         return 'Não foi possível extrair texto do currículo. Arquivo inválido ou acima dos limites de extração.';
       }
       return 'Não foi possível extrair texto do currículo.';
     }
-    if (err.code === 'RESUME_EMPTY') return 'Não foi possível extrair texto do currículo. Verifique se o PDF não é uma imagem ou se o DOCX é válido.';
+    if (err.code === 'RESUME_EMPTY')
+      return 'Não foi possível extrair texto do currículo. Verifique se o PDF não é uma imagem ou se o DOCX é válido.';
     if (err.code === 'CONFIG_INVALID' || err.code === 'DB_ERROR' || err.code === 'INTERNAL_ERROR') {
       return 'Erro interno ao processar a solicitação. Verifique os serviços locais (Postgres/API).';
     }

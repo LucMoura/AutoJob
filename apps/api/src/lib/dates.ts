@@ -54,12 +54,28 @@ export function ensureEndNotBeforeStart(
   }
 }
 
-export function partialDateFromDb(date: Date | null | undefined, precision: 'day' | 'month' | 'year' | null | undefined): PartialDate | undefined {
+export function partialDateFromDb(
+  date: Date | null | undefined,
+  precision: 'day' | 'month' | 'year' | null | undefined,
+): PartialDate | undefined {
   if (!date || !precision) return undefined;
   const year = date.getUTCFullYear();
   const month = date.getUTCMonth() + 1;
   const day = date.getUTCDate();
-  if (precision === 'day') return { year, month, day, precision, raw: `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}` };
-  if (precision === 'month') return { year, month, precision, raw: `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}` };
+  if (precision === 'day')
+    return {
+      year,
+      month,
+      day,
+      precision,
+      raw: `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+    };
+  if (precision === 'month')
+    return {
+      year,
+      month,
+      precision,
+      raw: `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`,
+    };
   return { year, precision, raw: `${String(year).padStart(4, '0')}` };
 }

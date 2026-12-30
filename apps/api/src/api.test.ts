@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -53,7 +53,8 @@ function makeDb() {
             for (const o of orderBy) {
               const key = Object.keys(o)[0]!;
               const dir = (o as any)[key] === 'asc' ? 1 : -1;
-              const av = a[key]; const bv = b[key];
+              const av = a[key];
+              const bv = b[key];
               if (av < bv) return -1 * dir;
               if (av > bv) return 1 * dir;
             }
@@ -63,7 +64,18 @@ function makeDb() {
         return rows[0] ?? null;
       },
       create: async ({ data }: any) => {
-        const row = { id: data.id ?? `profile-${profiles.length + 1}`, createdAt: new Date('2026-01-01T00:00:00.000Z'), updatedAt: new Date('2026-01-01T00:00:00.000Z'), phone: null, location: null, headline: null, summaryText: null, links: null, authorizationStatus: null, ...data };
+        const row = {
+          id: data.id ?? `profile-${profiles.length + 1}`,
+          createdAt: new Date('2026-01-01T00:00:00.000Z'),
+          updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+          phone: null,
+          location: null,
+          headline: null,
+          summaryText: null,
+          links: null,
+          authorizationStatus: null,
+          ...data,
+        };
         profiles.push(row);
         return row;
       },
@@ -75,15 +87,17 @@ function makeDb() {
       },
     },
     resumeOriginal: {
-      count: async ({ where }: any) => resumes.filter((r) => r.profileId === where.profileId).length,
+      count: async ({ where }: any) =>
+        resumes.filter((r) => r.profileId === where.profileId).length,
       findMany: async ({ where, orderBy, skip, take }: any) => {
-        let rows = resumes.filter((r) => r.profileId === where.profileId);
+        const rows = resumes.filter((r) => r.profileId === where.profileId);
         if (orderBy) {
           rows.sort((a, b) => {
             for (const o of orderBy) {
               const key = Object.keys(o)[0]!;
               const dir = (o as any)[key] === 'desc' ? -1 : 1;
-              const av = a[key]; const bv = b[key];
+              const av = a[key];
+              const bv = b[key];
               if (av < bv) return -1 * dir;
               if (av > bv) return 1 * dir;
             }
@@ -101,7 +115,8 @@ function makeDb() {
             for (const o of orderBy) {
               const key = Object.keys(o)[0]!;
               const dir = (o as any)[key] === 'desc' ? -1 : 1;
-              const av = a[key]; const bv = b[key];
+              const av = a[key];
+              const bv = b[key];
               if (av < bv) return -1 * dir;
               if (av > bv) return 1 * dir;
             }
@@ -122,7 +137,11 @@ function makeDb() {
           err.meta = { target: ['file_hash'] };
           throw err;
         }
-        const row = { createdAt: new Date('2026-01-01T00:00:00.000Z'), updatedAt: new Date('2026-01-01T00:00:00.000Z'), ...data };
+        const row = {
+          createdAt: new Date('2026-01-01T00:00:00.000Z'),
+          updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+          ...data,
+        };
         resumes.push(row);
         return row;
       },
@@ -130,7 +149,8 @@ function makeDb() {
         let count = 0;
         for (const r of resumes) {
           if (where.id && r.id !== where.id) continue;
-          if (where.reviewRevision !== undefined && r.reviewRevision !== where.reviewRevision) continue;
+          if (where.reviewRevision !== undefined && r.reviewRevision !== where.reviewRevision)
+            continue;
           if (where.status?.in && !where.status.in.includes(r.status)) continue;
           Object.assign(r, data, { updatedAt: new Date() });
           count++;
@@ -154,11 +174,17 @@ async function makeApp(opts?: { token?: string; db?: any }) {
     storageDir,
     logger,
     clock: () => new Date('2026-01-01T00:00:00.000Z'),
-    idFactory: (() => { let i = 0; return () => `00000000-0000-4000-8000-${String(++i).padStart(12, '0')}`; })(),
-    eventIdFactory: (() => { let i = 0; return (_ms: number) => `01ARZ3NDEKTSV4RRFFQ69G5F${String(i++).padStart(2, '0').slice(-2)}`; })(),
+    idFactory: (() => {
+      let i = 0;
+      return () => `00000000-0000-4000-8000-${String(++i).padStart(12, '0')}`;
+    })(),
+    eventIdFactory: (() => {
+      let i = 0;
+      return (_ms: number) => `01ARZ3NDEKTSV4RRFFQ69G5F${String(i++).padStart(2, '0').slice(-2)}`;
+    })(),
     version: '0.0.0-test',
   });
-  return { app, storageDir, loggerEntries: entries, fake: (fake as any) };
+  return { app, storageDir, loggerEntries: entries, fake: fake as any };
 }
 
 describe('API Fase 1', () => {
@@ -175,7 +201,9 @@ describe('API Fase 1', () => {
 
   it('health degradado retorna 503 envelope sucesso', async () => {
     const { db } = makeDb();
-    db.$queryRaw = async () => { throw new Error('db down'); };
+    db.$queryRaw = async () => {
+      throw new Error('db down');
+    };
     const { app } = await makeApp({ db });
     const res = await request(app).get('/api/v1/health');
     expect(res.status).toBe(503);
@@ -262,7 +290,10 @@ describe('API Fase 1', () => {
     const res = await request(app)
       .post('/api/v1/resumes')
       .set('Authorization', `Bearer ${TOKEN}`)
-      .attach('file', Buffer.from('PK\x03\x04garbage'), { filename: 'cv.pdf', contentType: 'application/pdf' });
+      .attach('file', Buffer.from('PK\x03\x04garbage'), {
+        filename: 'cv.pdf',
+        contentType: 'application/pdf',
+      });
     expect(res.status).toBe(415);
     expect(res.body.error.code).toBe('RESUME_UNSUPPORTED_FORMAT');
   });
@@ -280,9 +311,7 @@ describe('API Fase 1', () => {
 
   it('respostas /api/v1 incluem no-store (404)', async () => {
     const { app } = await makeApp();
-    const res = await request(app)
-      .get('/api/v1/nope')
-      .set('Authorization', `Bearer ${TOKEN}`);
+    const res = await request(app).get('/api/v1/nope').set('Authorization', `Bearer ${TOKEN}`);
     expect(res.status).toBe(404);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.headers['pragma']).toBe('no-cache');
@@ -307,33 +336,65 @@ describe('API Fase 1', () => {
   it('revisão: conflito de revisão retorna 409 REVIEW_REVISION_CONFLICT', async () => {
     const { app, fake } = await makeApp();
     // seed profile + resume
-    fake.db.profile.create({ data: { id: 'p1', fullName: 'Perfil local', email: 'local@autojob.invalid' } });
-    fake.db.resumeOriginal.create({ data: {
-      id: '00000000-0000-4000-8000-000000000099',
-      profileId: 'p1',
-      filePath: 'resumes/original/00000000-0000-4000-8000-000000000099.pdf',
-      fileHash: 'h1',
-      mimeType: 'application/pdf',
-      sizeBytes: 10,
-      status: 'parsed',
-      warnings: [],
-      error: null,
-      parsedData: {
-        schemaVersion: '1.0.0',
-        parsedResume: {
-          schemaVersion: '1.1.0', parserVersion: '0.1.0',
-          sourceFile: { path: 'resumes/original/00000000-0000-4000-8000-000000000099.pdf', hash: 'h1', mimeType: 'application/pdf', sizeBytes: 10 },
-          parsedAt: '2026-01-01T00:00:00.000Z', language: 'pt-BR',
-          contact: { links: [], refs: [] }, skills: [], experiences: [], educations: [], certifications: [], languages: [], projects: [],
-          warnings: [], needsReview: false, stats: { wordCount: 0, sectionCount: 0 }
+    fake.db.profile.create({
+      data: { id: 'p1', fullName: 'Perfil local', email: 'local@autojob.invalid' },
+    });
+    fake.db.resumeOriginal.create({
+      data: {
+        id: '00000000-0000-4000-8000-000000000099',
+        profileId: 'p1',
+        filePath: 'resumes/original/00000000-0000-4000-8000-000000000099.pdf',
+        fileHash: 'h1',
+        mimeType: 'application/pdf',
+        sizeBytes: 10,
+        status: 'parsed',
+        warnings: [],
+        error: null,
+        parsedData: {
+          schemaVersion: '1.0.0',
+          parsedResume: {
+            schemaVersion: '1.1.0',
+            parserVersion: '0.1.0',
+            sourceFile: {
+              path: 'resumes/original/00000000-0000-4000-8000-000000000099.pdf',
+              hash: 'h1',
+              mimeType: 'application/pdf',
+              sizeBytes: 10,
+            },
+            parsedAt: '2026-01-01T00:00:00.000Z',
+            language: 'pt-BR',
+            contact: { links: [], refs: [] },
+            skills: [],
+            experiences: [],
+            educations: [],
+            certifications: [],
+            languages: [],
+            projects: [],
+            warnings: [],
+            needsReview: false,
+            stats: { wordCount: 0, sectionCount: 0 },
+          },
+          review: {
+            profile: {
+              fullName: 'Ana',
+              email: 'ana@example.com',
+              links: [],
+              editedByUser: false,
+              needsReview: false,
+              decision: 'accepted',
+            },
+            skills: [],
+            experiences: [],
+            educations: [],
+            certifications: [],
+            languages: [],
+            projects: [],
+            warningsAcknowledged: false,
+          },
         },
-        review: {
-          profile: { fullName: 'Ana', email: 'ana@example.com', links: [], editedByUser: false, needsReview: false, decision: 'accepted' },
-          skills: [], experiences: [], educations: [], certifications: [], languages: [], projects: [], warningsAcknowledged: false
-        }
+        reviewRevision: 2,
       },
-      reviewRevision: 2,
-    }});
+    });
 
     const res = await request(app)
       .patch('/api/v1/resumes/00000000-0000-4000-8000-000000000099/review')
@@ -347,33 +408,65 @@ describe('API Fase 1', () => {
 
   it('confirm idempotente quando já confirmado com mesma revisão', async () => {
     const { app, fake } = await makeApp();
-    fake.db.profile.create({ data: { id: 'p1', fullName: 'Perfil local', email: 'local@autojob.invalid' } });
-    fake.db.resumeOriginal.create({ data: {
-      id: '00000000-0000-4000-8000-000000000088',
-      profileId: 'p1',
-      filePath: 'resumes/original/00000000-0000-4000-8000-000000000088.pdf',
-      fileHash: 'h2',
-      mimeType: 'application/pdf',
-      sizeBytes: 10,
-      status: 'confirmed',
-      warnings: [],
-      error: null,
-      parsedData: {
-        schemaVersion: '1.0.0',
-        parsedResume: {
-          schemaVersion: '1.1.0', parserVersion: '0.1.0',
-          sourceFile: { path: 'resumes/original/00000000-0000-4000-8000-000000000088.pdf', hash: 'h2', mimeType: 'application/pdf', sizeBytes: 10 },
-          parsedAt: '2026-01-01T00:00:00.000Z', language: 'pt-BR',
-          contact: { links: [], refs: [] }, skills: [], experiences: [], educations: [], certifications: [], languages: [], projects: [],
-          warnings: [], needsReview: false, stats: { wordCount: 0, sectionCount: 0 }
+    fake.db.profile.create({
+      data: { id: 'p1', fullName: 'Perfil local', email: 'local@autojob.invalid' },
+    });
+    fake.db.resumeOriginal.create({
+      data: {
+        id: '00000000-0000-4000-8000-000000000088',
+        profileId: 'p1',
+        filePath: 'resumes/original/00000000-0000-4000-8000-000000000088.pdf',
+        fileHash: 'h2',
+        mimeType: 'application/pdf',
+        sizeBytes: 10,
+        status: 'confirmed',
+        warnings: [],
+        error: null,
+        parsedData: {
+          schemaVersion: '1.0.0',
+          parsedResume: {
+            schemaVersion: '1.1.0',
+            parserVersion: '0.1.0',
+            sourceFile: {
+              path: 'resumes/original/00000000-0000-4000-8000-000000000088.pdf',
+              hash: 'h2',
+              mimeType: 'application/pdf',
+              sizeBytes: 10,
+            },
+            parsedAt: '2026-01-01T00:00:00.000Z',
+            language: 'pt-BR',
+            contact: { links: [], refs: [] },
+            skills: [],
+            experiences: [],
+            educations: [],
+            certifications: [],
+            languages: [],
+            projects: [],
+            warnings: [],
+            needsReview: false,
+            stats: { wordCount: 0, sectionCount: 0 },
+          },
+          review: {
+            profile: {
+              fullName: 'Ana',
+              email: 'ana@example.com',
+              links: [],
+              editedByUser: false,
+              needsReview: false,
+              decision: 'accepted',
+            },
+            skills: [],
+            experiences: [],
+            educations: [],
+            certifications: [],
+            languages: [],
+            projects: [],
+            warningsAcknowledged: false,
+          },
         },
-        review: {
-          profile: { fullName: 'Ana', email: 'ana@example.com', links: [], editedByUser: false, needsReview: false, decision: 'accepted' },
-          skills: [], experiences: [], educations: [], certifications: [], languages: [], projects: [], warningsAcknowledged: false
-        }
+        reviewRevision: 3,
       },
-      reviewRevision: 3,
-    }});
+    });
 
     const res = await request(app)
       .post('/api/v1/resumes/00000000-0000-4000-8000-000000000088/confirm')

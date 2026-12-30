@@ -17,7 +17,13 @@ export class ApiError extends Error {
   details?: Record<string, unknown>;
   requestId?: string;
 
-  constructor(init: { code: string; message: string; status: number; details?: Record<string, unknown>; requestId?: string }) {
+  constructor(init: {
+    code: string;
+    message: string;
+    status: number;
+    details?: Record<string, unknown>;
+    requestId?: string;
+  }) {
     super(init.message);
     this.name = 'ApiError';
     this.code = init.code;
@@ -86,16 +92,29 @@ export async function apiFetch<T>(
       res = await fetch(path, { ...init, headers, signal: controller.signal });
     } catch (err) {
       if ((err as Error)?.name === 'AbortError') {
-        throw new ApiError({ code: 'NETWORK_ERROR', message: 'A requisição demorou demais ou foi cancelada.', status: 0 });
+        throw new ApiError({
+          code: 'NETWORK_ERROR',
+          message: 'A requisição demorou demais ou foi cancelada.',
+          status: 0,
+        });
       }
-      throw new ApiError({ code: 'NETWORK_ERROR', message: 'Não foi possível conectar à API local (http://127.0.0.1:3000).', status: 0 });
+      throw new ApiError({
+        code: 'NETWORK_ERROR',
+        message: 'Não foi possível conectar à API local (http://127.0.0.1:3000).',
+        status: 0,
+      });
     }
 
     const payload = await parseJsonSafe(res);
 
     // Health special case: 503 returns {data: HealthDto}
     const isHealth = path.startsWith('/api/v1/health');
-    if (isHealth && (res.status === 200 || res.status === 503) && payload && typeof payload === 'object') {
+    if (
+      isHealth &&
+      (res.status === 200 || res.status === 503) &&
+      payload &&
+      typeof payload === 'object'
+    ) {
       const p = payload as { data?: HealthDto };
       if (p.data && typeof p.data === 'object') return p.data as T;
     }
@@ -140,7 +159,11 @@ export function getHealth(signal?: AbortSignal) {
 
 export function listResumes(page = 1, pageSize = 20, signal?: AbortSignal) {
   const qs = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
-  return apiFetch<ApiListEnvelope<ResumeListItemDto>>(`/api/v1/resumes?${qs.toString()}`, { method: 'GET' }, { signal });
+  return apiFetch<ApiListEnvelope<ResumeListItemDto>>(
+    `/api/v1/resumes?${qs.toString()}`,
+    { method: 'GET' },
+    { signal },
+  );
 }
 
 export function getCurrentResume(signal?: AbortSignal) {
@@ -148,30 +171,46 @@ export function getCurrentResume(signal?: AbortSignal) {
 }
 
 export function getResume(id: string, signal?: AbortSignal) {
-  return apiFetch<ResumeReviewDto>(`/api/v1/resumes/${encodeURIComponent(id)}`, { method: 'GET' }, { signal });
+  return apiFetch<ResumeReviewDto>(
+    `/api/v1/resumes/${encodeURIComponent(id)}`,
+    { method: 'GET' },
+    { signal },
+  );
 }
 
 export async function uploadResume(file: File, signal?: AbortSignal): Promise<ResumeReviewDto> {
   const form = new FormData();
   form.append('file', file);
   // do NOT set content-type
-  return apiFetch<ResumeReviewDto>('/api/v1/resumes', { method: 'POST', body: form }, { timeoutMs: 60000, signal });
+  return apiFetch<ResumeReviewDto>(
+    '/api/v1/resumes',
+    { method: 'POST', body: form },
+    { timeoutMs: 60000, signal },
+  );
 }
 
 export function patchResumeReview(id: string, body: unknown, signal?: AbortSignal) {
-  return apiFetch<ResumeReviewDto>(`/api/v1/resumes/${encodeURIComponent(id)}/review`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  }, { signal });
+  return apiFetch<ResumeReviewDto>(
+    `/api/v1/resumes/${encodeURIComponent(id)}/review`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    { signal },
+  );
 }
 
 export function confirmResume(id: string, expectedRevision: number, signal?: AbortSignal) {
-  return apiFetch<ResumeReviewDto>(`/api/v1/resumes/${encodeURIComponent(id)}/confirm`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ expectedRevision }),
-  }, { signal });
+  return apiFetch<ResumeReviewDto>(
+    `/api/v1/resumes/${encodeURIComponent(id)}/confirm`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expectedRevision }),
+    },
+    { signal },
+  );
 }
 
 export function getSettings(signal?: AbortSignal) {
@@ -179,9 +218,13 @@ export function getSettings(signal?: AbortSignal) {
 }
 
 export function putSettings(input: SettingsInput, signal?: AbortSignal) {
-  return apiFetch<SettingsDto>('/api/v1/settings', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  }, { signal });
+  return apiFetch<SettingsDto>(
+    '/api/v1/settings',
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+    { signal },
+  );
 }

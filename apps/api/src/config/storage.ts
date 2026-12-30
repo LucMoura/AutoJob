@@ -115,7 +115,12 @@ function invalidStoragePath(): ConfigError {
 }
 
 export async function ensureStorageLayout(root: string): Promise<void> {
-  const dirs = [root, path.join(root, 'resumes'), path.join(root, 'resumes', 'original'), path.join(root, 'resumes', 'raw')];
+  const dirs = [
+    root,
+    path.join(root, 'resumes'),
+    path.join(root, 'resumes', 'original'),
+    path.join(root, 'resumes', 'raw'),
+  ];
   for (const dir of dirs) {
     await fs.mkdir(dir, { recursive: true, mode: 0o700 });
     await fs.chmod(dir, 0o700).catch(() => undefined);
@@ -160,7 +165,8 @@ export function canonicalResumeRawPath(resumeId: string): string {
 
 export function resumeExtensionFromMime(mime: string): 'pdf' | 'docx' | null {
   if (mime === 'application/pdf') return 'pdf';
-  if (mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') return 'docx';
+  if (mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+    return 'docx';
   return null;
 }
 

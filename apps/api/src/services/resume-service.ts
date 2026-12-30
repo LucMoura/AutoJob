@@ -34,10 +34,23 @@ import {
   isAppError,
   tryNormalizeProfileLinkUrl,
 } from '@autojob/shared';
-import { comparisonNormalize, extractDocxText, extractPdfText, normalizeExtractedText, parseResume } from '@autojob/core';
+import {
+  comparisonNormalize,
+  extractDocxText,
+  extractPdfText,
+  normalizeExtractedText,
+  parseResume,
+} from '@autojob/core';
 import { normalizeN5 } from '../lib/text.js';
 import { comparePartialDates, toUtcInstant } from '../lib/dates.js';
-import { basenamePosix, canonicalResumeOriginalPath, canonicalResumeRawPath, resolveStoredPath, writeFileAtomic, removeFileIfExists } from '../config/storage.js';
+import {
+  basenamePosix,
+  canonicalResumeOriginalPath,
+  canonicalResumeRawPath,
+  resolveStoredPath,
+  writeFileAtomic,
+  removeFileIfExists,
+} from '../config/storage.js';
 import { resolveSingleProfile } from './profile.js';
 import type { EventsHub } from './events-service.js';
 import type { Logger } from 'pino';
@@ -131,7 +144,12 @@ function toResumeReviewDto(row: any): ResumeReviewDto {
     dto.parsedResume = draft.parsedResume;
     dto.review = draft.review;
   }
-  if (row.error && isRecord(row.error) && typeof row.error.code === 'string' && typeof row.error.message === 'string') {
+  if (
+    row.error &&
+    isRecord(row.error) &&
+    typeof row.error.code === 'string' &&
+    typeof row.error.message === 'string'
+  ) {
     dto.error = { code: row.error.code, message: row.error.message };
   }
   return dto;
@@ -183,7 +201,9 @@ function hasPdfMagic(buf: Buffer): boolean {
 }
 
 function hasZipMagic(buf: Buffer): boolean {
-  return buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04;
+  return (
+    buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04
+  );
 }
 
 function readUInt16LE(buf: Buffer, off: number): number {
@@ -195,7 +215,19 @@ function readUInt32LE(buf: Buffer, off: number): number {
   return buf.readUInt32LE(off);
 }
 
-function inspectDocxZip(buf: Buffer): { ok: true } | { ok: false; reason: 'DOCX_INVALID' | 'DOCX_LIMIT_EXCEEDED' } {
+function inspectDocxZip(
+  buf: Buffer,
+): { ok: true } | { ok: false; reason: 'DOCX_INVALID' | 'DOCX_LIMIT_EXCEEDED' } {
+  try {
+    return inspectDocxZipUnsafe(buf);
+  } catch {
+    return { ok: false, reason: 'DOCX_INVALID' };
+  }
+}
+
+function inspectDocxZipUnsafe(
+  buf: Buffer,
+): { ok: true } | { ok: false; reason: 'DOCX_INVALID' | 'DOCX_LIMIT_EXCEEDED' } {
   // Must be ZIP and contain word/document.xml. Inspect central directory only.
   if (!hasZipMagic(buf)) return { ok: false, reason: 'DOCX_INVALID' };
   // Find End of Central Directory record (EOCD) by scanning backwards (max comment 65535)
@@ -223,7 +255,14 @@ function inspectDocxZip(buf: Buffer): { ok: true } | { ok: false; reason: 'DOCX_
   const cdOffset = readUInt32LE(buf, eocdOff + 16);
 
   // ZIP64 markers
-  if (diskNo === 0xffff || diskCd === 0xffff || entriesThisDisk === 0xffff || totalEntries === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) {
+  if (
+    diskNo === 0xffff ||
+    diskCd === 0xffff ||
+    entriesThisDisk === 0xffff ||
+    totalEntries === 0xffff ||
+    cdSize === 0xffffffff ||
+    cdOffset === 0xffffffff
+  ) {
     return { ok: false, reason: 'DOCX_LIMIT_EXCEEDED' };
   }
   // Look for ZIP64 EOCD locator
@@ -264,7 +303,11 @@ function inspectDocxZip(buf: Buffer): { ok: true } | { ok: false; reason: 'DOCX_
     if (name === 'word/document.xml') hasDocumentXml = true;
 
     // ZIP64 extra field detection / sentinel values
-    if (compressedSize === 0xffffffff || uncompressedSize === 0xffffffff || localHeaderOff === 0xffffffff) {
+    if (
+      compressedSize === 0xffffffff ||
+      uncompressedSize === 0xffffffff ||
+      localHeaderOff === 0xffffffff
+    ) {
       return { ok: false, reason: 'DOCX_LIMIT_EXCEEDED' };
     }
     // scan extra for zip64 tag 0x0001
@@ -314,21 +357,57 @@ function mapExtractionError(err: unknown, kind: 'pdf' | 'docx'): AppError {
   const msg = err instanceof Error ? err.message : String(err ?? '');
   if (kind === 'pdf') {
     if (name === 'PasswordException' || /senha|password|encrypted/i.test(msg)) {
-      return new AppError({ code: ErrorCode.RESUME_PARSE_FAILED, message: 'Falha ao processar o currículo', statusCode: 422, retryable: false, details: { reason: 'PDF_ENCRYPTED' } });
+      return new AppError({
+        code: ErrorCode.RESUME_PARSE_FAILED,
+        message: 'Falha ao processar o currículo',
+        statusCode: 422,
+        retryable: false,
+        details: { reason: 'PDF_ENCRYPTED' },
+      });
     }
     if (/limite de páginas|page limit|excede/i.test(msg) && /página|page/i.test(msg)) {
-      return new AppError({ code: ErrorCode.RESUME_PARSE_FAILED, message: 'Falha ao processar o currículo', statusCode: 422, retryable: false, details: { reason: 'PDF_TOO_MANY_PAGES' } });
+      return new AppError({
+        code: ErrorCode.RESUME_PARSE_FAILED,
+        message: 'Falha ao processar o currículo',
+        statusCode: 422,
+        retryable: false,
+        details: { reason: 'PDF_TOO_MANY_PAGES' },
+      });
     }
     if (/inválid|invalid|corromp|malform|não é um pdf|abrir pdf/i.test(msg)) {
-      return new AppError({ code: ErrorCode.RESUME_PARSE_FAILED, message: 'Falha ao processar o currículo', statusCode: 422, retryable: false, details: { reason: 'PDF_INVALID' } });
+      return new AppError({
+        code: ErrorCode.RESUME_PARSE_FAILED,
+        message: 'Falha ao processar o currículo',
+        statusCode: 422,
+        retryable: false,
+        details: { reason: 'PDF_INVALID' },
+      });
     }
-    return new AppError({ code: ErrorCode.RESUME_PARSE_FAILED, message: 'Falha ao processar o currículo', statusCode: 422, retryable: false, details: { reason: 'PDF_INVALID' } });
+    return new AppError({
+      code: ErrorCode.RESUME_PARSE_FAILED,
+      message: 'Falha ao processar o currículo',
+      statusCode: 422,
+      retryable: false,
+      details: { reason: 'PDF_INVALID' },
+    });
   }
   // docx
   if (/corromp|inválid|invalid|zip|abrir docx|falha ao abrir docx/i.test(msg)) {
-    return new AppError({ code: ErrorCode.RESUME_PARSE_FAILED, message: 'Falha ao processar o currículo', statusCode: 422, retryable: false, details: { reason: 'DOCX_INVALID' } });
+    return new AppError({
+      code: ErrorCode.RESUME_PARSE_FAILED,
+      message: 'Falha ao processar o currículo',
+      statusCode: 422,
+      retryable: false,
+      details: { reason: 'DOCX_INVALID' },
+    });
   }
-  return new AppError({ code: ErrorCode.RESUME_PARSE_FAILED, message: 'Falha ao processar o currículo', statusCode: 422, retryable: false, details: { reason: 'DOCX_INVALID' } });
+  return new AppError({
+    code: ErrorCode.RESUME_PARSE_FAILED,
+    message: 'Falha ao processar o currículo',
+    statusCode: 422,
+    retryable: false,
+    details: { reason: 'DOCX_INVALID' },
+  });
 }
 
 function asStringOrEmpty(v: unknown): string {
@@ -358,7 +437,8 @@ function buildInitialDraft(parsed: ParsedResume, idFactory: () => string): Resum
 
   const contactWarnings = (parsed.warnings ?? []).some((w) => w.section === 'contact');
   const contactLowConfidence = (contact.refs ?? []).some((r) => r.confidence === 'low');
-  const profileNeedsReview = contactLowConfidence || contactWarnings || fullName === '' || email === '';
+  const profileNeedsReview =
+    contactLowConfidence || contactWarnings || fullName === '' || email === '';
 
   const profile: ReviewProfile = {
     fullName,
@@ -371,8 +451,13 @@ function buildInitialDraft(parsed: ParsedResume, idFactory: () => string): Resum
     decision: profileNeedsReview ? 'pending' : 'accepted',
   };
 
-  const mkItem = <T extends Record<string, unknown>>(data: T, sourceRefs: SourceRef[], needsReviewFlag: boolean | undefined): ReviewItem<any> => {
-    const needsReview = needsReviewFlag === true || (sourceRefs ?? []).some((r) => r.confidence === 'low');
+  const mkItem = <T extends Record<string, unknown>>(
+    data: T,
+    sourceRefs: SourceRef[],
+    needsReviewFlag: boolean | undefined,
+  ): ReviewItem<any> => {
+    const needsReview =
+      needsReviewFlag === true || (sourceRefs ?? []).some((r) => r.confidence === 'low');
     return {
       id: idFactory(),
       data,
@@ -385,7 +470,11 @@ function buildInitialDraft(parsed: ParsedResume, idFactory: () => string): Resum
   };
 
   const summary = parsed.summary
-    ? mkItem({ text: normalizeN5(parsed.summary.text) }, [parsed.summary.ref], parsed.summary.ref?.confidence === 'low')
+    ? mkItem(
+        { text: normalizeN5(parsed.summary.text) },
+        [parsed.summary.ref],
+        parsed.summary.ref?.confidence === 'low',
+      )
     : undefined;
 
   const skills = (parsed.skills ?? []).map((s) => {
@@ -402,9 +491,13 @@ function buildInitialDraft(parsed: ParsedResume, idFactory: () => string): Resum
     data.company = normalizeN5(String(e.company ?? ''));
     data.role = normalizeN5(String(e.role ?? ''));
     if (typeof data.location === 'string') data.location = normalizeN5(data.location);
-    if (Array.isArray(data.bullets)) data.bullets = data.bullets.map((b: any) => normalizeN5(String(b))).filter(Boolean);
+    if (Array.isArray(data.bullets))
+      data.bullets = data.bullets.map((b: any) => normalizeN5(String(b))).filter(Boolean);
     else data.bullets = [];
-    if (Array.isArray(data.skillsMentioned)) data.skillsMentioned = data.skillsMentioned.map((s: any) => normalizeN5(String(s))).filter(Boolean);
+    if (Array.isArray(data.skillsMentioned))
+      data.skillsMentioned = data.skillsMentioned
+        .map((s: any) => normalizeN5(String(s)))
+        .filter(Boolean);
     else data.skillsMentioned = [];
     data.isCurrent = !!data.isCurrent;
     return mkItem(data, refs ?? [], nr);
@@ -434,7 +527,8 @@ function buildInitialDraft(parsed: ParsedResume, idFactory: () => string): Resum
     const { refs, needsReview: nr, ...rest } = l as any;
     const data: any = { ...rest };
     data.language = normalizeN5(String(l.language ?? ''));
-    if (data.languageNormalized) data.languageNormalized = normalizeN5(String(data.languageNormalized));
+    if (data.languageNormalized)
+      data.languageNormalized = normalizeN5(String(data.languageNormalized));
     return mkItem(data, refs ?? [], nr);
   });
 
@@ -444,7 +538,10 @@ function buildInitialDraft(parsed: ParsedResume, idFactory: () => string): Resum
     data.name = normalizeN5(String(p.name ?? ''));
     if (typeof data.description === 'string') data.description = normalizeN5(data.description);
     if (typeof data.url === 'string') data.url = normalizeN5(data.url);
-    if (Array.isArray(data.skillsMentioned)) data.skillsMentioned = data.skillsMentioned.map((s: any) => normalizeN5(String(s))).filter(Boolean);
+    if (Array.isArray(data.skillsMentioned))
+      data.skillsMentioned = data.skillsMentioned
+        .map((s: any) => normalizeN5(String(s)))
+        .filter(Boolean);
     else data.skillsMentioned = [];
     return mkItem(data, refs ?? [], nr);
   });
@@ -472,7 +569,11 @@ function normalizePathForDto(p: string): string {
   return p.replace(/\\/g, '/');
 }
 
-function ensureSupportedMimeAndExt(file: UploadFileInput): { ext: 'pdf' | 'docx'; mime: 'application/pdf' | 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' } {
+function ensureSupportedMimeAndExt(file: UploadFileInput): {
+  ext: 'pdf' | 'docx';
+  mime:
+    'application/pdf' | 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+} {
   const ext = detectExtFromName(file.originalname ?? '');
   if (!ext) {
     throw new AppError({
@@ -483,9 +584,10 @@ function ensureSupportedMimeAndExt(file: UploadFileInput): { ext: 'pdf' | 'docx'
       details: { reason: 'EXTENSION' },
     });
   }
-  const expectedMime = ext === 'pdf'
-    ? ('application/pdf' as const)
-    : ('application/vnd.openxmlformats-officedocument.wordprocessingml.document' as const);
+  const expectedMime =
+    ext === 'pdf'
+      ? ('application/pdf' as const)
+      : ('application/vnd.openxmlformats-officedocument.wordprocessingml.document' as const);
   if (file.mimetype !== expectedMime) {
     throw new AppError({
       code: ErrorCode.RESUME_UNSUPPORTED_FORMAT,
@@ -501,17 +603,35 @@ function ensureSupportedMimeAndExt(file: UploadFileInput): { ext: 'pdf' | 'docx'
 function ensureMagicBytes(buf: Buffer, ext: 'pdf' | 'docx'): void {
   if (ext === 'pdf') {
     if (!hasPdfMagic(buf)) {
-      throw new AppError({ code: ErrorCode.RESUME_UNSUPPORTED_FORMAT, message: 'Formato de currículo não suportado', statusCode: 415, retryable: false, details: { reason: 'MAGIC_BYTES' } });
+      throw new AppError({
+        code: ErrorCode.RESUME_UNSUPPORTED_FORMAT,
+        message: 'Formato de currículo não suportado',
+        statusCode: 415,
+        retryable: false,
+        details: { reason: 'MAGIC_BYTES' },
+      });
     }
     return;
   }
   const zipCheck = inspectDocxZip(buf);
   if (!zipCheck.ok) {
     if (zipCheck.reason === 'DOCX_INVALID') {
-      throw new AppError({ code: ErrorCode.RESUME_UNSUPPORTED_FORMAT, message: 'Formato de currículo não suportado', statusCode: 415, retryable: false, details: { reason: 'MAGIC_BYTES' } });
+      throw new AppError({
+        code: ErrorCode.RESUME_UNSUPPORTED_FORMAT,
+        message: 'Formato de currículo não suportado',
+        statusCode: 415,
+        retryable: false,
+        details: { reason: 'MAGIC_BYTES' },
+      });
     }
     // limit exceeded during magic/structure inspection => parse failed per spec §4.4
-    throw new AppError({ code: ErrorCode.RESUME_PARSE_FAILED, message: 'Falha ao processar o currículo', statusCode: 422, retryable: false, details: { reason: 'DOCX_LIMIT_EXCEEDED' } });
+    throw new AppError({
+      code: ErrorCode.RESUME_PARSE_FAILED,
+      message: 'Falha ao processar o currículo',
+      statusCode: 422,
+      retryable: false,
+      details: { reason: 'DOCX_LIMIT_EXCEEDED' },
+    });
   }
 }
 
@@ -570,15 +690,35 @@ export function createResumeService(deps: ResumeServiceDeps) {
     });
   }
 
-  async function upload(file: UploadFileInput): Promise<{ dto: ResumeReviewDto; location: string }> {
+  async function upload(
+    file: UploadFileInput,
+  ): Promise<{ dto: ResumeReviewDto; location: string }> {
     if (!file) {
-      throw new AppError({ code: ErrorCode.VALIDATION_ERROR, message: 'Arquivo é obrigatório', statusCode: 400, retryable: false, details: { reason: 'FILE_REQUIRED' } });
+      throw new AppError({
+        code: ErrorCode.VALIDATION_ERROR,
+        message: 'Arquivo é obrigatório',
+        statusCode: 400,
+        retryable: false,
+        details: { reason: 'FILE_REQUIRED' },
+      });
     }
     if (!file.buffer || file.size === 0 || file.buffer.length === 0) {
-      throw new AppError({ code: ErrorCode.VALIDATION_ERROR, message: 'Arquivo vazio', statusCode: 400, retryable: false, details: { reason: 'EMPTY_FILE' } });
+      throw new AppError({
+        code: ErrorCode.VALIDATION_ERROR,
+        message: 'Arquivo vazio',
+        statusCode: 400,
+        retryable: false,
+        details: { reason: 'EMPTY_FILE' },
+      });
     }
     if (file.buffer.length > MAX_RESUME_FILE_BYTES) {
-      throw new AppError({ code: ErrorCode.RESUME_FILE_TOO_LARGE, message: 'Arquivo de currículo excede o tamanho máximo', statusCode: 413, retryable: false, details: { maxBytes: MAX_RESUME_FILE_BYTES } });
+      throw new AppError({
+        code: ErrorCode.RESUME_FILE_TOO_LARGE,
+        message: 'Arquivo de currículo excede o tamanho máximo',
+        statusCode: 413,
+        retryable: false,
+        details: { maxBytes: MAX_RESUME_FILE_BYTES },
+      });
     }
 
     const { ext, mime } = ensureSupportedMimeAndExt(file);
@@ -601,7 +741,9 @@ export function createResumeService(deps: ResumeServiceDeps) {
     let pageCount: number | undefined;
     try {
       if (ext === 'pdf') {
-        const pdf = await extractPdfText(new Uint8Array(file.buffer), { maxPdfPages: MAX_RESUME_PDF_PAGES });
+        const pdf = await extractPdfText(new Uint8Array(file.buffer), {
+          maxPdfPages: MAX_RESUME_PDF_PAGES,
+        });
         extractedText = pdf.text;
         pageCount = pdf.pageCount;
       } else {
@@ -610,22 +752,37 @@ export function createResumeService(deps: ResumeServiceDeps) {
         extractedText = docx.text;
       }
     } catch (err) {
-      const mapped = isAppErrorSafe(err)
-        ? (err as AppError)
-        : mapExtractionError(err, ext);
+      const mapped = isAppErrorSafe(err) ? (err as AppError) : mapExtractionError(err, ext);
       // normalize to expected code
-      const failure = mapped.code === ErrorCode.RESUME_PARSE_FAILED
-        ? mapped
-        : mapExtractionError(err, ext);
+      const failure =
+        mapped.code === ErrorCode.RESUME_PARSE_FAILED ? mapped : mapExtractionError(err, ext);
       // emit parse failed event (no persisted row)
-      events.publish({ type: 'resume.parse_failed', actor: 'user', refs: {}, payload: { code: failure.code === ErrorCode.RESUME_EMPTY ? 'RESUME_EMPTY' : 'RESUME_PARSE_FAILED' } });
+      events.publish({
+        type: 'resume.parse_failed',
+        actor: 'user',
+        refs: {},
+        payload: {
+          code: failure.code === ErrorCode.RESUME_EMPTY ? 'RESUME_EMPTY' : 'RESUME_PARSE_FAILED',
+        },
+      });
       throw failure;
     }
 
     const normalizedText = normalizeExtractedText(extractedText ?? '');
     if (!normalizedText || normalizedText.trim().length === 0) {
-      events.publish({ type: 'resume.parse_failed', actor: 'user', refs: {}, payload: { code: 'RESUME_EMPTY' } });
-      throw new AppError({ code: ErrorCode.RESUME_EMPTY, message: 'Nenhum conteúdo extraído do currículo', statusCode: 422, retryable: false, details: { reason: 'NO_TEXT' } });
+      events.publish({
+        type: 'resume.parse_failed',
+        actor: 'user',
+        refs: {},
+        payload: { code: 'RESUME_EMPTY' },
+      });
+      throw new AppError({
+        code: ErrorCode.RESUME_EMPTY,
+        message: 'Nenhum conteúdo extraído do currículo',
+        statusCode: 422,
+        retryable: false,
+        details: { reason: 'NO_TEXT' },
+      });
     }
 
     let parsed: ParsedResume;
@@ -647,11 +804,33 @@ export function createResumeService(deps: ResumeServiceDeps) {
     } catch (err) {
       const appErr = isAppErrorSafe(err) ? (err as AppError) : null;
       if (appErr && appErr.code === ErrorCode.RESUME_EMPTY) {
-        events.publish({ type: 'resume.parse_failed', actor: 'user', refs: {}, payload: { code: 'RESUME_EMPTY' } });
-        throw new AppError({ code: ErrorCode.RESUME_EMPTY, message: 'Nenhum conteúdo extraído do currículo', statusCode: 422, retryable: false, details: { reason: 'NO_TEXT' } });
+        events.publish({
+          type: 'resume.parse_failed',
+          actor: 'user',
+          refs: {},
+          payload: { code: 'RESUME_EMPTY' },
+        });
+        throw new AppError({
+          code: ErrorCode.RESUME_EMPTY,
+          message: 'Nenhum conteúdo extraído do currículo',
+          statusCode: 422,
+          retryable: false,
+          details: { reason: 'NO_TEXT' },
+        });
       }
-      events.publish({ type: 'resume.parse_failed', actor: 'user', refs: {}, payload: { code: 'RESUME_PARSE_FAILED' } });
-      throw new AppError({ code: ErrorCode.RESUME_PARSE_FAILED, message: 'Falha ao processar o currículo', statusCode: 422, retryable: false, details: { reason: 'PARSER_FAILED' } });
+      events.publish({
+        type: 'resume.parse_failed',
+        actor: 'user',
+        refs: {},
+        payload: { code: 'RESUME_PARSE_FAILED' },
+      });
+      throw new AppError({
+        code: ErrorCode.RESUME_PARSE_FAILED,
+        message: 'Falha ao processar o currículo',
+        statusCode: 422,
+        retryable: false,
+        details: { reason: 'PARSER_FAILED' },
+      });
     }
 
     // Validate schema version contract (value in memory => VALIDATION_ERROR on unsupported major)
@@ -736,226 +915,261 @@ export function createResumeService(deps: ResumeServiceDeps) {
     return { dto, location: `/api/v1/resumes/${row.id}` };
   }
 
-function isAppErrorSafe(err: unknown): err is AppError {
-  return isAppError(err);
-}
-
-function isPrismaUniqueError(err: unknown, field?: string): boolean {
-  if (!err || typeof err !== 'object') return false;
-  const anyErr = err as { code?: string; meta?: { target?: unknown } };
-  if (anyErr.code !== 'P2002') return false;
-  if (!field) return true;
-  const target = anyErr.meta?.target;
-  if (Array.isArray(target)) return target.includes(field);
-  if (typeof target === 'string') return target.includes(field);
-  return false;
-}
-
-function deepClone<T>(v: T): T {
-  return JSON.parse(JSON.stringify(v)) as T;
-}
-
-function deepEqual(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
-function normalizePartialDateForStorage(v: any): any {
-  // if it's a PartialDate-like object, ensure raw present (normalizePartialDate handles)
-  if (v === null || v === undefined) return v;
-  if (typeof v !== 'object') return v;
-  const out = { ...v };
-  if (typeof out.raw !== 'string' || !out.raw.trim()) {
-    const precision = out.precision;
-    const y = out.year;
-    const m = out.month;
-    const d = out.day;
-    if (precision === 'day' && y && m && d) out.raw = `${String(y).padStart(4,'0')}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-    else if (precision === 'month' && y && m) out.raw = `${String(y).padStart(4,'0')}-${String(m).padStart(2,'0')}`;
-    else if (precision === 'year' && y) out.raw = `${String(y).padStart(4,'0')}`;
-  } else {
-    out.raw = String(out.raw).trim();
+  function isAppErrorSafe(err: unknown): err is AppError {
+    return isAppError(err);
   }
-  return out;
-}
 
-function normalizeDateFieldsInData(data: any, fields: string[]): void {
-  for (const f of fields) {
-    if (data[f] && typeof data[f] === 'object') {
-      data[f] = normalizePartialDateForStorage(data[f]);
-    }
+  function isPrismaUniqueError(err: unknown, field?: string): boolean {
+    if (!err || typeof err !== 'object') return false;
+    const anyErr = err as { code?: string; meta?: { target?: unknown } };
+    if (anyErr.code !== 'P2002') return false;
+    if (!field) return true;
+    const target = anyErr.meta?.target;
+    if (Array.isArray(target)) return target.includes(field);
+    if (typeof target === 'string') return target.includes(field);
+    return false;
   }
-}
 
-function validateDateCoherence(section: string, data: any, pathPrefix: string): void {
-  // isCurrent/endDate rule for experiences
-  if (section === 'experiences') {
-    if (data.isCurrent === true && data.endDate != null) {
-      throw validationError([makeIssue(`${pathPrefix}.endDate`, 'isCurrent=true não pode ter endDate')]);
-    }
-    if (data.startDate && data.endDate) {
-      if (comparePartialDates(data.endDate as PartialDate, data.startDate as PartialDate) < 0) {
-        throw validationError([makeIssue(`${pathPrefix}.endDate`, 'endDate deve ser >= startDate')]);
-      }
-    }
+  function deepClone<T>(v: T): T {
+    return JSON.parse(JSON.stringify(v)) as T;
   }
-  if (section === 'educations' || section === 'projects') {
-    if (data.startDate && data.endDate) {
-      if (comparePartialDates(data.endDate as PartialDate, data.startDate as PartialDate) < 0) {
-        throw validationError([makeIssue(`${pathPrefix}.endDate`, 'endDate deve ser >= startDate')]);
-      }
-    }
-  }
-  if (section === 'certifications') {
-    if (data.issuedAt && data.expiresAt) {
-      if (comparePartialDates(data.expiresAt as PartialDate, data.issuedAt as PartialDate) < 0) {
-        throw validationError([makeIssue(`${pathPrefix}.expiresAt`, 'expiresAt deve ser >= issuedAt')]);
-      }
-    }
-  }
-}
 
-function dateFieldsForSection(section: string): string[] {
-  switch (section) {
-    case 'experiences': return ['startDate', 'endDate'];
-    case 'educations': return ['startDate', 'endDate'];
-    case 'certifications': return ['issuedAt', 'expiresAt'];
-    case 'projects': return ['startDate', 'endDate'];
-    default: return [];
+  function deepEqual(a: unknown, b: unknown): boolean {
+    return JSON.stringify(a) === JSON.stringify(b);
   }
-}
 
-function recalcDerived(section: string, data: any): void {
-  if (section === 'skills' && typeof data.name === 'string') {
-    data.nameNormalized = comparisonNormalize(normalizeN5(data.name));
-  }
-  if (section === 'languages' && typeof data.language === 'string') {
-    data.languageNormalized = comparisonNormalize(normalizeN5(data.language));
-  }
-}
-
-function getSectionArray(review: ResumeReviewState, section: string): any[] | null {
-  switch (section) {
-    case 'skills': return review.skills as any;
-    case 'experiences': return review.experiences as any;
-    case 'educations': return review.educations as any;
-    case 'certifications': return review.certifications as any;
-    case 'languages': return review.languages as any;
-    case 'projects': return review.projects as any;
-    default: return null;
-  }
-}
-
-function getSectionItemDataSchema(section: string) {
-  return (SECTION_ITEM_DATA_SCHEMAS as any)[section];
-}
-function getSectionPatchSchema(section: string) {
-  return (SECTION_ITEM_PATCH_SCHEMAS as any)[section];
-}
-function getSectionInputSchema(section: string) {
-  return (SECTION_ITEM_INPUT_SCHEMAS as any)[section];
-}
-
-function applyProfilePatch(profile: ReviewProfile, patch: any): void {
-  const before = deepClone(profile);
-  for (const [key, value] of Object.entries(patch)) {
-    if (key === 'links') {
-      if (value === null) {
-        profile.links = [];
-      } else if (Array.isArray(value)) {
-        // value already normalized by schema transform
-        profile.links = value.map((l: any) => {
-          const out: any = { url: String(l.url) };
-          if (typeof l.label === 'string' && l.label.trim()) out.label = l.label.trim();
-          return out;
-        });
-      }
-      continue;
-    }
-    if (key === 'fullName' || key === 'email') {
-      (profile as any)[key] = typeof value === 'string' ? value.trim() : value;
-      continue;
-    }
-    // optional strings: null or '' => remove
-    if (value === null || (typeof value === 'string' && value.trim() === '')) {
-      delete (profile as any)[key];
-    } else if (typeof value === 'string') {
-      (profile as any)[key] = value.trim();
+  function normalizePartialDateForStorage(v: any): any {
+    // if it's a PartialDate-like object, ensure raw present (normalizePartialDate handles)
+    if (v === null || v === undefined) return v;
+    if (typeof v !== 'object') return v;
+    const out = { ...v };
+    if (typeof out.raw !== 'string' || !out.raw.trim()) {
+      const precision = out.precision;
+      const y = out.year;
+      const m = out.month;
+      const d = out.day;
+      if (precision === 'day' && y && m && d)
+        out.raw = `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      else if (precision === 'month' && y && m)
+        out.raw = `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}`;
+      else if (precision === 'year' && y) out.raw = `${String(y).padStart(4, '0')}`;
     } else {
-      (profile as any)[key] = value;
+      out.raw = String(out.raw).trim();
     }
+    return out;
   }
-  // normalize required fields
-  profile.fullName = typeof profile.fullName === 'string' ? profile.fullName.trim() : '';
-  profile.email = typeof profile.email === 'string' ? profile.email.trim() : '';
 
-  if (!deepEqual(before, profile)) {
-    profile.editedByUser = true;
-  }
-}
-
-function sanitizePatchForMerge(patch: any): any {
-  const out: any = {};
-  for (const [k, v] of Object.entries(patch ?? {})) {
-    out[k] = v;
-  }
-  return out;
-}
-
-function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIndex: number): void {
-  const beforeData = deepClone(item.data);
-  const p = sanitizePatchForMerge(patch);
-  for (const [key, value] of Object.entries(p)) {
-    // dates are atomic: null removes, object replaces
-    if (dateFieldsForSection(section).includes(key)) {
-      if (value === null) {
-        delete item.data[key];
-      } else {
-        item.data[key] = normalizePartialDateForStorage(value);
+  function normalizeDateFieldsInData(data: any, fields: string[]): void {
+    for (const f of fields) {
+      if (data[f] && typeof data[f] === 'object') {
+        data[f] = normalizePartialDateForStorage(data[f]);
       }
-      continue;
     }
-    if (key === 'skillsMentioned' || key === 'bullets') {
-      if (value === null) {
-        item.data[key] = [];
-      } else if (Array.isArray(value)) {
-        item.data[key] = value.map((x: any) => typeof x === 'string' ? normalizeN5(x) : x);
+  }
+
+  function validateDateCoherence(section: string, data: any, pathPrefix: string): void {
+    // isCurrent/endDate rule for experiences
+    if (section === 'experiences') {
+      if (data.isCurrent === true && data.endDate != null) {
+        throw validationError([
+          makeIssue(`${pathPrefix}.endDate`, 'isCurrent=true não pode ter endDate'),
+        ]);
+      }
+      if (data.startDate && data.endDate) {
+        if (comparePartialDates(data.endDate as PartialDate, data.startDate as PartialDate) < 0) {
+          throw validationError([
+            makeIssue(`${pathPrefix}.endDate`, 'endDate deve ser >= startDate'),
+          ]);
+        }
+      }
+    }
+    if (section === 'educations' || section === 'projects') {
+      if (data.startDate && data.endDate) {
+        if (comparePartialDates(data.endDate as PartialDate, data.startDate as PartialDate) < 0) {
+          throw validationError([
+            makeIssue(`${pathPrefix}.endDate`, 'endDate deve ser >= startDate'),
+          ]);
+        }
+      }
+    }
+    if (section === 'certifications') {
+      if (data.issuedAt && data.expiresAt) {
+        if (comparePartialDates(data.expiresAt as PartialDate, data.issuedAt as PartialDate) < 0) {
+          throw validationError([
+            makeIssue(`${pathPrefix}.expiresAt`, 'expiresAt deve ser >= issuedAt'),
+          ]);
+        }
+      }
+    }
+  }
+
+  function dateFieldsForSection(section: string): string[] {
+    switch (section) {
+      case 'experiences':
+        return ['startDate', 'endDate'];
+      case 'educations':
+        return ['startDate', 'endDate'];
+      case 'certifications':
+        return ['issuedAt', 'expiresAt'];
+      case 'projects':
+        return ['startDate', 'endDate'];
+      default:
+        return [];
+    }
+  }
+
+  function recalcDerived(section: string, data: any): void {
+    if (section === 'skills' && typeof data.name === 'string') {
+      data.nameNormalized = comparisonNormalize(normalizeN5(data.name));
+    }
+    if (section === 'languages' && typeof data.language === 'string') {
+      data.languageNormalized = comparisonNormalize(normalizeN5(data.language));
+    }
+  }
+
+  function getSectionArray(review: ResumeReviewState, section: string): any[] | null {
+    switch (section) {
+      case 'skills':
+        return review.skills as any;
+      case 'experiences':
+        return review.experiences as any;
+      case 'educations':
+        return review.educations as any;
+      case 'certifications':
+        return review.certifications as any;
+      case 'languages':
+        return review.languages as any;
+      case 'projects':
+        return review.projects as any;
+      default:
+        return null;
+    }
+  }
+
+  function getSectionItemDataSchema(section: string) {
+    return (SECTION_ITEM_DATA_SCHEMAS as any)[section];
+  }
+  function getSectionPatchSchema(section: string) {
+    return (SECTION_ITEM_PATCH_SCHEMAS as any)[section];
+  }
+  function getSectionInputSchema(section: string) {
+    return (SECTION_ITEM_INPUT_SCHEMAS as any)[section];
+  }
+
+  function applyProfilePatch(profile: ReviewProfile, patch: any): void {
+    const before = deepClone(profile);
+    for (const [key, value] of Object.entries(patch)) {
+      if (key === 'links') {
+        if (value === null) {
+          profile.links = [];
+        } else if (Array.isArray(value)) {
+          // value already normalized by schema transform
+          profile.links = value.map((l: any) => {
+            const out: any = { url: String(l.url) };
+            if (typeof l.label === 'string' && l.label.trim()) out.label = l.label.trim();
+            return out;
+          });
+        }
+        continue;
+      }
+      if (key === 'fullName' || key === 'email') {
+        (profile as any)[key] = typeof value === 'string' ? value.trim() : value;
+        continue;
+      }
+      // optional strings: null or '' => remove
+      if (value === null || (typeof value === 'string' && value.trim() === '')) {
+        delete (profile as any)[key];
+      } else if (typeof value === 'string') {
+        (profile as any)[key] = value.trim();
+      } else {
+        (profile as any)[key] = value;
+      }
+    }
+    // normalize required fields
+    profile.fullName = typeof profile.fullName === 'string' ? profile.fullName.trim() : '';
+    profile.email = typeof profile.email === 'string' ? profile.email.trim() : '';
+
+    if (!deepEqual(before, profile)) {
+      profile.editedByUser = true;
+    }
+  }
+
+  function sanitizePatchForMerge(patch: any): any {
+    const out: any = {};
+    for (const [k, v] of Object.entries(patch ?? {})) {
+      out[k] = v;
+    }
+    return out;
+  }
+
+  function applyItemPatch(
+    section: string,
+    item: ReviewItem<any>,
+    patch: any,
+    opIndex: number,
+  ): void {
+    const beforeData = deepClone(item.data);
+    const p = sanitizePatchForMerge(patch);
+    for (const [key, value] of Object.entries(p)) {
+      // dates are atomic: null removes, object replaces
+      if (dateFieldsForSection(section).includes(key)) {
+        if (value === null) {
+          delete item.data[key];
+        } else {
+          item.data[key] = normalizePartialDateForStorage(value);
+        }
+        continue;
+      }
+      if (key === 'skillsMentioned' || key === 'bullets') {
+        if (value === null) {
+          item.data[key] = [];
+        } else if (Array.isArray(value)) {
+          item.data[key] = value.map((x: any) => (typeof x === 'string' ? normalizeN5(x) : x));
+        } else {
+          item.data[key] = value;
+        }
+        continue;
+      }
+      // optional string fields
+      if (value === null || (typeof value === 'string' && value.trim() === '')) {
+        // for required strings (company/role/institution/name/language/text) empty string should have been rejected by schema,
+        // but schema enforces min(1) so '' won't pass; null also not allowed for required. So only optional get here.
+        delete item.data[key];
+      } else if (typeof value === 'string') {
+        item.data[key] = normalizeN5(value);
       } else {
         item.data[key] = value;
       }
-      continue;
     }
-    // optional string fields
-    if (value === null || (typeof value === 'string' && value.trim() === '')) {
-      // for required strings (company/role/institution/name/language/text) empty string should have been rejected by schema,
-      // but schema enforces min(1) so '' won't pass; null also not allowed for required. So only optional get here.
-      delete item.data[key];
-    } else if (typeof value === 'string') {
-      item.data[key] = normalizeN5(value);
-    } else {
-      item.data[key] = value;
+
+    recalcDerived(section, item.data);
+
+    // validate resulting data
+    const dataSchema = getSectionItemDataSchema(section);
+    const parsed = dataSchema.safeParse(item.data);
+    if (!parsed.success) {
+      const issues = parsed.error.issues.map((i: any) => ({
+        path: `operations[${opIndex}].patch.${i.path.join('.')}`,
+        code: i.code,
+        message: i.message,
+      }));
+      throw validationError(issues);
+    }
+    item.data = parsed.data;
+
+    validateDateCoherence(section, item.data, `operations[${opIndex}].patch`);
+
+    if (!deepEqual(beforeData, item.data)) {
+      item.editedByUser = true;
     }
   }
 
-  recalcDerived(section, item.data);
-
-  // validate resulting data
-  const dataSchema = getSectionItemDataSchema(section);
-  const parsed = dataSchema.safeParse(item.data);
-  if (!parsed.success) {
-    const issues = parsed.error.issues.map((i: any) => ({ path: `operations[${opIndex}].patch.${i.path.join('.')}`, code: i.code, message: i.message }));
-    throw validationError(issues);
-  }
-  item.data = parsed.data;
-
-  validateDateCoherence(section, item.data, `operations[${opIndex}].patch`);
-
-  if (!deepEqual(beforeData, item.data)) {
-    item.editedByUser = true;
-  }
-}
-
-
-  function applyOperation(review: ResumeReviewState, op: any, opIndex: number, idFactory: () => string): void {
+  function applyOperation(
+    review: ResumeReviewState,
+    op: any,
+    opIndex: number,
+    idFactory: () => string,
+  ): void {
     switch (op.op) {
       case 'update-profile': {
         // patch already validated by ReviewOperationSchema; apply
@@ -974,10 +1188,15 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
         const section = op.section as string;
         const itemId = op.itemId as string;
         const patchSchema = getSectionPatchSchema(section);
-        if (!patchSchema) throw validationError([makeIssue(`operations[${opIndex}].section`, 'Seção inválida')]);
+        if (!patchSchema)
+          throw validationError([makeIssue(`operations[${opIndex}].section`, 'Seção inválida')]);
         const patchParsed = patchSchema.safeParse(op.patch ?? {});
         if (!patchParsed.success) {
-          const issues = patchParsed.error.issues.map((i: any) => ({ path: `operations[${opIndex}].patch${i.path.length ? '.' + i.path.join('.') : ''}`, code: i.code, message: i.message }));
+          const issues = patchParsed.error.issues.map((i: any) => ({
+            path: `operations[${opIndex}].patch${i.path.length ? '.' + i.path.join('.') : ''}`,
+            code: i.code,
+            message: i.message,
+          }));
           throw validationError(issues);
         }
         if (section === 'summary') {
@@ -988,7 +1207,8 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
           return;
         }
         const arr = getSectionArray(review, section);
-        if (!arr) throw validationError([makeIssue(`operations[${opIndex}].section`, 'Seção inválida')]);
+        if (!arr)
+          throw validationError([makeIssue(`operations[${opIndex}].section`, 'Seção inválida')]);
         const item = arr.find((it: any) => it.id === itemId);
         if (!item) throw notFound('REVIEW_ITEM_NOT_FOUND', { section, itemId });
         applyItemPatch(section, item, patchParsed.data, opIndex);
@@ -999,12 +1219,14 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
         const itemId = op.itemId as string;
         const decision = op.decision as 'accepted' | 'rejected';
         if (section === 'summary') {
-          if (!review.summary || review.summary.id !== itemId) throw notFound('REVIEW_ITEM_NOT_FOUND', { section, itemId });
+          if (!review.summary || review.summary.id !== itemId)
+            throw notFound('REVIEW_ITEM_NOT_FOUND', { section, itemId });
           review.summary.decision = decision;
           return;
         }
         const arr = getSectionArray(review, section);
-        if (!arr) throw validationError([makeIssue(`operations[${opIndex}].section`, 'Seção inválida')]);
+        if (!arr)
+          throw validationError([makeIssue(`operations[${opIndex}].section`, 'Seção inválida')]);
         const item = arr.find((it: any) => it.id === itemId);
         if (!item) throw notFound('REVIEW_ITEM_NOT_FOUND', { section, itemId });
         item.decision = decision;
@@ -1013,10 +1235,15 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
       case 'add-item': {
         const section = op.section as string;
         const inputSchema = getSectionInputSchema(section);
-        if (!inputSchema) throw validationError([makeIssue(`operations[${opIndex}].section`, 'Seção inválida')]);
+        if (!inputSchema)
+          throw validationError([makeIssue(`operations[${opIndex}].section`, 'Seção inválida')]);
         const valueParsed = inputSchema.safeParse(op.value ?? {});
         if (!valueParsed.success) {
-          const issues = valueParsed.error.issues.map((i: any) => ({ path: `operations[${opIndex}].value${i.path.length ? '.' + i.path.join('.') : ''}`, code: i.code, message: i.message }));
+          const issues = valueParsed.error.issues.map((i: any) => ({
+            path: `operations[${opIndex}].value${i.path.length ? '.' + i.path.join('.') : ''}`,
+            code: i.code,
+            message: i.message,
+          }));
           throw validationError(issues);
         }
         const data: any = deepClone(valueParsed.data);
@@ -1026,7 +1253,11 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
         const dataSchema = getSectionItemDataSchema(section);
         const dataParsed = dataSchema.safeParse(data);
         if (!dataParsed.success) {
-          const issues = dataParsed.error.issues.map((i: any) => ({ path: `operations[${opIndex}].value${i.path.length ? '.' + i.path.join('.') : ''}`, code: i.code, message: i.message }));
+          const issues = dataParsed.error.issues.map((i: any) => ({
+            path: `operations[${opIndex}].value${i.path.length ? '.' + i.path.join('.') : ''}`,
+            code: i.code,
+            message: i.message,
+          }));
           throw validationError(issues);
         }
         const finalData = dataParsed.data;
@@ -1050,7 +1281,8 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
           return;
         }
         const arr = getSectionArray(review, section);
-        if (!arr) throw validationError([makeIssue(`operations[${opIndex}].section`, 'Seção inválida')]);
+        if (!arr)
+          throw validationError([makeIssue(`operations[${opIndex}].section`, 'Seção inválida')]);
         arr.push(newItem);
         return;
       }
@@ -1058,12 +1290,14 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
         const section = op.section as string;
         const itemId = op.itemId as string;
         if (section === 'summary') {
-          if (!review.summary || review.summary.id !== itemId) throw notFound('REVIEW_ITEM_NOT_FOUND', { section, itemId });
+          if (!review.summary || review.summary.id !== itemId)
+            throw notFound('REVIEW_ITEM_NOT_FOUND', { section, itemId });
           delete (review as any).summary;
           return;
         }
         const arr = getSectionArray(review, section);
-        if (!arr) throw validationError([makeIssue(`operations[${opIndex}].section`, 'Seção inválida')]);
+        if (!arr)
+          throw validationError([makeIssue(`operations[${opIndex}].section`, 'Seção inválida')]);
         const idx = arr.findIndex((it: any) => it.id === itemId);
         if (idx < 0) throw notFound('REVIEW_ITEM_NOT_FOUND', { section, itemId });
         arr.splice(idx, 1);
@@ -1080,7 +1314,11 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
 
     const bodyParsed = ResumeReviewPatchRequestSchema.safeParse(body);
     if (!bodyParsed.success) {
-      const issues = bodyParsed.error.issues.map((i: any) => ({ path: i.path.map(String).join('.'), code: i.code, message: i.message }));
+      const issues = bodyParsed.error.issues.map((i: any) => ({
+        path: i.path.map(String).join('.'),
+        code: i.code,
+        message: i.message,
+      }));
       throw validationError(issues);
     }
     const req = bodyParsed.data as { expectedRevision: number; operations: ReviewOperation[] };
@@ -1093,10 +1331,22 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
       throw conflict('RESUME_ALREADY_CONFIRMED');
     }
     if (row.status !== 'parsed' && row.status !== 'needs_review') {
-      throw new AppError({ code: ErrorCode.CONFLICT, message: 'Estado do currículo inválido', statusCode: 409, retryable: false, details: { reason: 'RESUME_STATE_INVALID', status: row.status } });
+      throw new AppError({
+        code: ErrorCode.CONFLICT,
+        message: 'Estado do currículo inválido',
+        statusCode: 409,
+        retryable: false,
+        details: { reason: 'RESUME_STATE_INVALID', status: row.status },
+      });
     }
     if (row.parsedData === null || row.parsedData === undefined) {
-      throw new AppError({ code: ErrorCode.CONFLICT, message: 'Estado do currículo inválido', statusCode: 409, retryable: false, details: { reason: 'DRAFT_MISSING', status: row.status } });
+      throw new AppError({
+        code: ErrorCode.CONFLICT,
+        message: 'Estado do currículo inválido',
+        statusCode: 409,
+        retryable: false,
+        details: { reason: 'DRAFT_MISSING', status: row.status },
+      });
     }
 
     if ((row.reviewRevision ?? 0) !== req.expectedRevision) {
@@ -1123,7 +1373,11 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
     };
 
     const updated = await db.resumeOriginal.updateMany({
-      where: { id: row.id, reviewRevision: req.expectedRevision, status: { in: ['parsed', 'needs_review'] as any } },
+      where: {
+        id: row.id,
+        reviewRevision: req.expectedRevision,
+        status: { in: ['parsed', 'needs_review'] as any },
+      },
       data: { parsedData: updatedDraft as any, reviewRevision: req.expectedRevision + 1 },
     });
 
@@ -1147,7 +1401,11 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
     }
 
     const pendingItems: Array<{ section: string; itemId: string }> = [];
-    const sectionsOrder: Array<{ name: string; items: ReviewItem<any>[] | undefined; single?: ReviewItem<any> | undefined }> = [
+    const sectionsOrder: Array<{
+      name: string;
+      items: ReviewItem<any>[] | undefined;
+      single?: ReviewItem<any> | undefined;
+    }> = [
       { name: 'summary', items: undefined, single: review.summary },
       { name: 'skills', items: review.skills },
       { name: 'experiences', items: review.experiences },
@@ -1158,7 +1416,8 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
     ];
     for (const s of sectionsOrder) {
       if (s.name === 'summary') {
-        if (s.single && s.single.decision === 'pending') pendingItems.push({ section: 'summary', itemId: s.single.id });
+        if (s.single && s.single.decision === 'pending')
+          pendingItems.push({ section: 'summary', itemId: s.single.id });
       } else {
         for (const it of s.items ?? []) {
           if (it.decision === 'pending') pendingItems.push({ section: s.name, itemId: it.id });
@@ -1175,7 +1434,11 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
     // profile validation final
     const profile = review.profile;
     if (!profile.fullName || !profile.fullName.trim()) {
-      issues.push({ path: 'profile.fullName', code: 'custom', message: 'Nome completo é obrigatório' });
+      issues.push({
+        path: 'profile.fullName',
+        code: 'custom',
+        message: 'Nome completo é obrigatório',
+      });
     }
     const email = (profile.email ?? '').trim();
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -1184,7 +1447,12 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
     // links validity
     (profile.links ?? []).forEach((l, idx) => {
       const norm = tryNormalizeProfileLinkUrl(l.url);
-      if (!norm) issues.push({ path: `profile.links.${idx}.url`, code: 'custom', message: 'URL de link inválida' });
+      if (!norm)
+        issues.push({
+          path: `profile.links.${idx}.url`,
+          code: 'custom',
+          message: 'URL de link inválida',
+        });
     });
 
     // accepted items validation
@@ -1195,7 +1463,11 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
         const parsed = schema.safeParse(item.data);
         if (!parsed.success) {
           for (const i of parsed.error.issues) {
-            issues.push({ path: `${section}[${idx}].${i.path.join('.')}`.replace(/\.$/, ''), code: i.code, message: i.message });
+            issues.push({
+              path: `${section}[${idx}].${i.path.join('.')}`.replace(/\.$/, ''),
+              code: i.code,
+              message: i.message,
+            });
           }
           return;
         }
@@ -1206,7 +1478,12 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
           if (isAppErrorSafe(e)) {
             const det = (e.details as any)?.issues;
             if (Array.isArray(det)) {
-              for (const di of det) issues.push({ path: String(di.path).replace('operations[0].patch', `${section}[${idx}]`), code: di.code, message: di.message });
+              for (const di of det)
+                issues.push({
+                  path: String(di.path).replace('operations[0].patch', `${section}[${idx}]`),
+                  code: di.code,
+                  message: di.message,
+                });
             } else {
               issues.push({ path: `${section}[${idx}]`, code: 'custom', message: e.message });
             }
@@ -1215,11 +1492,21 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
         // derived presence check (recalc if missing)
         if (section === 'skills') {
           const nn = comparisonNormalize(normalizeN5(String((parsed.data as any).name ?? '')));
-          if (!nn) issues.push({ path: `${section}[${idx}].name`, code: 'custom', message: 'Nome inválido' });
+          if (!nn)
+            issues.push({
+              path: `${section}[${idx}].name`,
+              code: 'custom',
+              message: 'Nome inválido',
+            });
         }
         if (section === 'languages') {
           const nn = comparisonNormalize(normalizeN5(String((parsed.data as any).language ?? '')));
-          if (!nn) issues.push({ path: `${section}[${idx}].language`, code: 'custom', message: 'Idioma inválido' });
+          if (!nn)
+            issues.push({
+              path: `${section}[${idx}].language`,
+              code: 'custom',
+              message: 'Idioma inválido',
+            });
         }
       });
     };
@@ -1227,7 +1514,12 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
     if (review.summary && review.summary.decision === 'accepted') {
       const parsed = getSectionItemDataSchema('summary').safeParse(review.summary.data);
       if (!parsed.success) {
-        for (const i of parsed.error.issues) issues.push({ path: `summary.${i.path.join('.')}`.replace(/\.$/, ''), code: i.code, message: i.message });
+        for (const i of parsed.error.issues)
+          issues.push({
+            path: `summary.${i.path.join('.')}`.replace(/\.$/, ''),
+            code: i.code,
+            message: i.message,
+          });
       }
     }
     checkItems('skills', review.skills ?? []);
@@ -1239,11 +1531,18 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
 
     if (issues.length > 0) blocks.issues = issues;
 
-    const hasAny = !!(blocks.profilePending || blocks.pendingItems || blocks.warningsUnacknowledged || blocks.issues);
+    const hasAny = !!(
+      blocks.profilePending ||
+      blocks.pendingItems ||
+      blocks.warningsUnacknowledged ||
+      blocks.issues
+    );
     return { blocks, hasAny };
   }
 
-  function findCanonicalDuplicates(review: ResumeReviewState): { section: 'skills' | 'languages'; normalized: string; itemIds: string[] } | null {
+  function findCanonicalDuplicates(
+    review: ResumeReviewState,
+  ): { section: 'skills' | 'languages'; normalized: string; itemIds: string[] } | null {
     const check = (section: 'skills' | 'languages', items: ReviewItem<any>[], key: string) => {
       const seen = new Map<string, string[]>();
       for (const item of items) {
@@ -1264,7 +1563,10 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
       }
       return null;
     };
-    return check('skills', review.skills ?? [], 'name') ?? check('languages', review.languages ?? [], 'language');
+    return (
+      check('skills', review.skills ?? [], 'name') ??
+      check('languages', review.languages ?? [], 'language')
+    );
   }
 
   function toDbDate(date: PartialDate | undefined | null): Date | null {
@@ -1277,7 +1579,11 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
     if (!idParsed.success) throw zodValidationErrorLike('id', 'Invalid uuid');
     const bodyParsed = ConfirmResumeRequestSchema.safeParse(body);
     if (!bodyParsed.success) {
-      const issues = bodyParsed.error.issues.map((i: any) => ({ path: i.path.map(String).join('.'), code: i.code, message: i.message }));
+      const issues = bodyParsed.error.issues.map((i: any) => ({
+        path: i.path.map(String).join('.'),
+        code: i.code,
+        message: i.message,
+      }));
       throw validationError(issues);
     }
     const expectedRevision = bodyParsed.data.expectedRevision;
@@ -1291,7 +1597,9 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
         const profile = await resolveSingleProfile(tx);
         resolvedProfileId = profile.id;
 
-        const row = await tx.resumeOriginal.findFirst({ where: { id: resumeId, profileId: profile.id } });
+        const row = await tx.resumeOriginal.findFirst({
+          where: { id: resumeId, profileId: profile.id },
+        });
         if (!row) throw notFound('RESUME_NOT_FOUND', { id: resumeId });
         resolvedRowId = row.id;
 
@@ -1304,12 +1612,30 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
 
         if (row.status !== 'parsed' && row.status !== 'needs_review') {
           if (row.parsedData === null || row.parsedData === undefined) {
-            throw new AppError({ code: ErrorCode.CONFLICT, message: 'Estado do currículo inválido', statusCode: 409, retryable: false, details: { reason: 'DRAFT_MISSING', status: row.status } });
+            throw new AppError({
+              code: ErrorCode.CONFLICT,
+              message: 'Estado do currículo inválido',
+              statusCode: 409,
+              retryable: false,
+              details: { reason: 'DRAFT_MISSING', status: row.status },
+            });
           }
-          throw new AppError({ code: ErrorCode.CONFLICT, message: 'Estado do currículo inválido', statusCode: 409, retryable: false, details: { reason: 'RESUME_STATE_INVALID', status: row.status } });
+          throw new AppError({
+            code: ErrorCode.CONFLICT,
+            message: 'Estado do currículo inválido',
+            statusCode: 409,
+            retryable: false,
+            details: { reason: 'RESUME_STATE_INVALID', status: row.status },
+          });
         }
         if (row.parsedData === null || row.parsedData === undefined) {
-          throw new AppError({ code: ErrorCode.CONFLICT, message: 'Estado do currículo inválido', statusCode: 409, retryable: false, details: { reason: 'DRAFT_MISSING', status: row.status } });
+          throw new AppError({
+            code: ErrorCode.CONFLICT,
+            message: 'Estado do currículo inválido',
+            statusCode: 409,
+            retryable: false,
+            details: { reason: 'DRAFT_MISSING', status: row.status },
+          });
         }
 
         if ((row.reviewRevision ?? 0) !== expectedRevision) {
@@ -1332,13 +1658,19 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
         }
 
         // email conflict
-        const conflicting = await tx.profile.findFirst({ where: { email: draft.review.profile.email.trim(), NOT: { id: profile.id } } });
+        const conflicting = await tx.profile.findFirst({
+          where: { email: draft.review.profile.email.trim(), NOT: { id: profile.id } },
+        });
         if (conflicting) {
           throw conflict('PROFILE_EMAIL_CONFLICT', { conflictingProfileId: conflicting.id });
         }
 
         const guarded = await tx.resumeOriginal.updateMany({
-          where: { id: row.id, reviewRevision: expectedRevision, status: { in: ['parsed', 'needs_review'] as any } },
+          where: {
+            id: row.id,
+            reviewRevision: expectedRevision,
+            status: { in: ['parsed', 'needs_review'] as any },
+          },
           data: { status: 'confirmed' as any },
         });
         if (guarded.count === 0) {
@@ -1347,11 +1679,16 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
             // idempotent race - signal via special error
             throw conflict('__CONFIRM_IDEMPOTENT_RACE__');
           }
-          throw conflict('REVIEW_REVISION_CONFLICT', { currentRevision: fresh?.reviewRevision ?? 0 });
+          throw conflict('REVIEW_REVISION_CONFLICT', {
+            currentRevision: fresh?.reviewRevision ?? 0,
+          });
         }
 
         const review = draft.review;
-        const summaryText = review.summary && review.summary.decision === 'accepted' ? String(review.summary.data.text ?? '') : null;
+        const summaryText =
+          review.summary && review.summary.decision === 'accepted'
+            ? String(review.summary.data.text ?? '')
+            : null;
 
         // update profile
         try {
@@ -1370,7 +1707,9 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
           });
         } catch (err) {
           if (isPrismaUniqueError(err, 'email') || isPrismaUniqueError(err)) {
-            const other = await tx.profile.findFirst({ where: { email: review.profile.email.trim(), NOT: { id: profile.id } } });
+            const other = await tx.profile.findFirst({
+              where: { email: review.profile.email.trim(), NOT: { id: profile.id } },
+            });
             if (other) throw conflict('PROFILE_EMAIL_CONFLICT', { conflictingProfileId: other.id });
           }
           throw err;
@@ -1385,7 +1724,8 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
         await tx.language.deleteMany({ where: { profileId: profile.id } });
         await tx.summaryVariant.deleteMany({ where: { profileId: profile.id } });
 
-        const accepted = <T,>(items: ReviewItem<T>[]) => (items ?? []).filter((i) => i.decision === 'accepted');
+        const accepted = <T>(items: ReviewItem<T>[]) =>
+          (items ?? []).filter((i) => i.decision === 'accepted');
 
         // skills
         for (const item of accepted(review.skills)) {
@@ -1519,7 +1859,11 @@ function applyItemPatch(section: string, item: ReviewItem<any>, patch: any, opIn
         return toResumeReviewDto(fresh);
       });
     } catch (err) {
-      if (isAppErrorSafe(err) && err.code === ErrorCode.CONFLICT && (err.details as any)?.reason === '__CONFIRM_IDEMPOTENT_RACE__') {
+      if (
+        isAppErrorSafe(err) &&
+        err.code === ErrorCode.CONFLICT &&
+        (err.details as any)?.reason === '__CONFIRM_IDEMPOTENT_RACE__'
+      ) {
         const lookupId = resolvedRowId ?? resumeId;
         const fresh = await db.resumeOriginal.findUnique({ where: { id: lookupId } });
         if (fresh) return toResumeReviewDto(fresh);

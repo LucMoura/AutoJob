@@ -31,10 +31,11 @@
 - [ ] T-0023 `packages/core` re-export tipos CV do shared (PR-3) + alinhar parser/extração ao contrato
 - [ ] T-0024 `packages/db` migration `0002_resume_review` + seed/sourceRefs/defaults (PR-4)
 - [x] T-0015 API perfil/CV + upload (PR-5, depende T-0022..T-0024) — **DONE** (commit `af7e5e5`; MVP; QA B-001..B-004 corrigidos; 18 testes mockados; pendente integração Postgres real)
-- [ ] T-0016 UI perfil/CV (PR-6, depende T-0022/T-0015 contrato) — **REVIEW** (MVP web Vite+React+TS+Tailwind; build+11 testes ok; sem SSE; pendente QA manual integrado)
+- [x] T-0016 UI perfil/CV (PR-6, depende T-0022/T-0015 contrato) — **DONE** (commit `5aa1e73`; MVP web Vite+React+TS+Tailwind; testes reforçados; QA/security review ok com ressalvas; pendente E2E integrado com Postgres real)
 - [ ] T-0017 Tailoring determinístico + geração DOCX/PDF
 - [ ] T-0018 Validação anti-invenção + testes
 - [ ] T-0019 Bump `vitest` (3.x → 4/5) para resolver vulns dev-only (QA T-0010)
+- [ ] T-0025 E2E integração real Postgres/API/UI (bloqueado neste ambiente: docker.sock sem permissão)
 - [x] T-0020 `packages/db` migrations base (Prisma `0001_init`) — entregue como T-0008
 
 ## Registro
@@ -53,4 +54,5 @@
 - 2026-12-28: Próximo: T-0014 parser/estruturação de CV (determinístico, anti-invenção).
 - 2026-12-29: T-0014 concluído (3 rodadas QA + auditor APROVADO COM RESSALVAS). Commit `d508c84` autorizado e executado.
 - 2026-12-29: Specs Fase 1 v1.1.0 (API/UI/ADR-0005 + emendas shared/core/db) re-auditadas pelo ORCHESTRATOR: APROVADO COM RESSALVAS (B1-B7/M1-M12/L1-L6 endereçados; PR-1..PR-6 pendentes de implementação). Specs commitadas `b7b6e55`.
-- 2026-12-29: PR-1..PR-4 implementados (shared/core/db) commit `ce78ead`. PR-5 API MVP commit `af7e5e5`. PR-6 UI MVP em revisão.
+- 2026-12-29: PR-1..PR-4 implementados (shared/core/db) commit `ce78ead`. PR-5 API MVP commit `af7e5e5`. PR-6 UI MVP commit `5aa1e73`.
+- 2026-12-29: Revisão de segurança (RESSALVAS M1-M4/L1-L2): M3 docker ports loopback aplicado; L1 guard DOCX OOB aplicado. QA geral: build/test ok, lint/format gates restaurados (0 erros lint). Testes reforçados (API 48, Web 17). E2E Postgres real bloqueado por permissão no docker.sock.

@@ -39,24 +39,37 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-6">
             <div className="text-lg font-semibold text-slate-900">AutoJob</div>
             <nav aria-label="Navegação principal" className="flex items-center gap-2">
-              <NavLink to="/resume" className={navClass}>Currículo</NavLink>
-              <NavLink to="/settings" className={navClass}>Configurações</NavLink>
+              <NavLink to="/resume" className={navClass}>
+                Currículo
+              </NavLink>
+              <NavLink to="/settings" className={navClass}>
+                Configurações
+              </NavLink>
             </nav>
           </div>
           <div className="flex items-center gap-3 text-xs">
             {!tokenOk && (
-              <span className="rounded bg-amber-100 px-2 py-1 text-amber-800" title="Configure VITE_API_TOKEN em apps/web/.env.local">
+              <span
+                className="rounded bg-amber-100 px-2 py-1 text-amber-800"
+                title="Configure VITE_API_TOKEN em apps/web/.env.local"
+              >
                 Token não configurado
               </span>
             )}
             {healthError ? (
-              <span className="rounded bg-red-100 px-2 py-1 text-red-700">API indisponível (sem conexão)</span>
+              <span className="rounded bg-red-100 px-2 py-1 text-red-700">
+                API indisponível (sem conexão)
+              </span>
             ) : health ? (
-              <span className={`rounded px-2 py-1 ${health.status === 'ok' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-800'}`}>
+              <span
+                className={`rounded px-2 py-1 ${health.status === 'ok' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-800'}`}
+              >
                 {health.status === 'ok' ? 'API/DB OK' : 'API/DB indisponível'}
               </span>
             ) : (
-              <span className="rounded bg-slate-100 px-2 py-1 text-slate-600">Verificando API…</span>
+              <span className="rounded bg-slate-100 px-2 py-1 text-slate-600">
+                Verificando API…
+              </span>
             )}
           </div>
         </div>

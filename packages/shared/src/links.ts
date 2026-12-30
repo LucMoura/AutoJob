@@ -27,8 +27,7 @@ export type ProfileLinkNormalizeReason =
   | 'TOO_LONG';
 
 export type ProfileLinkNormalizeResult =
-  | { ok: true; url: string }
-  | { ok: false; reason: ProfileLinkNormalizeReason };
+  { ok: true; url: string } | { ok: false; reason: ProfileLinkNormalizeReason };
 
 const MAX_URL_LENGTH = 2048;
 

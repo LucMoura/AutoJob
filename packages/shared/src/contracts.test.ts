@@ -3,7 +3,6 @@ import {
   ALLOWED_RESUME_EXTENSIONS,
   ALLOWED_RESUME_MIME_TYPES,
   DEFAULT_MATCHING_WEIGHTS,
-  DEFAULT_SETTINGS,
   DEFAULT_TAILORING_CONFIG,
   DOCX_MAX_COMPRESSION_RATIO,
   DOCX_MAX_ENTRIES,
@@ -46,7 +45,9 @@ describe('constants (SPEC-api §1.6)', () => {
     expect(RESUME_DRAFT_SCHEMA_VERSION).toBe('1.0.0');
     expect(ALLOWED_RESUME_EXTENSIONS).toEqual(['.pdf', '.docx']);
     expect(ALLOWED_RESUME_MIME_TYPES.pdf).toBe('application/pdf');
-    expect(ALLOWED_RESUME_MIME_TYPES.docx).toBe('application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    expect(ALLOWED_RESUME_MIME_TYPES.docx).toBe(
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    );
     expect(PROFILE_LINK_DOMAINS).toContain('linkedin.com');
     expect(PROFILE_LINK_DOMAINS).toContain('github.com');
   });
@@ -55,7 +56,10 @@ describe('constants (SPEC-api §1.6)', () => {
 describe('ErrorCode', () => {
   it('includes RESUME_FILE_TOO_LARGE', () => {
     expect(ErrorCode.RESUME_FILE_TOO_LARGE).toBe('RESUME_FILE_TOO_LARGE');
-    expect(ERROR_DEFAULTS[ErrorCode.RESUME_FILE_TOO_LARGE]).toEqual({ statusCode: 413, retryable: false });
+    expect(ERROR_DEFAULTS[ErrorCode.RESUME_FILE_TOO_LARGE]).toEqual({
+      statusCode: 413,
+      retryable: false,
+    });
   });
 });
 
@@ -98,13 +102,19 @@ describe('SettingsInputSchema (strict, no defaults)', () => {
   });
 
   it('rejects weight sum != 1', () => {
-    const bad = { ...valid, matching: { ...valid.matching, weights: { ...valid.matching.weights, required_skills: 0.9 } } };
+    const bad = {
+      ...valid,
+      matching: { ...valid.matching, weights: { ...valid.matching.weights, required_skills: 0.9 } },
+    };
     const res = SettingsInputSchema.safeParse(bad);
     expect(res.success).toBe(false);
   });
 
   it('rejects reviewThreshold > eligibleThreshold', () => {
-    const bad = { ...valid, matching: { ...valid.matching, eligibleThreshold: 50, reviewThreshold: 70 } };
+    const bad = {
+      ...valid,
+      matching: { ...valid.matching, eligibleThreshold: 50, reviewThreshold: 70 },
+    };
     expect(SettingsInputSchema.safeParse(bad).success).toBe(false);
   });
 
@@ -116,7 +126,9 @@ describe('SettingsInputSchema (strict, no defaults)', () => {
 
 describe('normalizeProfileLinkUrl (B7)', () => {
   it('accepts https url', () => {
-    expect(normalizeProfileLinkUrl('https://linkedin.com/in/foo')).toBe('https://linkedin.com/in/foo');
+    expect(normalizeProfileLinkUrl('https://linkedin.com/in/foo')).toBe(
+      'https://linkedin.com/in/foo',
+    );
   });
 
   it('accepts bare domain for recognized host and prefixes https', () => {
@@ -125,7 +137,9 @@ describe('normalizeProfileLinkUrl (B7)', () => {
   });
 
   it('accepts bare subdomain of recognized host', () => {
-    expect(normalizeProfileLinkUrl('www.linkedin.com/in/foo')).toBe('https://www.linkedin.com/in/foo');
+    expect(normalizeProfileLinkUrl('www.linkedin.com/in/foo')).toBe(
+      'https://www.linkedin.com/in/foo',
+    );
   });
 
   it('rejects bare domain not recognized', () => {
@@ -160,25 +174,43 @@ describe('PartialDateSchema / normalizePartialDate', () => {
   });
 
   it('rejects month 0 or 13', () => {
-    expect(PartialDateSchema.safeParse({ year: 2024, month: 0, precision: 'month', raw: 'x' }).success).toBe(false);
-    expect(PartialDateSchema.safeParse({ year: 2024, month: 13, precision: 'month', raw: 'x' }).success).toBe(false);
+    expect(
+      PartialDateSchema.safeParse({ year: 2024, month: 0, precision: 'month', raw: 'x' }).success,
+    ).toBe(false);
+    expect(
+      PartialDateSchema.safeParse({ year: 2024, month: 13, precision: 'month', raw: 'x' }).success,
+    ).toBe(false);
   });
 
   it('rejects invalid calendar day (Feb 30)', () => {
-    expect(PartialDateSchema.safeParse({ year: 2023, month: 2, day: 30, precision: 'day', raw: 'x' }).success).toBe(false);
+    expect(
+      PartialDateSchema.safeParse({ year: 2023, month: 2, day: 30, precision: 'day', raw: 'x' })
+        .success,
+    ).toBe(false);
   });
 
   it('accepts leap day', () => {
-    expect(PartialDateSchema.safeParse({ year: 2024, month: 2, day: 29, precision: 'day', raw: 'x' }).success).toBe(true);
+    expect(
+      PartialDateSchema.safeParse({ year: 2024, month: 2, day: 29, precision: 'day', raw: 'x' })
+        .success,
+    ).toBe(true);
   });
 
   it('rejects non-leap Feb 29', () => {
-    expect(PartialDateSchema.safeParse({ year: 2023, month: 2, day: 29, precision: 'day', raw: 'x' }).success).toBe(false);
+    expect(
+      PartialDateSchema.safeParse({ year: 2023, month: 2, day: 29, precision: 'day', raw: 'x' })
+        .success,
+    ).toBe(false);
   });
 
   it('rejects precision mismatch', () => {
-    expect(PartialDateSchema.safeParse({ year: 2024, month: 2, day: 1, precision: 'month', raw: 'x' }).success).toBe(false);
-    expect(PartialDateSchema.safeParse({ year: 2024, precision: 'month', raw: 'x' }).success).toBe(false);
+    expect(
+      PartialDateSchema.safeParse({ year: 2024, month: 2, day: 1, precision: 'month', raw: 'x' })
+        .success,
+    ).toBe(false);
+    expect(PartialDateSchema.safeParse({ year: 2024, precision: 'month', raw: 'x' }).success).toBe(
+      false,
+    );
   });
 
   it('normalizePartialDate fills raw when missing', () => {
@@ -204,7 +236,21 @@ describe('assertSupportedParsedResumeSchemaVersion', () => {
 
 describe('HealthDtoSchema', () => {
   it('validates ok/degraded shape', () => {
-    expect(HealthDtoSchema.parse({ status: 'ok', db: 'ok', version: '0.0.0', timestamp: new Date().toISOString() }).status).toBe('ok');
-    expect(HealthDtoSchema.safeParse({ status: 'bad', db: 'ok', version: '0.0.0', timestamp: new Date().toISOString() }).success).toBe(false);
+    expect(
+      HealthDtoSchema.parse({
+        status: 'ok',
+        db: 'ok',
+        version: '0.0.0',
+        timestamp: new Date().toISOString(),
+      }).status,
+    ).toBe('ok');
+    expect(
+      HealthDtoSchema.safeParse({
+        status: 'bad',
+        db: 'ok',
+        version: '0.0.0',
+        timestamp: new Date().toISOString(),
+      }).success,
+    ).toBe(false);
   });
 });

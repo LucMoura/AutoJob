@@ -1,6 +1,12 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { AppError, ErrorCode, MAX_RESUME_FILE_BYTES, PaginationQuerySchema, UuidSchema } from '@autojob/shared';
+import {
+  AppError,
+  ErrorCode,
+  MAX_RESUME_FILE_BYTES,
+  PaginationQuerySchema,
+  UuidSchema,
+} from '@autojob/shared';
 import type { createResumeService } from '../services/resume-service.js';
 import { zodValidationError } from '../http/errors.js';
 
@@ -20,13 +26,15 @@ export function createResumesRouter(service: ReturnType<typeof createResumeServi
   router.post('/resumes', (req, res, next) => {
     const contentType = req.header('content-type') ?? '';
     if (!contentType.toLowerCase().startsWith('multipart/form-data')) {
-      next(new AppError({
-        code: ErrorCode.VALIDATION_ERROR,
-        message: 'Content-Type inválido',
-        statusCode: 400,
-        retryable: false,
-        details: { reason: 'INVALID_CONTENT_TYPE' },
-      }));
+      next(
+        new AppError({
+          code: ErrorCode.VALIDATION_ERROR,
+          message: 'Content-Type inválido',
+          statusCode: 400,
+          retryable: false,
+          details: { reason: 'INVALID_CONTENT_TYPE' },
+        }),
+      );
       return;
     }
 
@@ -37,20 +45,46 @@ export function createResumesRouter(service: ReturnType<typeof createResumeServi
       }
       try {
         const files = (req.files as Express.Multer.File[] | undefined) ?? [];
-        const bodyKeys = Object.keys(req.body ?? {}).filter((k) => (req.body as any)[k] !== undefined && (req.body as any)[k] !== '');
+        const bodyKeys = Object.keys(req.body ?? {}).filter(
+          (k) => (req.body as any)[k] !== undefined && (req.body as any)[k] !== '',
+        );
         // multer with fields:0 will reject text fields; but just in case
         if (bodyKeys.length > 0) {
-          throw new AppError({ code: ErrorCode.VALIDATION_ERROR, message: 'Campo de upload inválido', statusCode: 400, retryable: false, details: { reason: 'UNEXPECTED_FIELD' } });
+          throw new AppError({
+            code: ErrorCode.VALIDATION_ERROR,
+            message: 'Campo de upload inválido',
+            statusCode: 400,
+            retryable: false,
+            details: { reason: 'UNEXPECTED_FIELD' },
+          });
         }
         if (files.length === 0) {
-          throw new AppError({ code: ErrorCode.VALIDATION_ERROR, message: 'Arquivo é obrigatório', statusCode: 400, retryable: false, details: { reason: 'FILE_REQUIRED' } });
+          throw new AppError({
+            code: ErrorCode.VALIDATION_ERROR,
+            message: 'Arquivo é obrigatório',
+            statusCode: 400,
+            retryable: false,
+            details: { reason: 'FILE_REQUIRED' },
+          });
         }
         if (files.length > 1) {
-          throw new AppError({ code: ErrorCode.VALIDATION_ERROR, message: 'Apenas um arquivo é permitido', statusCode: 400, retryable: false, details: { reason: 'FILE_COUNT' } });
+          throw new AppError({
+            code: ErrorCode.VALIDATION_ERROR,
+            message: 'Apenas um arquivo é permitido',
+            statusCode: 400,
+            retryable: false,
+            details: { reason: 'FILE_COUNT' },
+          });
         }
         const file = files[0]!;
         if (file.fieldname !== 'file') {
-          throw new AppError({ code: ErrorCode.VALIDATION_ERROR, message: 'Campo de upload inválido', statusCode: 400, retryable: false, details: { reason: 'UNEXPECTED_FIELD' } });
+          throw new AppError({
+            code: ErrorCode.VALIDATION_ERROR,
+            message: 'Campo de upload inválido',
+            statusCode: 400,
+            retryable: false,
+            details: { reason: 'UNEXPECTED_FIELD' },
+          });
         }
         const result = await service.upload({
           buffer: file.buffer,

@@ -39,14 +39,30 @@ describe('SettingsPage', () => {
   });
 
   it('carrega e salva settings sem updatedAt no payload', async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({ data: settingsDto }) })
-      .mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({ data: { ...settingsDto, updatedAt: '2026-01-02T00:00:00.000Z' } }) });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ data: settingsDto }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({ data: { ...settingsDto, updatedAt: '2026-01-02T00:00:00.000Z' } }),
+      });
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>,
+    );
 
-    expect(await screen.findByLabelText('Kill switch global (pausa ações automáticas)')).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText('Kill switch global (pausa ações automáticas)'),
+    ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Salvar configurações' }));
 
@@ -62,17 +78,57 @@ describe('SettingsPage', () => {
     expect(await screen.findByText('Configurações salvas.')).toBeInTheDocument();
   });
 
-  it('mostra erro de validação', async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({ data: settingsDto }) })
-      .mockResolvedValueOnce({ ok: false, status: 400, text: async () => JSON.stringify({ error: { code: 'VALIDATION_ERROR', message: 'inválido', requestId: 'req_1', details: { issues: [{ path: 'matching.reviewThreshold', message: 'must be <= eligible' }] } } }) });
+  it('mostra erro de validação (issues) quando 400', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ data: settingsDto }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        text: async () =>
+          JSON.stringify({
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'inválido',
+              requestId: 'req_1',
+              details: {
+                issues: [{ path: 'matching.reviewThreshold', message: 'must be <= eligible' }],
+              },
+            },
+          }),
+      });
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>,
+    );
     await screen.findByLabelText('Kill switch global (pausa ações automáticas)');
     await userEvent.click(screen.getByRole('button', { name: 'Salvar configurações' }));
 
     expect(await screen.findByText('Não foi possível salvar as configurações')).toBeInTheDocument();
     expect(screen.getAllByText(/matching\.reviewThreshold/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/must be <= eligible/).length).toBeGreaterThan(0);
+  });
+
+  it('sem VITE_API_TOKEN mostra orientação e não chama fetch', async () => {
+    vi.stubEnv('VITE_API_TOKEN', '');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Token de acesso ausente ou inválido')).toBeInTheDocument();
+    expect(screen.getByText(/VITE_API_TOKEN/)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

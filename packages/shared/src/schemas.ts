@@ -4,11 +4,7 @@
  */
 
 import { z } from 'zod';
-import {
-  ApplicationMode,
-  QueueName,
-  ResumeFormat,
-} from './enums.js';
+import { ApplicationMode, QueueName, ResumeFormat } from './enums.js';
 
 // --- Enum schemas (reutilizáveis) ---
 export const QueueNameSchema = z.enum([
@@ -85,14 +81,24 @@ export const DEFAULT_TAILORING_CONFIG = {
 
 export const TailoringConfigSchema = z
   .object({
-    maxExperiences: z.number().int().min(1).max(20).default(DEFAULT_TAILORING_CONFIG.maxExperiences),
+    maxExperiences: z
+      .number()
+      .int()
+      .min(1)
+      .max(20)
+      .default(DEFAULT_TAILORING_CONFIG.maxExperiences),
     maxBulletsPerExperience: z
       .number()
       .int()
       .min(1)
       .max(20)
       .default(DEFAULT_TAILORING_CONFIG.maxBulletsPerExperience),
-    maxSkillsListed: z.number().int().min(1).max(100).default(DEFAULT_TAILORING_CONFIG.maxSkillsListed),
+    maxSkillsListed: z
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .default(DEFAULT_TAILORING_CONFIG.maxSkillsListed),
     includeProjects: z.boolean().default(DEFAULT_TAILORING_CONFIG.includeProjects),
     includeCertifications: z.boolean().default(DEFAULT_TAILORING_CONFIG.includeCertifications),
     orderExperiencesBy: z
@@ -159,7 +165,6 @@ export const SettingsInputSchema = z
 
 export type SettingsInput = z.infer<typeof SettingsInputSchema>;
 
-
 // --- Settings (SPEC-shared §5) ---
 export const DEFAULT_SETTINGS = {
   killSwitch: false,
@@ -195,8 +200,18 @@ export const DiscoverySettingsSchema = z
 export const MatchingSettingsSchema = z
   .object({
     weights: MatchingWeightsSchema.default(DEFAULT_MATCHING_WEIGHTS),
-    eligibleThreshold: z.number().int().min(0).max(100).default(DEFAULT_SETTINGS.matching.eligibleThreshold),
-    reviewThreshold: z.number().int().min(0).max(100).default(DEFAULT_SETTINGS.matching.reviewThreshold),
+    eligibleThreshold: z
+      .number()
+      .int()
+      .min(0)
+      .max(100)
+      .default(DEFAULT_SETTINGS.matching.eligibleThreshold),
+    reviewThreshold: z
+      .number()
+      .int()
+      .min(0)
+      .max(100)
+      .default(DEFAULT_SETTINGS.matching.reviewThreshold),
   })
   .strict()
   .superRefine((m, ctx) => {
@@ -253,8 +268,7 @@ export const ApiErrorEnvelopeSchema = z.object({
   }),
 });
 
-export const ApiSuccessEnvelopeSchema = <T extends z.ZodTypeAny>(data: T) =>
-  z.object({ data });
+export const ApiSuccessEnvelopeSchema = <T extends z.ZodTypeAny>(data: T) => z.object({ data });
 
 export const ApiListEnvelopeSchema = <T extends z.ZodTypeAny>(item: T) =>
   z.object({

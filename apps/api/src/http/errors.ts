@@ -18,7 +18,9 @@ export function getRequestId(res: Response): string {
   return typeof value === 'string' && value ? value : 'req_unknown';
 }
 
-export function formatZodIssues(error: ZodError): Array<{ path: string; code: string; message: string }> {
+export function formatZodIssues(
+  error: ZodError,
+): Array<{ path: string; code: string; message: string }> {
   return error.issues.map((issue) => ({
     path: issue.path.map(String).join('.'),
     code: issue.code,
@@ -41,7 +43,13 @@ export function zodValidationError(error: ZodError, details?: ErrorDetails): App
 
 function isBodyTooLargeError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
-  const anyErr = err as { status?: number; statusCode?: number; type?: string; name?: string; code?: string };
+  const anyErr = err as {
+    status?: number;
+    statusCode?: number;
+    type?: string;
+    name?: string;
+    code?: string;
+  };
   return (
     anyErr.status === 413 ||
     anyErr.statusCode === 413 ||
@@ -52,22 +60,35 @@ function isBodyTooLargeError(err: unknown): boolean {
 
 function isMalformedJsonError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
-  const anyErr = err as { status?: number; statusCode?: number; type?: string; expose?: boolean; body?: unknown };
+  const anyErr = err as {
+    status?: number;
+    statusCode?: number;
+    type?: string;
+    expose?: boolean;
+    body?: unknown;
+  };
   // body-parser sets status 400 and type entity.parse.failed for malformed JSON
   return (
     (anyErr instanceof SyntaxError && (anyErr as { status?: number }).status === 400) ||
     anyErr.type === 'entity.parse.failed' ||
-    ((anyErr.status === 400 || anyErr.statusCode === 400) && 'body' in anyErr && anyErr.expose === true)
+    ((anyErr.status === 400 || anyErr.statusCode === 400) &&
+      'body' in anyErr &&
+      anyErr.expose === true)
   );
 }
 
 function isMulterFileTooLarge(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const anyErr = err as { code?: string; name?: string };
-  return anyErr.code === 'LIMIT_FILE_SIZE' || (anyErr.name === 'MulterError' && anyErr.code === 'LIMIT_FILE_SIZE');
+  return (
+    anyErr.code === 'LIMIT_FILE_SIZE' ||
+    (anyErr.name === 'MulterError' && anyErr.code === 'LIMIT_FILE_SIZE')
+  );
 }
 
-function isMulterError(err: unknown): err is { code: string; field?: string; name: string; message: string } {
+function isMulterError(
+  err: unknown,
+): err is { code: string; field?: string; name: string; message: string } {
   return !!err && typeof err === 'object' && (err as { name?: string }).name === 'MulterError';
 }
 
@@ -99,7 +120,11 @@ export function normalizeError(err: unknown): AppError {
         details: { reason: 'UNEXPECTED_FIELD' },
       });
     }
-    if (code === 'LIMIT_PART_COUNT' || code === 'LIMIT_FILE_COUNT' || code === 'LIMIT_FIELD_COUNT') {
+    if (
+      code === 'LIMIT_PART_COUNT' ||
+      code === 'LIMIT_FILE_COUNT' ||
+      code === 'LIMIT_FIELD_COUNT'
+    ) {
       return new AppError({
         code: ErrorCode.VALIDATION_ERROR,
         message: 'Upload inválido',

@@ -12,7 +12,13 @@ export function createSettingsRouter(service: ReturnType<typeof createSettingsSe
         message: 'Parâmetros inválidos',
         statusCode: 400,
         retryable: false,
-        details: { issues: Object.keys(req.query).map((k) => ({ path: k, code: 'unrecognized_keys', message: 'Unknown query parameter' })) },
+        details: {
+          issues: Object.keys(req.query).map((k) => ({
+            path: k,
+            code: 'unrecognized_keys',
+            message: 'Unknown query parameter',
+          })),
+        },
       });
     }
     const data = await service.get();

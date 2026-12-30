@@ -132,7 +132,7 @@ describe('schema contract (SPEC-db / SPEC-shared)', () => {
   });
 
   it('migration preserva rastreabilidade e semânticas críticas', () => {
-    expect(migration).toContain("ON DELETE CASCADE ON UPDATE CASCADE"); // application_event -> application
+    expect(migration).toContain('ON DELETE CASCADE ON UPDATE CASCADE'); // application_event -> application
     expect(migration).toContain('CREATE UNIQUE INDEX "uq_task_run_idempotency"');
     expect(migration).toContain('"attempt_seq" INTEGER NOT NULL DEFAULT 1');
     expect(migration).toContain('"status" "TailoredResumeStatus" NOT NULL DEFAULT \'planned\'');
@@ -163,22 +163,32 @@ describe('0002_resume_review (SPEC-db v1.1.0 / PR-4)', () => {
   it('migration 0002 normaliza paths legados removendo prefixo storage/', () => {
     expect(migration0002).toContain("regexp_replace(\"file_path\", '^storage/', '')");
     expect(migration0002).toContain("regexp_replace(\"raw_text_path\", '^storage/', '')");
-    expect(migration0002).toContain("WHERE \"file_path\" LIKE 'storage/%' OR \"raw_text_path\" LIKE 'storage/%'");
+    expect(migration0002).toContain(
+      'WHERE "file_path" LIKE \'storage/%\' OR "raw_text_path" LIKE \'storage/%\'',
+    );
   });
 
   it('migration 0002 normaliza settings legados apenas para updated_by=system', () => {
-    expect(migration0002).toContain("WHERE \"key\" = 'matching.weights'");
-    expect(migration0002).toContain("WHERE \"key\" = 'tailoring.config'");
-    expect(migration0002).toContain("AND \"updated_by\" = 'system'");
+    expect(migration0002).toContain('WHERE "key" = \'matching.weights\'');
+    expect(migration0002).toContain('WHERE "key" = \'tailoring.config\'');
+    expect(migration0002).toContain('AND "updated_by" = \'system\'');
     // não deve tocar usuário
     expect(migration0002).not.toContain("updated_by = 'user'");
   });
 
   it('migration 0002 corrige source_refs inválidos de forma conservadora/determinística', () => {
-    for (const table of ['skill', 'language', 'summary_variant', 'experience', 'education', 'project', 'certification']) {
+    for (const table of [
+      'skill',
+      'language',
+      'summary_variant',
+      'experience',
+      'education',
+      'project',
+      'certification',
+    ]) {
       expect(migration0002, table).toContain(`UPDATE "${table}"`);
     }
-    expect(migration0002).toContain("jsonb_typeof(\"source_refs\") <> 'array'");
+    expect(migration0002).toContain('jsonb_typeof("source_refs") <> \'array\'');
     expect(migration0002).toContain("NOT (elem ? 'resumeOriginalId')");
     expect(migration0002).toContain("NOT (elem ? 'rawExcerpt')");
     expect(migration0002).toContain("NOT (elem ? 'confidence')");
@@ -200,8 +210,12 @@ describe('drift de defaults/seed (SPEC-db v1.1.0 / M2/M3/M12)', () => {
   }
 
   it('literais da migration 0002 são deep-equal aos defaults de @autojob/shared', () => {
-    expect(parseSqlJsonLiteral(migration0002, 'matching.weights')).toEqual(DEFAULT_MATCHING_WEIGHTS);
-    expect(parseSqlJsonLiteral(migration0002, 'tailoring.config')).toEqual(DEFAULT_TAILORING_CONFIG);
+    expect(parseSqlJsonLiteral(migration0002, 'matching.weights')).toEqual(
+      DEFAULT_MATCHING_WEIGHTS,
+    );
+    expect(parseSqlJsonLiteral(migration0002, 'tailoring.config')).toEqual(
+      DEFAULT_TAILORING_CONFIG,
+    );
   });
 
   it('seed deriva settings da fonte única DEFAULT_SETTINGS e não usa literais legados', () => {
@@ -211,11 +225,11 @@ describe('drift de defaults/seed (SPEC-db v1.1.0 / M2/M3/M12)', () => {
     // paths sem prefixo storage/
     expect(seed).toContain("filePath: 'resumes/original/fixture-resume-original-0001.pdf'");
     expect(seed).toContain("rawTextPath: 'resumes/raw/fixture-resume-original-0001.txt'");
-    expect(seed).not.toContain("storage/resumes/original/");
-    expect(seed).not.toContain("storage/resumes/raw/");
+    expect(seed).not.toContain('storage/resumes/original/');
+    expect(seed).not.toContain('storage/resumes/raw/');
     // sem literal legado antigo de pesos
-    expect(seed).not.toContain("skill: 0.4, experience: 0.3");
-    expect(seed).not.toContain("maxExperiences: 5");
+    expect(seed).not.toContain('skill: 0.4, experience: 0.3');
+    expect(seed).not.toContain('maxExperiences: 5');
   });
 
   it('source_refs do seed são SourceRef[] válidos (shape canônico)', () => {
@@ -245,7 +259,7 @@ describe('drift de defaults/seed (SPEC-db v1.1.0 / M2/M3/M12)', () => {
     }
 
     // seed contém os campos obrigatórios do SourceRef
-    expect(seed).toContain("resumeOriginalId: resumeOriginal.id");
+    expect(seed).toContain('resumeOriginalId: resumeOriginal.id');
     expect(seed).toContain("rawExcerpt: 'TypeScript'");
     expect(seed).toContain("rawExcerpt: 'Inglês intermediário'");
     expect(seed).toContain('rawExcerpt: summaryText');

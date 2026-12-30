@@ -44,9 +44,7 @@ export type SpecParseWarningCode =
 
 /** Códigos aditivos (bump minor). */
 export type ExtendedParseWarningCode =
-  | 'ITEM_WITHOUT_DATES'
-  | 'FIELD_AMBIGUOUS'
-  | 'INVALID_FIELD_DISCARDED';
+  'ITEM_WITHOUT_DATES' | 'FIELD_AMBIGUOUS' | 'INVALID_FIELD_DISCARDED';
 
 export type ParseWarningCode = SpecParseWarningCode | ExtendedParseWarningCode;
 
@@ -252,7 +250,13 @@ const LanguageProficiencySchema = z.enum([
   LanguageProficiency.UNKNOWN,
 ]);
 
-export { ConfidenceSchema, DatePrecisionSchema, ResumeSectionSchema, SkillLevelSchema, LanguageProficiencySchema };
+export {
+  ConfidenceSchema,
+  DatePrecisionSchema,
+  ResumeSectionSchema,
+  SkillLevelSchema,
+  LanguageProficiencySchema,
+};
 
 export const SourceRefSchema = z
   .object({
@@ -305,7 +309,10 @@ export function validatePartialDateCalendar(
   return day <= daysInMonth(year, month);
 }
 
-function partialDatePrecisionRefine(date: { year: number; month?: number; day?: number; precision: DatePrecision; raw?: string }, ctx: z.RefinementCtx) {
+function partialDatePrecisionRefine(
+  date: { year: number; month?: number; day?: number; precision: DatePrecision; raw?: string },
+  ctx: z.RefinementCtx,
+) {
   if (!validatePartialDateCalendar(date)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -353,7 +360,9 @@ export function normalizePartialDate(input: PartialDateInput): PartialDate {
   const raw =
     input.raw && input.raw.trim().length > 0
       ? input.raw.trim()
-      : input.precision === DatePrecision.DAY && input.month !== undefined && input.day !== undefined
+      : input.precision === DatePrecision.DAY &&
+          input.month !== undefined &&
+          input.day !== undefined
         ? `${input.year}-${pad2(input.month)}-${pad2(input.day)}`
         : input.precision === DatePrecision.MONTH && input.month !== undefined
           ? `${input.year}-${pad2(input.month)}`
@@ -373,7 +382,13 @@ export function normalizePartialDate(input: PartialDateInput): PartialDate {
       message: 'Invalid partial date',
       statusCode: 400,
       retryable: false,
-      details: { issues: parsed.error.issues.map((i) => ({ path: i.path, code: i.code, message: i.message })) },
+      details: {
+        issues: parsed.error.issues.map((i) => ({
+          path: i.path,
+          code: i.code,
+          message: i.message,
+        })),
+      },
     });
   }
   return parsed.data as PartialDate;
@@ -514,7 +529,10 @@ export const ParsedResumeSchema = z
     parsedAt: z.string().datetime({ offset: true }),
     language: ResumeLanguageSchema,
     contact: ParsedContactSchema,
-    summary: z.object({ text: z.string().min(1), ref: SourceRefSchema }).passthrough().optional(),
+    summary: z
+      .object({ text: z.string().min(1), ref: SourceRefSchema })
+      .passthrough()
+      .optional(),
     skills: z.array(ParsedSkillSchema),
     experiences: z.array(ParsedExperienceSchema),
     educations: z.array(ParsedEducationSchema),

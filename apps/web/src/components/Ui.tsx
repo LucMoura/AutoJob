@@ -10,7 +10,11 @@ export function PageTitle({ title, subtitle }: { title: string; subtitle?: strin
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-lg border bg-white p-4 shadow-sm ${className}`}>{children}</section>;
+  return (
+    <section className={`rounded-lg border bg-white p-4 shadow-sm ${className}`}>
+      {children}
+    </section>
+  );
 }
 
 export function Banner({
@@ -31,14 +35,21 @@ export function Banner({
     warning: 'border-amber-200 bg-amber-50 text-amber-900',
   };
   return (
-    <div role={kind === 'error' ? 'alert' : 'status'} className={`rounded-md border p-3 text-sm ${styles[kind]}`}>
+    <div
+      role={kind === 'error' ? 'alert' : 'status'}
+      className={`rounded-md border p-3 text-sm ${styles[kind]}`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-medium">{title}</p>
           {children && <div className="mt-1">{children}</div>}
         </div>
         {onRetry && (
-          <button type="button" onClick={onRetry} className="rounded border border-current px-2 py-1 text-xs hover:bg-white/50">
+          <button
+            type="button"
+            onClick={onRetry}
+            className="rounded border border-current px-2 py-1 text-xs hover:bg-white/50"
+          >
             Tentar novamente
           </button>
         )}
@@ -48,7 +59,11 @@ export function Banner({
 }
 
 export function Loading({ label = 'Carregando…' }: { label?: string }) {
-  return <p className="text-sm text-slate-600" aria-live="polite">{label}</p>;
+  return (
+    <p className="text-sm text-slate-600" aria-live="polite">
+      {label}
+    </p>
+  );
 }
 
 export function formatBytes(bytes: number): string {
@@ -87,7 +102,13 @@ export function statusBadgeClass(status: string): string {
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusBadgeClass(status)}`}>{statusLabel(status)}</span>;
+  return (
+    <span
+      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusBadgeClass(status)}`}
+    >
+      {statusLabel(status)}
+    </span>
+  );
 }
 
 export function FieldError({ message }: { message?: string }) {

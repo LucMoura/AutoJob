@@ -18,7 +18,10 @@ describe('apps/api (smoke)', () => {
   });
 
   it('responde ok em /healthz (wiring Express)', async () => {
-    const app = createApp({ db: fakeDb(), authToken: 'test-token-12345678901234567890123456789012' });
+    const app = createApp({
+      db: fakeDb(),
+      authToken: 'test-token-12345678901234567890123456789012',
+    });
     server = app.listen(0);
     await new Promise<void>((resolve, reject) => {
       server?.once('listening', resolve);

@@ -37,4 +37,3 @@ export type {
   SourceRef,
   SpecParseWarningCode,
 } from '@autojob/shared';
-

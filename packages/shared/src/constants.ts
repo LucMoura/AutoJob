@@ -19,7 +19,6 @@ export const DOCX_MAX_ENTRY_BYTES = MAX_DOCX_ENTRY_UNCOMPRESSED_BYTES;
 export const DOCX_MAX_TOTAL_BYTES = MAX_DOCX_TOTAL_UNCOMPRESSED_BYTES;
 export const DOCX_MAX_COMPRESSION_RATIO = MAX_DOCX_COMPRESSION_RATIO;
 
-
 export const ALLOWED_RESUME_EXTENSIONS = ['.pdf', '.docx'] as const;
 export type AllowedResumeExtension = (typeof ALLOWED_RESUME_EXTENSIONS)[number];
 

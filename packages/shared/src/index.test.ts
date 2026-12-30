@@ -18,7 +18,6 @@ import {
   LogLevel,
   MatchState,
   PlatformSessionStatus,
-  QueueName,
   RequirementCategory,
   RequirementLevel,
   ResumeFormat,
@@ -98,11 +97,25 @@ describe('enums (SPEC-shared §1)', () => {
   });
 
   it('SeniorityLevel values', () => {
-    expect(Object.values(SeniorityLevel)).toEqual(['intern', 'junior', 'mid', 'senior', 'lead', 'unknown']);
+    expect(Object.values(SeniorityLevel)).toEqual([
+      'intern',
+      'junior',
+      'mid',
+      'senior',
+      'lead',
+      'unknown',
+    ]);
   });
 
   it('ContractType values', () => {
-    expect(Object.values(ContractType)).toEqual(['clt', 'pj', 'contract', 'temporary', 'internship', 'unknown']);
+    expect(Object.values(ContractType)).toEqual([
+      'clt',
+      'pj',
+      'contract',
+      'temporary',
+      'internship',
+      'unknown',
+    ]);
   });
 
   it('EligibilityDecision values', () => {
@@ -137,7 +150,13 @@ describe('enums (SPEC-shared §1)', () => {
       'confirmed',
       'failed',
     ]);
-    expect(Object.values(TailoredResumeStatus)).toEqual(['planned', 'rendered', 'validated', 'failed', 'archived']);
+    expect(Object.values(TailoredResumeStatus)).toEqual([
+      'planned',
+      'rendered',
+      'validated',
+      'failed',
+      'archived',
+    ]);
     expect(Object.values(DatePrecision)).toEqual(['day', 'month', 'year']);
     expect(Object.values(SkillLevel)).toEqual(['basic', 'intermediate', 'advanced', 'expert']);
     expect(Object.values(LanguageProficiency)).toEqual([
@@ -151,9 +170,22 @@ describe('enums (SPEC-shared §1)', () => {
   });
 
   it('automation enums', () => {
-    expect(Object.values(ApplyState)).toEqual(['login', 'captcha', 'mfa', 'form', 'closed', 'unknown']);
+    expect(Object.values(ApplyState)).toEqual([
+      'login',
+      'captcha',
+      'mfa',
+      'form',
+      'closed',
+      'unknown',
+    ]);
     expect(Object.values(EvidenceType)).toEqual(['screenshot', 'html', 'text', 'url']);
-    expect(Object.values(PlatformSessionStatus)).toEqual(['unknown', 'valid', 'expired', 'locked', 'error']);
+    expect(Object.values(PlatformSessionStatus)).toEqual([
+      'unknown',
+      'valid',
+      'expired',
+      'locked',
+      'error',
+    ]);
   });
 
   it('application enums', () => {
@@ -235,7 +267,9 @@ describe('canTransitionApplicationStatus (SPEC-shared §2)', () => {
   });
 
   it('transition map covers all statuses', () => {
-    expect(Object.keys(ALLOWED_APPLICATION_TRANSITIONS).sort()).toEqual([...APPLICATION_STATUSES].sort());
+    expect(Object.keys(ALLOWED_APPLICATION_TRANSITIONS).sort()).toEqual(
+      [...APPLICATION_STATUSES].sort(),
+    );
   });
 });
 
@@ -283,12 +317,37 @@ describe('AppError (ADR-0004 §5 / SPEC-shared §6)', () => {
 
   it('subclasses set name and instanceof', () => {
     const cases = [
-      new ResumeError({ code: ErrorCode.RESUME_PARSE_FAILED, message: 'x', statusCode: 422, retryable: false }),
-      new MatchingError({ code: ErrorCode.MATCHING_CONFIG_INVALID, message: 'x', statusCode: 500, retryable: false }),
-      new TailoringError({ code: ErrorCode.TAILORING_PLAN_INVALID, message: 'x', statusCode: 422, retryable: false }),
-      new DedupeError({ code: ErrorCode.DEDUPE_CROSS_POSTING, message: 'x', statusCode: 409, retryable: false }),
+      new ResumeError({
+        code: ErrorCode.RESUME_PARSE_FAILED,
+        message: 'x',
+        statusCode: 422,
+        retryable: false,
+      }),
+      new MatchingError({
+        code: ErrorCode.MATCHING_CONFIG_INVALID,
+        message: 'x',
+        statusCode: 500,
+        retryable: false,
+      }),
+      new TailoringError({
+        code: ErrorCode.TAILORING_PLAN_INVALID,
+        message: 'x',
+        statusCode: 422,
+        retryable: false,
+      }),
+      new DedupeError({
+        code: ErrorCode.DEDUPE_CROSS_POSTING,
+        message: 'x',
+        statusCode: 409,
+        retryable: false,
+      }),
       new DbError({ code: ErrorCode.DB_ERROR, message: 'x', statusCode: 500, retryable: true }),
-      new ConfigError({ code: ErrorCode.CONFIG_INVALID, message: 'x', statusCode: 500, retryable: false }),
+      new ConfigError({
+        code: ErrorCode.CONFIG_INVALID,
+        message: 'x',
+        statusCode: 500,
+        retryable: false,
+      }),
       new ApplicationError({
         code: ErrorCode.APPLICATION_INVALID_TRANSITION,
         message: 'x',
@@ -420,21 +479,43 @@ describe('Settings schemas (SPEC-shared §5)', () => {
 
   it('validates discovery interval bounds', () => {
     expect(DiscoverySettingsSchema.parse({}).intervalMinutes).toBe(60);
-    expect(DiscoverySettingsSchema.safeParse({ enabled: true, intervalMinutes: 4 }).success).toBe(false);
-    expect(DiscoverySettingsSchema.safeParse({ enabled: true, intervalMinutes: 1441 }).success).toBe(false);
-    expect(DiscoverySettingsSchema.safeParse({ enabled: true, intervalMinutes: 5 }).success).toBe(true);
-    expect(DiscoverySettingsSchema.safeParse({ enabled: true, intervalMinutes: 1440 }).success).toBe(true);
+    expect(DiscoverySettingsSchema.safeParse({ enabled: true, intervalMinutes: 4 }).success).toBe(
+      false,
+    );
+    expect(
+      DiscoverySettingsSchema.safeParse({ enabled: true, intervalMinutes: 1441 }).success,
+    ).toBe(false);
+    expect(DiscoverySettingsSchema.safeParse({ enabled: true, intervalMinutes: 5 }).success).toBe(
+      true,
+    );
+    expect(
+      DiscoverySettingsSchema.safeParse({ enabled: true, intervalMinutes: 1440 }).success,
+    ).toBe(true);
   });
 
   it('validates apply settings', () => {
-    expect(ApplySettingsSchema.parse({})).toEqual({ mode: 'approved', dailyLimit: 10, pausedQueues: [] });
-    expect(ApplySettingsSchema.safeParse({ mode: 'auto', dailyLimit: 1, pausedQueues: ['apply'] }).success).toBe(true);
-    expect(ApplySettingsSchema.safeParse({ mode: 'auto', dailyLimit: 0, pausedQueues: [] }).success).toBe(false);
-    expect(ApplySettingsSchema.safeParse({ mode: 'auto', dailyLimit: 201, pausedQueues: [] }).success).toBe(false);
-    expect(ApplySettingsSchema.safeParse({ mode: 'invalid', dailyLimit: 10, pausedQueues: [] }).success).toBe(false);
-    expect(ApplySettingsSchema.safeParse({ mode: 'approved', dailyLimit: 10, pausedQueues: ['nope'] }).success).toBe(
-      false,
-    );
+    expect(ApplySettingsSchema.parse({})).toEqual({
+      mode: 'approved',
+      dailyLimit: 10,
+      pausedQueues: [],
+    });
+    expect(
+      ApplySettingsSchema.safeParse({ mode: 'auto', dailyLimit: 1, pausedQueues: ['apply'] })
+        .success,
+    ).toBe(true);
+    expect(
+      ApplySettingsSchema.safeParse({ mode: 'auto', dailyLimit: 0, pausedQueues: [] }).success,
+    ).toBe(false);
+    expect(
+      ApplySettingsSchema.safeParse({ mode: 'auto', dailyLimit: 201, pausedQueues: [] }).success,
+    ).toBe(false);
+    expect(
+      ApplySettingsSchema.safeParse({ mode: 'invalid', dailyLimit: 10, pausedQueues: [] }).success,
+    ).toBe(false);
+    expect(
+      ApplySettingsSchema.safeParse({ mode: 'approved', dailyLimit: 10, pausedQueues: ['nope'] })
+        .success,
+    ).toBe(false);
   });
 
   it('validates tailoring config defaults and bounds', () => {
@@ -462,6 +543,13 @@ describe('Settings schemas (SPEC-shared §5)', () => {
   });
 
   it('rejects unknown keys (strict)', () => {
-    expect(ApplySettingsSchema.safeParse({ mode: 'approved', dailyLimit: 10, pausedQueues: [], extra: true }).success).toBe(false);
+    expect(
+      ApplySettingsSchema.safeParse({
+        mode: 'approved',
+        dailyLimit: 10,
+        pausedQueues: [],
+        extra: true,
+      }).success,
+    ).toBe(false);
   });
 });
