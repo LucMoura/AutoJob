@@ -15,5 +15,6 @@ export * from './constants.js';
 export * from './resume.js';
 export * from './links.js';
 export * from './review.js';
+export * from './tailoring.js';
 
 // NOTE: logger is intentionally NOT exported here (Node-only). Import from '@autojob/shared/logger'.
