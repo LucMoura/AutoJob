@@ -9,5 +9,12 @@
     "clean": "tsc -b --clean",
     "start": "node dist/main.js",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "@autojob/automation": "*",
+    "@autojob/db": "*",
+    "@autojob/shared": "*",
+    "bullmq": "^5.58.0",
+    "ioredis": "^5.6.1"
   }
 }

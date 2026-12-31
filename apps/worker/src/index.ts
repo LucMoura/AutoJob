@@ -1,10 +1,7 @@
 /**
- * apps/worker — scheduler + consumidores BullMQ (ADR-0003).
- * Bootstrap T-0010: placeholder puro, SEM BullMQ ainda.
+ * @autojob/worker — scheduler + consumidores BullMQ (ADR-0003).
  */
 
-export const WORKER_BOOT_MESSAGE = 'worker boot';
-
-export function boot(): string {
-  return WORKER_BOOT_MESSAGE;
-}
+export { DISCOVER_QUEUE_NAME, DISCOVER_CONCURRENCY, DISCOVER_DEFAULT_JOB_OPTIONS, DISCOVER_WORKER_OPTIONS, APPLY_QUEUE_NAME, buildDiscoverJobId } from './queues.js';
+export { createDiscoveryHandler, DiscoveryError } from './discovery.js';
+export type { AdapterRegistry, DiscoverJobData, DiscoverJobResult, DiscoveryHandlerDeps } from './discovery.js';
