@@ -17,6 +17,7 @@ import { createResumeService } from './services/resume-service.js';
 import { createTailoredResumeService } from './services/tailored-resume-service.js';
 import { createJobService } from './services/job-service.js';
 import type { AdapterRegistry } from './services/job-service.js';
+import { createJobAnalysisService } from './services/job-analysis-service.js';
 import { createHealthRouter } from './routes/health.js';
 import { createSettingsRouter } from './routes/settings.js';
 import { createResumesRouter } from './routes/resumes.js';
@@ -97,6 +98,12 @@ export function createApp(deps: CreateAppDeps): Express {
     ...(deps.jobAdapters ? { adapters: deps.jobAdapters } : {}),
   });
 
+  const jobAnalysisService = createJobAnalysisService({
+    db: deps.db,
+    clock,
+    settings: settingsService,
+  });
+
   const app = express();
   app.disable('x-powered-by');
 
@@ -127,7 +134,7 @@ export function createApp(deps: CreateAppDeps): Express {
   app.use('/api/v1', createSettingsRouter(settingsService));
   app.use('/api/v1', createResumesRouter(resumeService));
   app.use('/api/v1', createTailoredResumesRouter(tailoredResumeService));
-  app.use('/api/v1', createJobsRouter(jobService));
+  app.use('/api/v1', createJobsRouter(jobService, jobAnalysisService));
   app.use('/api/v1', createJobSourcesRouter(jobService));
   app.use('/api/v1', createEventsRouter(events));
 
