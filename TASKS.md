@@ -60,8 +60,8 @@
 - [x] T-0050 Framework ApplyAdapter + base Playwright (sessão/evidência/detectState) — **DONE** (tipos+evidence+session+detectState; QA fix MFA; 81 testes automation).
 - [x] T-0051 Fluxo assistido login/sessão (pause/resume) com API/worker — **DONE (MVP API+worker)** (platform-sessions upsert/list + control pause/resume apply + kill-switch; worker respeita killSwitch/pausedQueues).
 - [x] T-0052 Adaptador de formulário de teste local (prova e2e) — **DONE** (adapter local+fixture; confirmação determinística; teste e2e skip-safe).
-- [ ] T-0053 1 plataforma real suportada (conservadora, assistida) — **PENDENTE**
-- [ ] T-0054 Evidência de confirmação + integração ponta a ponta — **PENDENTE** (base de evidência/confirm no framework e2e local pronta).
+- [x] T-0053 1 plataforma real suportada (conservadora, assistida) — **DONE (MVP)** (generic-assisted adapter; pausa em login/captcha/mfa; sem submit automático).
+- [x] T-0054 Evidência de confirmação + integração ponta a ponta — **DONE (MVP)** (API applications create/list/confirm/fail + evidência/confirmation JSON; integração worker real completa pendente).
 
 ## Registro
 - 2026-12-28: Fase 0 iniciada. Ambiente verificado. Config de agentes e docs base criadas.
