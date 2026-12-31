@@ -66,7 +66,7 @@
 ## Backlog Fase 5/6 (Parcial)
 - [x] T-0060 Docker Compose completo (postgres+redis+api+worker+web) — **DONE (MVP)** (Dockerfiles + nginx proxy + compose config ok).
 - [x] T-0061 Observabilidade/task_run completa + recuperação de stuck (parcial) — **DONE (MVP)** (API task_runs + worker start/heartbeat/finish discover + recovery de stuck no boot).
-- [ ] T-0062 Dashboard completo (Fase 6)
+- [x] T-0062 Dashboard completo (Fase 6) — **DONE (slice)** (páginas Jobs + Task Runs + navegação; análise por ação).
 
 ## Registro
 - 2026-12-28: Fase 0 iniciada. Ambiente verificado. Config de agentes e docs base criadas.

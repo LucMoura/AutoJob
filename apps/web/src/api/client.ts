@@ -2,10 +2,12 @@ import type {
   ApiErrorEnvelope,
   ApiListEnvelope,
   HealthDto,
+  JobAnalysisDto,
   ResumeListItemDto,
   ResumeReviewDto,
   SettingsDto,
   SettingsInput,
+  TaskRunDto,
 } from '@autojob/shared';
 import { MAX_RESUME_FILE_BYTES } from '@autojob/shared';
 
@@ -225,6 +227,81 @@ export function putSettings(input: SettingsInput, signal?: AbortSignal) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
     },
+    { signal },
+  );
+}
+
+// Job shape returned by GET /api/v1/jobs (flat DB-backed DTO).
+export interface JobApiItem {
+  id: string;
+  jobSourceId: string;
+  externalId: string;
+  title: string;
+  company: string;
+  urlRaw: string;
+  urlCanonical: string;
+  fingerprint: string;
+  contentFingerprint: string;
+  location: string | null;
+  workMode: string;
+  contractType: string | null;
+  seniorityLevel: string | null;
+  postedAt: string | null;
+  descriptionText: string | null;
+  requirementsText: string | null;
+  status: string;
+  firstSeenAt?: string;
+  lastSeenAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface JobAnalysisApiResult extends JobAnalysisDto {
+  profileId?: string;
+  requirements?: unknown;
+  matches?: unknown;
+  profileSnapshotHash?: string;
+  taxonomyVersion?: string;
+  warnings?: unknown;
+  createdAt?: string;
+}
+
+export function listJobs(
+  params: { page?: number; pageSize?: number; status?: string; q?: string } = {},
+  signal?: AbortSignal,
+) {
+  const qs = new URLSearchParams();
+  qs.set('page', String(params.page ?? 1));
+  qs.set('pageSize', String(params.pageSize ?? 20));
+  if (params.status) qs.set('status', params.status);
+  if (params.q) qs.set('q', params.q);
+  return apiFetch<ApiListEnvelope<JobApiItem>>(
+    `/api/v1/jobs?${qs.toString()}`,
+    { method: 'GET' },
+    { signal },
+  );
+}
+
+export function analyzeJob(id: string, signal?: AbortSignal) {
+  return apiFetch<JobAnalysisApiResult>(
+    `/api/v1/jobs/${encodeURIComponent(id)}/analyze`,
+    { method: 'POST' },
+    { timeoutMs: 60000, signal },
+  );
+}
+
+export function listTaskRuns(
+  params: { page?: number; pageSize?: number; status?: string; queue?: string } = {},
+  signal?: AbortSignal,
+) {
+  const qs = new URLSearchParams();
+  qs.set('page', String(params.page ?? 1));
+  qs.set('pageSize', String(params.pageSize ?? 20));
+  if (params.status) qs.set('status', params.status);
+  if (params.queue) qs.set('queue', params.queue);
+  return apiFetch<ApiListEnvelope<TaskRunDto>>(
+    `/api/v1/task-runs?${qs.toString()}`,
+    { method: 'GET' },
     { signal },
   );
 }

@@ -3,6 +3,8 @@ import { Layout } from './components/Layout';
 import { ResumePage } from './pages/ResumePage';
 import { ResumeDetailPage } from './pages/ResumeDetailPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { JobsPage } from './pages/JobsPage';
+import { TaskRunsPage } from './pages/TaskRunsPage';
 
 export function App() {
   return (
@@ -11,6 +13,8 @@ export function App() {
         <Route path="/" element={<Navigate to="/resume" replace />} />
         <Route path="/resume" element={<ResumePage />} />
         <Route path="/resume/:id" element={<ResumeDetailPage />} />
+        <Route path="/jobs" element={<JobsPage />} />
+        <Route path="/task-runs" element={<TaskRunsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/resume" replace />} />
       </Routes>

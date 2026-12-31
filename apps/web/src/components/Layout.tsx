@@ -42,6 +42,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <NavLink to="/resume" className={navClass}>
                 Currículo
               </NavLink>
+              <NavLink to="/jobs" className={navClass}>
+                Vagas
+              </NavLink>
+              <NavLink to="/task-runs" className={navClass}>
+                Execuções
+              </NavLink>
               <NavLink to="/settings" className={navClass}>
                 Configurações
               </NavLink>
