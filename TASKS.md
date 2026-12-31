@@ -51,10 +51,10 @@
 - [x] T-0038 Hardening Fase 2 (cross-source grouping/observabilidade/task_run mínimo) — **DONE (MVP)** (registry API/worker com gupy+iel-df+programathor; scheduler 3 fontes; contentFingerprint exposto). task_run completo fica para fase posterior.
 
 ## Backlog Fase 3 (Matching)
-- [ ] T-0040 Taxonomia de skills + tipos/contratos de matching (core/shared) — **DOING**
-- [ ] T-0041 Extração determinística de requisitos por regras
-- [ ] T-0042 Matching contra perfil + scoring 0-100 + explicação/bloqueadores
-- [ ] T-0043 API de análise de vaga/config score mínimo + persistência job_analysis
+- [x] T-0040 Taxonomia de skills + tipos/contratos de matching (core/shared) — **DONE**
+- [x] T-0041 Extração determinística de requisitos por regras — **DONE**
+- [x] T-0042 Matching contra perfil + scoring 0-100 + explicação/bloqueadores — **DONE**
+- [x] T-0043 API de análise de vaga/config score mínimo + persistência job_analysis — **DONE** (POST/GET análise; usa settings.matching; persiste job_analysis; testes).
 
 ## Registro
 - 2026-12-28: Fase 0 iniciada. Ambiente verificado. Config de agentes e docs base criadas.
