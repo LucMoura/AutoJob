@@ -77,6 +77,9 @@ export {
   TEST_LOCAL_FORM_HTML,
   TEST_LOCAL_SUCCESS_HTML,
   TEST_LOCAL_MARKER,
+  createGenericAssistedApplyAdapter,
+  ASSISTED_MANUAL_REQUIRED,
+  AssistedManualActionRequiredError,
 } from './apply/index.js';
 
-export type { CreateTestLocalApplyAdapterOptions, TestLocalFixture } from './apply/index.js';
+export type { CreateTestLocalApplyAdapterOptions, TestLocalFixture, CreateGenericAssistedApplyAdapterOptions } from './apply/index.js';
