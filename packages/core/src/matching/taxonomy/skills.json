@@ -1,0 +1,95 @@
+[
+  {
+    "canonical": "javascript",
+    "label": "JavaScript",
+    "category": "language",
+    "synonyms": ["js", "ecmascript", "es6", "es2015"],
+    "aliasesRegex": ["\\bJS\\b", "\\bES\\d+\\b"],
+    "related": ["typescript"]
+  },
+  {
+    "canonical": "typescript",
+    "label": "TypeScript",
+    "category": "language",
+    "synonyms": ["ts", "type script"],
+    "aliasesRegex": ["\\bTS\\b"],
+    "related": ["javascript"]
+  },
+  {
+    "canonical": "nodejs",
+    "label": "Node.js",
+    "category": "framework",
+    "synonyms": ["node", "node.js", "node js"],
+    "aliasesRegex": ["\\bNode\\.?js\\b"],
+    "related": ["javascript", "typescript"]
+  },
+  {
+    "canonical": "react",
+    "label": "React",
+    "category": "framework",
+    "synonyms": ["reactjs", "react.js", "react js"],
+    "related": ["javascript", "typescript"]
+  },
+  {
+    "canonical": "python",
+    "label": "Python",
+    "category": "language",
+    "synonyms": ["py", "python3"],
+    "aliasesRegex": ["\\bPython\\s*3\\b"],
+    "related": []
+  },
+  {
+    "canonical": "sql",
+    "label": "SQL",
+    "category": "database",
+    "synonyms": ["structured query language"],
+    "aliasesRegex": ["\\bSQL\\b"],
+    "related": ["postgresql"]
+  },
+  {
+    "canonical": "postgresql",
+    "label": "PostgreSQL",
+    "category": "database",
+    "synonyms": ["postgres", "postgre sql", "psql"],
+    "related": ["sql"]
+  },
+  {
+    "canonical": "java",
+    "label": "Java",
+    "category": "language",
+    "synonyms": [],
+    "aliasesRegex": ["\\bJava\\b"],
+    "related": []
+  },
+  {
+    "canonical": "docker",
+    "label": "Docker",
+    "category": "tool",
+    "synonyms": ["dockerfile", "docker compose", "docker-compose"],
+    "related": ["kubernetes"]
+  },
+  {
+    "canonical": "git",
+    "label": "Git",
+    "category": "tool",
+    "synonyms": ["git scm"],
+    "aliasesRegex": ["\\bGit\\b"],
+    "related": []
+  },
+  {
+    "canonical": "aws",
+    "label": "AWS",
+    "category": "cloud",
+    "synonyms": ["amazon web services", "amazon aws"],
+    "aliasesRegex": ["\\bAWS\\b"],
+    "related": []
+  },
+  {
+    "canonical": "kubernetes",
+    "label": "Kubernetes",
+    "category": "tool",
+    "synonyms": ["k8s"],
+    "aliasesRegex": ["\\bK8s\\b"],
+    "related": ["docker"]
+  }
+]
