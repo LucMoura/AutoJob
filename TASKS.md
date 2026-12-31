@@ -42,7 +42,7 @@
 ## Backlog Fase 2 (Discovery)
 - [x] T-0030 Framework JobSourceAdapter (tipos/contrato + normalize/dedupe utils + testes) — **DONE** (commit 7827beb; QA+AUDITOR aprovados)
 - [x] T-0031 Adapter Gupy (discovery JSON público + fixtures + health/rate limit) — **DONE** (QA+AUDITOR; fix TZ determinístico aplicado; 29 testes). Commit pendente.
-- [ ] T-0032 Persistência de jobs + dedupe cross-source + API listagem básica — **DOING**
+- [x] T-0032 Persistência de jobs + dedupe cross-source + API listagem básica — **DONE** (API jobs/sources discover + dedupe DD-1 + P2002 idempotência; QA+AUDITOR; 63 testes API).
 - [ ] T-0033 Worker/scheduler BullMQ para discovery
 
 ## Registro
