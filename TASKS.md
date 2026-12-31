@@ -57,9 +57,9 @@
 - [x] T-0043 API de análise de vaga/config score mínimo + persistência job_analysis — **DONE** (POST/GET análise; usa settings.matching; persiste job_analysis; testes).
 
 ## Backlog Fase 4 (Candidaturas)
-- [ ] T-0050 Framework ApplyAdapter + base Playwright (sessão/evidência/detectState) — **DOING**
+- [x] T-0050 Framework ApplyAdapter + base Playwright (sessão/evidência/detectState) — **DONE** (tipos+evidence+session+detectState; QA fix MFA; 81 testes automation).
 - [ ] T-0051 Fluxo assistido login/sessão (pause/resume) com API/worker
-- [ ] T-0052 Adaptador de formulário de teste local (prova e2e)
+- [ ] T-0052 Adaptador de formulário de teste local (prova e2e) — **DOING**
 - [ ] T-0053 1 plataforma real suportada (conservadora, assistida)
 - [ ] T-0054 Evidência de confirmação + integração ponta a ponta
 

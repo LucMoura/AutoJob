@@ -17,6 +17,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@autojob/shared": "*"
+    "@autojob/shared": "*",
+    "playwright-core": "^1.49.0"
   }
 }

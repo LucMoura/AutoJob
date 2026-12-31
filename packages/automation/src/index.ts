@@ -41,3 +41,35 @@ export type { IelDfAdapterOptions, CreateIelDfAdapterOptions } from './adapters/
 
 export { createProgramathorAdapter } from './adapters/programathor/index.js';
 export type { ProgramathorAdapterOptions, CreateProgramathorAdapterOptions } from './adapters/programathor/index.js';
+
+// Apply (Playwright) — SPEC-automation-contracts §2
+export type {
+  ApplyAdapter,
+  ApplyAnswer,
+  ApplyContext,
+  ApplyProfile,
+  ApplyState,
+  ApplyTimeouts,
+  CaptureEvidenceOptions,
+  ConfirmationMethod,
+  ConfirmationResult,
+  DetectStatePage,
+  DetectStateSignals,
+  Evidence,
+  OpenPersistentContextOptions,
+  PageLike,
+  PersistentSession,
+  ValidationIssue,
+  ValidationResult,
+} from './apply/index.js';
+
+export {
+  captureEvidence,
+  captureEvidenceSafe,
+  closePersistentContextSafely,
+  detectApplyState,
+  detectApplyStateFromSignals,
+  formatEvidenceTimestamp,
+  openPersistentContext,
+  sha256BytesHex,
+} from './apply/index.js';
