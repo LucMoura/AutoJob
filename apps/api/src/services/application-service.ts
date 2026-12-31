@@ -420,33 +420,40 @@ export function createApplicationService({ db, clock, events }: ApplicationServi
 
     const now = clock();
     const nowIso = now.toISOString();
+    const evidence: ConfirmationResult['evidence'] = [];
+    if (parsed.data.confirmation.evidenceUrl) {
+      evidence.push({
+        type: 'url',
+        value: parsed.data.confirmation.evidenceUrl,
+        hash: 'manual',
+        capturedAt: nowIso,
+        label: 'evidence_url',
+      });
+    }
+    if (parsed.data.confirmation.note) {
+      evidence.push({
+        type: 'text',
+        value: parsed.data.confirmation.note,
+        hash: 'manual',
+        capturedAt: nowIso,
+        label: 'confirmation_note',
+      });
+    }
+    if (evidence.length === 0) {
+      throw validationError([
+        { path: 'confirmation', code: 'custom', message: 'Confirmação exige evidência (evidenceUrl ou note)' },
+      ]);
+    }
+
     const confirmation: ConfirmationResult & { note?: string; evidenceUrl?: string } = {
       confirmed: true,
       confirmedAt: nowIso,
       method: parsed.data.confirmation.method,
-      evidence: parsed.data.confirmation.evidenceUrl
-        ? [
-            {
-              type: 'url',
-              value: parsed.data.confirmation.evidenceUrl,
-              hash: '',
-              capturedAt: nowIso,
-              label: 'evidence_url',
-            },
-          ]
-        : [],
+      evidence,
       ...(parsed.data.confirmation.note ? { message: parsed.data.confirmation.note } : {}),
       ...(parsed.data.confirmation.note ? { note: parsed.data.confirmation.note } : {}),
       ...(parsed.data.confirmation.evidenceUrl ? { evidenceUrl: parsed.data.confirmation.evidenceUrl } : {}),
     };
-
-    // Fill hash for evidence entries deterministically (simple, no sensitive content)
-    if (confirmation.evidence.length > 0) {
-      confirmation.evidence = confirmation.evidence.map((e) => ({
-        ...e,
-        hash: e.hash || 'manual',
-      }));
-    }
 
     const updated = await db.$transaction(async (tx) => {
       let currentStatus: ApplicationStatus = from;
