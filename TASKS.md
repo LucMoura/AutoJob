@@ -50,6 +50,12 @@
 - [x] T-0037 Adapter Programathor (SSR + sitemap) — **DONE** (QA aprovado, 62 testes automation)
 - [x] T-0038 Hardening Fase 2 (cross-source grouping/observabilidade/task_run mínimo) — **DONE (MVP)** (registry API/worker com gupy+iel-df+programathor; scheduler 3 fontes; contentFingerprint exposto). task_run completo fica para fase posterior.
 
+## Backlog Fase 3 (Matching)
+- [ ] T-0040 Taxonomia de skills + tipos/contratos de matching (core/shared) — **DOING**
+- [ ] T-0041 Extração determinística de requisitos por regras
+- [ ] T-0042 Matching contra perfil + scoring 0-100 + explicação/bloqueadores
+- [ ] T-0043 API de análise de vaga/config score mínimo + persistência job_analysis
+
 ## Registro
 - 2026-12-28: Fase 0 iniciada. Ambiente verificado. Config de agentes e docs base criadas.
 - 2026-12-28: T-0004 validado (architect/git-manager/auditor).
