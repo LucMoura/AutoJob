@@ -56,6 +56,13 @@
 - [x] T-0042 Matching contra perfil + scoring 0-100 + explicação/bloqueadores — **DONE**
 - [x] T-0043 API de análise de vaga/config score mínimo + persistência job_analysis — **DONE** (POST/GET análise; usa settings.matching; persiste job_analysis; testes).
 
+## Backlog Fase 4 (Candidaturas)
+- [ ] T-0050 Framework ApplyAdapter + base Playwright (sessão/evidência/detectState) — **DOING**
+- [ ] T-0051 Fluxo assistido login/sessão (pause/resume) com API/worker
+- [ ] T-0052 Adaptador de formulário de teste local (prova e2e)
+- [ ] T-0053 1 plataforma real suportada (conservadora, assistida)
+- [ ] T-0054 Evidência de confirmação + integração ponta a ponta
+
 ## Registro
 - 2026-12-28: Fase 0 iniciada. Ambiente verificado. Config de agentes e docs base criadas.
 - 2026-12-28: T-0004 validado (architect/git-manager/auditor).
