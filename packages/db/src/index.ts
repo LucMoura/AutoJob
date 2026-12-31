@@ -9,6 +9,21 @@ import { PrismaClient } from '@prisma/client';
 export { PrismaClient };
 export type { Prisma } from '@prisma/client';
 
+export {
+  ensureJobSource,
+  persistNormalizedJob,
+} from './jobs.js';
+export type {
+  DbClientLike,
+  DbClientOrTx,
+  DbTxLike,
+  EnsureJobSourceArgs,
+  NormalizedJobLike,
+  PersistJobAction,
+  PersistNormalizedJobArgs,
+  PersistNormalizedJobResult,
+} from './jobs.js';
+
 export const DB_PACKAGE = 'autojob:db';
 
 /** Marker: schema/migration inicial presente (0001_init). */
