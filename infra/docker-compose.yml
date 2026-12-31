@@ -1,5 +1,6 @@
 # Infra local de desenvolvimento (ADR-0002/ADR-0003).
-# Somente Postgres 16 + Redis 7. Sem segredos reais — valores default só para dev.
+# Postgres 16 + Redis 7 + api + worker + web (opcional build local).
+# Sem segredos reais — valores default só para dev.
 name: autojob-infra
 
 services:
@@ -38,6 +39,65 @@ services:
       retries: 10
       start_period: 5s
 
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    container_name: autojob-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-autojob}:${POSTGRES_PASSWORD:-autojob_dev_only}@postgres:5432/${POSTGRES_DB:-autojob}
+      REDIS_URL: redis://redis:6379
+      AUTOJOB_API_TOKEN: ${AUTOJOB_API_TOKEN:-dev_local_autojob_token_change_me_123456}
+      AUTOJOB_STORAGE_DIR: /data/storage
+      API_HOST: 0.0.0.0
+      API_PORT: 3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${API_PORT:-3000}:3000'
+    volumes:
+      - appstorage:/data/storage
+
+  worker:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.worker
+    container_name: autojob-worker
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-autojob}:${POSTGRES_PASSWORD:-autojob_dev_only}@postgres:5432/${POSTGRES_DB:-autojob}
+      REDIS_URL: redis://redis:6379
+      DISCOVERY_KEYWORDS: ${DISCOVERY_KEYWORDS:-desenvolvedor junior}
+      DISCOVERY_INTERVAL_MS: ${DISCOVERY_INTERVAL_MS:-1800000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - appstorage:/data/storage
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+        VITE_API_TOKEN: ${VITE_API_TOKEN:-dev_local_autojob_token_change_me_123456}
+    container_name: autojob-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '127.0.0.1:${WEB_PORT:-5173}:80'
+
 volumes:
   pgdata:
   redisdata:
+  appstorage:

@@ -63,6 +63,11 @@
 - [x] T-0053 1 plataforma real suportada (conservadora, assistida) — **DONE (MVP)** (generic-assisted adapter; pausa em login/captcha/mfa; sem submit automático).
 - [x] T-0054 Evidência de confirmação + integração ponta a ponta — **DONE (MVP)** (API applications create/list/confirm/fail + evidência/confirmation JSON; integração worker real completa pendente).
 
+## Backlog Fase 5/6 (Parcial)
+- [x] T-0060 Docker Compose completo (postgres+redis+api+worker+web) — **DONE (MVP)** (Dockerfiles + nginx proxy + compose config ok).
+- [ ] T-0061 Observabilidade/task_run completa + recuperação de stuck (parcial)
+- [ ] T-0062 Dashboard completo (Fase 6)
+
 ## Registro
 - 2026-12-28: Fase 0 iniciada. Ambiente verificado. Config de agentes e docs base criadas.
 - 2026-12-28: T-0004 validado (architect/git-manager/auditor).
