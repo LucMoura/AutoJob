@@ -18,6 +18,7 @@ import { createTailoredResumeService } from './services/tailored-resume-service.
 import { createJobService } from './services/job-service.js';
 import type { AdapterRegistry } from './services/job-service.js';
 import { createJobAnalysisService } from './services/job-analysis-service.js';
+import { createPlatformSessionService } from './services/platform-session-service.js';
 import { createHealthRouter } from './routes/health.js';
 import { createSettingsRouter } from './routes/settings.js';
 import { createResumesRouter } from './routes/resumes.js';
@@ -25,6 +26,8 @@ import { createTailoredResumesRouter } from './routes/tailored-resumes.js';
 import { createJobsRouter } from './routes/jobs.js';
 import { createJobSourcesRouter } from './routes/job-sources.js';
 import { createEventsRouter } from './routes/events.js';
+import { createPlatformSessionsRouter } from './routes/platform-sessions.js';
+import { createControlRouter } from './routes/control.js';
 import { createMonotonicUlidFactory } from './lib/ulid.js';
 
 export interface CreateAppDeps {
@@ -104,6 +107,8 @@ export function createApp(deps: CreateAppDeps): Express {
     settings: settingsService,
   });
 
+  const platformSessionService = createPlatformSessionService({ db: deps.db, clock });
+
   const app = express();
   app.disable('x-powered-by');
 
@@ -132,10 +137,12 @@ export function createApp(deps: CreateAppDeps): Express {
 
   // Authenticated routes
   app.use('/api/v1', createSettingsRouter(settingsService));
+  app.use('/api/v1', createControlRouter(settingsService));
   app.use('/api/v1', createResumesRouter(resumeService));
   app.use('/api/v1', createTailoredResumesRouter(tailoredResumeService));
   app.use('/api/v1', createJobsRouter(jobService, jobAnalysisService));
   app.use('/api/v1', createJobSourcesRouter(jobService));
+  app.use('/api/v1', createPlatformSessionsRouter(platformSessionService));
   app.use('/api/v1', createEventsRouter(events));
 
   // 404 for unknown /api/v1 routes (after auth so we don't leak route existence? spec says 401 before; but unknown route under /api/v1 after auth is fine as 404)
