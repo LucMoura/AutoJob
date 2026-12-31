@@ -5,3 +5,13 @@
 export { DISCOVER_QUEUE_NAME, DISCOVER_CONCURRENCY, DISCOVER_DEFAULT_JOB_OPTIONS, DISCOVER_WORKER_OPTIONS, APPLY_QUEUE_NAME, buildDiscoverJobId } from './queues.js';
 export { createDiscoveryHandler, DiscoveryError } from './discovery.js';
 export type { AdapterRegistry, DiscoverJobData, DiscoverJobResult, DiscoveryHandlerDeps } from './discovery.js';
+export {
+  createDiscoverQueue,
+  scheduleDiscovery,
+  enqueueDiscoveryOnce,
+  DISCOVER_REPEAT_SLOT,
+  DISCOVER_ONCE_SLOT,
+  DISCOVER_REPEAT_JOB_NAME,
+  DISCOVER_ONCE_JOB_NAME,
+} from './scheduler.js';
+export type { ScheduleDiscoveryInput, EnqueueDiscoveryOnceInput } from './scheduler.js';

@@ -19,9 +19,12 @@ export const DISCOVER_DEFAULT_JOB_OPTIONS = {
   },
 } as const;
 
-/** Opções default do worker BullMQ para a fila discover. */
+/** Opções default do worker BullMQ para a fila discover (ADR-0003 §4). */
 export const DISCOVER_WORKER_OPTIONS = {
   concurrency: DISCOVER_CONCURRENCY,
+  lockDuration: 120_000,
+  stalledInterval: 30_000,
+  maxStalledCount: 1,
 } as const;
 
 /**

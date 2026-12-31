@@ -1,8 +1,9 @@
 /**
- * Entrypoint do worker (T-0033).
+ * Entrypoint do worker (T-0033/T-0034).
  * - Conecta Redis (REDIS_URL) e Postgres via Prisma (DATABASE_URL).
  * - Sobe BullMQ Worker para fila `discover` (concorrência 2).
- * - Graceful shutdown em SIGTERM/SIGINT.
+ * - Registra repeatable discovery (gupy) via scheduler determinístico.
+ * - Graceful shutdown com timeout e force-exit no segundo sinal.
  *
  * Sem IA/LLM. Não loga payload sensível.
  */
@@ -12,6 +13,11 @@ import { Redis } from 'ioredis';
 import { createDbClient } from '@autojob/db';
 import { createDiscoveryHandler } from './discovery.js';
 import { DISCOVER_QUEUE_NAME, DISCOVER_WORKER_OPTIONS } from './queues.js';
+import { createDiscoverQueue, scheduleDiscovery } from './scheduler.js';
+
+const DEFAULT_DISCOVERY_INTERVAL_MS = 30 * 60 * 1000; // 30 min
+const DEFAULT_DISCOVERY_KEYWORDS = 'desenvolvedor junior';
+const DEFAULT_SHUTDOWN_TIMEOUT_MS = 30_000;
 
 function requiredEnv(name: string): string {
   const value = process.env[name];
@@ -21,9 +27,28 @@ function requiredEnv(name: string): string {
   return value.trim();
 }
 
+function parsePositiveInt(value: string | undefined, fallback: number): number {
+  if (!value || !value.trim()) return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  return Math.floor(n);
+}
+
+function parseKeywords(value: string | undefined): string[] {
+  const raw = (value && value.trim()) ? value : DEFAULT_DISCOVERY_KEYWORDS;
+  const keywords = raw
+    .split(',')
+    .map((k) => k.trim())
+    .filter(Boolean);
+  return keywords.length > 0 ? keywords : [DEFAULT_DISCOVERY_KEYWORDS];
+}
+
 async function main(): Promise<void> {
   const redisUrl = requiredEnv('REDIS_URL');
   const databaseUrl = requiredEnv('DATABASE_URL');
+  const discoveryIntervalMs = parsePositiveInt(process.env.DISCOVERY_INTERVAL_MS, DEFAULT_DISCOVERY_INTERVAL_MS);
+  const discoveryKeywords = parseKeywords(process.env.DISCOVERY_KEYWORDS);
+  const shutdownTimeoutMs = parsePositiveInt(process.env.SHUTDOWN_TIMEOUT_MS, DEFAULT_SHUTDOWN_TIMEOUT_MS);
 
   const connection = new Redis(redisUrl, {
     maxRetriesPerRequest: null,
@@ -40,6 +65,9 @@ async function main(): Promise<void> {
       error: (obj, msg) => console.error('[worker]', msg ?? '', safe(obj)),
     },
   });
+
+  // Producer queue (scheduler) - mesma conexão/Redis.
+  const discoverQueue = createDiscoverQueue(connection as any);
 
   const worker = new Worker(
     DISCOVER_QUEUE_NAME,
@@ -67,15 +95,43 @@ async function main(): Promise<void> {
     console.error('[worker] error', { message: err?.message });
   });
 
+  // Agenda repeatable discovery (determinístico). Não loga criteria/payload.
+  await scheduleDiscovery(discoverQueue, {
+    adapterId: 'gupy',
+    criteria: { keywords: discoveryKeywords },
+    intervalMs: discoveryIntervalMs,
+  });
+  console.log('[worker] discovery scheduled', {
+    adapterId: 'gupy',
+    intervalMs: discoveryIntervalMs,
+    keywordsCount: discoveryKeywords.length,
+  });
+
   let shuttingDown = false;
   const shutdown = async (signal: string) => {
-    if (shuttingDown) return;
+    if (shuttingDown) {
+      console.error(`[worker] force-exit on second signal=${signal}`);
+      process.exit(1);
+    }
     shuttingDown = true;
-    console.log(`[worker] shutdown start signal=${signal}`);
+    console.log(`[worker] shutdown start signal=${signal} timeoutMs=${shutdownTimeoutMs}`);
+
+    const forceTimer = setTimeout(() => {
+      console.error('[worker] shutdown timeout exceeded; forcing exit');
+      process.exit(1);
+    }, shutdownTimeoutMs);
+    // Não manter o event loop vivo só pelo timer de shutdown.
+    (forceTimer as unknown as { unref?: () => void }).unref?.();
+
     try {
       await worker.close();
     } catch (err) {
       console.error('[worker] worker.close error', { message: (err as Error)?.message });
+    }
+    try {
+      await discoverQueue.close();
+    } catch (err) {
+      console.error('[worker] queue.close error', { message: (err as Error)?.message });
     }
     try {
       await db.$disconnect();
@@ -92,6 +148,8 @@ async function main(): Promise<void> {
         // ignore
       }
     }
+
+    clearTimeout(forceTimer);
     console.log('[worker] shutdown complete');
     process.exit(0);
   };
