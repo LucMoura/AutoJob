@@ -15,6 +15,13 @@ import { isQueuePaused } from './control.js';
 import { createDiscoveryHandler } from './discovery.js';
 import { DISCOVER_QUEUE_NAME, DISCOVER_WORKER_OPTIONS } from './queues.js';
 import { createDiscoverQueue, scheduleDiscovery } from './scheduler.js';
+import {
+  finishDiscoverTaskRun,
+  heartbeatDiscoverTaskRun,
+  recoverStuckTaskRuns,
+  startDiscoverTaskRun,
+  toTaskRunError,
+} from './task-runs.js';
 
 const DEFAULT_DISCOVERY_INTERVAL_MS = 30 * 60 * 1000; // 30 min
 const DEFAULT_DISCOVERY_KEYWORDS = 'desenvolvedor junior';
@@ -57,6 +64,20 @@ async function main(): Promise<void> {
   });
 
   const db = createDbClient({ databaseUrl });
+
+  // T-0061 slice 2: recupera task_runs "running" stuck (boot crash/restart).
+  try {
+    const recovery = await recoverStuckTaskRuns(db, { now: new Date() });
+    if (recovery.recovered > 0) {
+      console.warn('[worker] task_runs:recovered_stuck', recovery);
+    } else {
+      console.info('[worker] task_runs:recovery_clean', recovery);
+    }
+  } catch (err) {
+    // Não bloqueia boot por falha de recovery (fail-open); logs para observabilidade.
+    console.error('[worker] task_runs:recovery_failed', { message: (err as Error)?.message });
+  }
+
   const handleDiscover = createDiscoveryHandler({
     db,
     logger: {
@@ -82,7 +103,43 @@ async function main(): Promise<void> {
         });
         return { skipped: 'paused', queue: DISCOVER_QUEUE_NAME };
       }
-      return handleDiscover(job.data as any, { taskRunId: String(job.id ?? job.name ?? 'discover') });
+
+      const bullmqJobId = String(job.id ?? job.name ?? `discover-${Date.now()}`);
+      const attemptSeq = Math.max(1, Math.floor((job.attemptsMade ?? 0) + 1));
+      const taskRun = await startDiscoverTaskRun(db, {
+        jobId: bullmqJobId,
+        attemptSeq,
+        now: new Date(),
+      });
+
+      try {
+        const result = await handleDiscover(job.data as any, {
+          taskRunId: taskRun.id,
+          onHeartbeat: async ({ progress }) => {
+            await heartbeatDiscoverTaskRun(db, { taskRunId: taskRun.id, progress, now: new Date() });
+          },
+        });
+        await finishDiscoverTaskRun(db, {
+          taskRunId: taskRun.id,
+          status: 'succeeded',
+          progress: 100,
+          now: new Date(),
+        });
+        return result;
+      } catch (err) {
+        await finishDiscoverTaskRun(db, {
+          taskRunId: taskRun.id,
+          status: 'failed',
+          error: toTaskRunError(err),
+          now: new Date(),
+        }).catch((persistErr) => {
+          console.error('[worker] task_run:finish_failed', {
+            taskRunId: taskRun.id,
+            message: (persistErr as Error)?.message,
+          });
+        });
+        throw err;
+      }
     },
     {
       connection,

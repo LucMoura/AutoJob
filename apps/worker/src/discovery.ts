@@ -38,6 +38,8 @@ export interface DiscoveryHandlerDeps {
   clock?: () => Date;
 }
 
+export type DiscoveryHeartbeat = (info: { progress: number; message?: string }) => Promise<void> | void;
+
 export class DiscoveryError extends Error {
   readonly code: string;
   readonly details?: Record<string, unknown>;
@@ -108,7 +110,7 @@ export function createDiscoveryHandler(deps: DiscoveryHandlerDeps) {
 
   return async function handleDiscoverJob(
     data: DiscoverJobData,
-    opts?: { signal?: AbortSignal; taskRunId?: string },
+    opts?: { signal?: AbortSignal; taskRunId?: string; onHeartbeat?: DiscoveryHeartbeat },
   ): Promise<DiscoverJobResult> {
     if (!data || typeof data.adapterId !== 'string' || !data.adapterId.trim()) {
       throw new DiscoveryError('INVALID_JOB_DATA', 'adapterId is required');
@@ -134,17 +136,20 @@ export function createDiscoveryHandler(deps: DiscoveryHandlerDeps) {
     };
 
     logger.info({ adapterId: adapter.id, sourceId: String(source.id), taskRunId }, 'discover:start');
+    await opts?.onHeartbeat?.({ progress: 0, message: 'start' });
 
     const rawJobs = await adapter.discover(criteria, ctx);
     const maxResults = criteria.maxResults ?? 200;
     const capped: RawJob[] = rawJobs.slice(0, maxResults);
+    await opts?.onHeartbeat?.({ progress: 10, message: 'discovered' });
 
     let created = 0;
     let updated = 0;
     let skipped = 0;
     let failed = 0;
 
-    for (const raw of capped) {
+    for (let i = 0; i < capped.length; i += 1) {
+      const raw = capped[i]!;
       try {
         const normalized = adapter.normalize(raw);
         const result = await persistNormalizedJob(deps.db, {
@@ -169,6 +174,13 @@ export function createDiscoveryHandler(deps: DiscoveryHandlerDeps) {
           },
           'discover:item_failed',
         );
+      }
+
+      // Heartbeat simples para jobs maiores (não a cada item para evitar ruído).
+      if ((i + 1) % 25 === 0 || i + 1 === capped.length) {
+        const ratio = capped.length > 0 ? (i + 1) / capped.length : 1;
+        const progress = Math.min(99, 10 + Math.floor(ratio * 80));
+        await opts?.onHeartbeat?.({ progress, message: 'persisting' });
       }
     }
 
