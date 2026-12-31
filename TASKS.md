@@ -43,7 +43,7 @@
 - [x] T-0030 Framework JobSourceAdapter (tipos/contrato + normalize/dedupe utils + testes) — **DONE** (commit 7827beb; QA+AUDITOR aprovados)
 - [x] T-0031 Adapter Gupy (discovery JSON público + fixtures + health/rate limit) — **DONE** (QA+AUDITOR; fix TZ determinístico aplicado; 29 testes). Commit pendente.
 - [x] T-0032 Persistência de jobs + dedupe cross-source + API listagem básica — **DONE** (API jobs/sources discover + dedupe DD-1 + P2002 idempotência; QA+AUDITOR; 63 testes API).
-- [ ] T-0033 Worker/scheduler BullMQ para discovery
+- [ ] T-0033 Worker/scheduler BullMQ para discovery — **DOING**
 
 ## Registro
 - 2026-12-28: Fase 0 iniciada. Ambiente verificado. Config de agentes e docs base criadas.
