@@ -15,10 +15,14 @@ import { EventsHub } from './services/events-service.js';
 import { createSettingsService } from './services/settings-service.js';
 import { createResumeService } from './services/resume-service.js';
 import { createTailoredResumeService } from './services/tailored-resume-service.js';
+import { createJobService } from './services/job-service.js';
+import type { AdapterRegistry } from './services/job-service.js';
 import { createHealthRouter } from './routes/health.js';
 import { createSettingsRouter } from './routes/settings.js';
 import { createResumesRouter } from './routes/resumes.js';
 import { createTailoredResumesRouter } from './routes/tailored-resumes.js';
+import { createJobsRouter } from './routes/jobs.js';
+import { createJobSourcesRouter } from './routes/job-sources.js';
 import { createEventsRouter } from './routes/events.js';
 import { createMonotonicUlidFactory } from './lib/ulid.js';
 
@@ -32,6 +36,7 @@ export interface CreateAppDeps {
   eventIdFactory?: (nowMs: number) => string;
   version?: string;
   pdfRunner?: import('@autojob/core').SofficeRunner;
+  jobAdapters?: AdapterRegistry;
 }
 
 function readApiVersion(): string {
@@ -85,6 +90,13 @@ export function createApp(deps: CreateAppDeps): Express {
     ...(deps.pdfRunner ? { pdfRunner: deps.pdfRunner } : {}),
   });
 
+  const jobService = createJobService({
+    db: deps.db,
+    clock,
+    logger,
+    ...(deps.jobAdapters ? { adapters: deps.jobAdapters } : {}),
+  });
+
   const app = express();
   app.disable('x-powered-by');
 
@@ -115,6 +127,8 @@ export function createApp(deps: CreateAppDeps): Express {
   app.use('/api/v1', createSettingsRouter(settingsService));
   app.use('/api/v1', createResumesRouter(resumeService));
   app.use('/api/v1', createTailoredResumesRouter(tailoredResumeService));
+  app.use('/api/v1', createJobsRouter(jobService));
+  app.use('/api/v1', createJobSourcesRouter(jobService));
   app.use('/api/v1', createEventsRouter(events));
 
   // 404 for unknown /api/v1 routes (after auth so we don't leak route existence? spec says 401 before; but unknown route under /api/v1 after auth is fine as 404)
