@@ -45,8 +45,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <NavLink to="/jobs" className={navClass}>
                 Vagas
               </NavLink>
+              <NavLink to="/applications" className={navClass}>
+                Candidaturas
+              </NavLink>
               <NavLink to="/task-runs" className={navClass}>
                 Execuções
+              </NavLink>
+              <NavLink to="/control" className={navClass}>
+                Controle
               </NavLink>
               <NavLink to="/settings" className={navClass}>
                 Configurações

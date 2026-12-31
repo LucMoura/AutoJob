@@ -1,6 +1,7 @@
 import type {
   ApiErrorEnvelope,
   ApiListEnvelope,
+  ApplicationDto,
   HealthDto,
   JobAnalysisDto,
   ResumeListItemDto,
@@ -302,6 +303,129 @@ export function listTaskRuns(
   return apiFetch<ApiListEnvelope<TaskRunDto>>(
     `/api/v1/task-runs?${qs.toString()}`,
     { method: 'GET' },
+    { signal },
+  );
+}
+
+export interface PlatformSessionApiItem {
+  id: string;
+  adapterId: string;
+  userDataDir: string;
+  status: 'unknown' | 'valid' | 'expired' | 'locked' | 'error' | string;
+  lastCheckedAt: string | null;
+  lockedAt: string | null;
+  lockedByTaskRunId: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function listApplications(
+  params: { page?: number; pageSize?: number; status?: string; jobId?: string } = {},
+  signal?: AbortSignal,
+) {
+  const qs = new URLSearchParams();
+  qs.set('page', String(params.page ?? 1));
+  qs.set('pageSize', String(params.pageSize ?? 20));
+  if (params.status) qs.set('status', params.status);
+  if (params.jobId) qs.set('jobId', params.jobId);
+  return apiFetch<ApiListEnvelope<ApplicationDto>>(
+    `/api/v1/applications?${qs.toString()}`,
+    { method: 'GET' },
+    { signal },
+  );
+}
+
+export function confirmApplication(
+  id: string,
+  body: {
+    confirmation: { method: 'success_marker' | 'success_url' | 'email_receipt' | 'application_listed' | 'none'; evidenceUrl?: string; note?: string };
+  },
+  signal?: AbortSignal,
+) {
+  return apiFetch<ApplicationDto>(
+    `/api/v1/applications/${encodeURIComponent(id)}/confirm`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    { signal },
+  );
+}
+
+export function failApplication(
+  id: string,
+  body: { reason?: string } = {},
+  signal?: AbortSignal,
+) {
+  return apiFetch<ApplicationDto>(
+    `/api/v1/applications/${encodeURIComponent(id)}/fail`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    { signal },
+  );
+}
+
+export function listPlatformSessions(signal?: AbortSignal) {
+  return apiFetch<PlatformSessionApiItem[]>(
+    '/api/v1/platform-sessions',
+    { method: 'GET' },
+    { signal },
+  );
+}
+
+export function upsertPlatformSession(
+  adapterId: string,
+  body: { status?: 'unknown' | 'valid' | 'expired' | 'locked' | 'error'; userDataDir?: string; notes?: string | null },
+  signal?: AbortSignal,
+) {
+  return apiFetch<PlatformSessionApiItem>(
+    `/api/v1/platform-sessions/${encodeURIComponent(adapterId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    { signal },
+  );
+}
+
+export function pauseApply(reason?: string, signal?: AbortSignal) {
+  return apiFetch<SettingsDto>(
+    '/api/v1/control/apply/pause',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(reason ? { reason } : {}),
+    },
+    { signal },
+  );
+}
+
+export function resumeApply(signal?: AbortSignal) {
+  return apiFetch<SettingsDto>(
+    '/api/v1/control/apply/resume',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    },
+    { signal },
+  );
+}
+
+export function setKillSwitch(enabled: boolean, signal?: AbortSignal) {
+  return apiFetch<SettingsDto>(
+    '/api/v1/control/kill-switch',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled }),
+    },
     { signal },
   );
 }
