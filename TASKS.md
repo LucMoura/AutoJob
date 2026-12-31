@@ -44,7 +44,7 @@
 - [x] T-0031 Adapter Gupy (discovery JSON público + fixtures + health/rate limit) — **DONE** (QA+AUDITOR; fix TZ determinístico aplicado; 29 testes). Commit pendente.
 - [x] T-0032 Persistência de jobs + dedupe cross-source + API listagem básica — **DONE** (API jobs/sources discover + dedupe DD-1 + P2002 idempotência; QA+AUDITOR; 63 testes API).
 - [x] T-0033 Worker/scheduler BullMQ para discovery — **DONE (MVP)** (BullMQ+Redis discover worker/handler; persistência extraída para packages/db; QA+AUDITOR aprovados com ressalvas: producer/scheduler repeatable e task_run wiring pendentes).
-- [ ] T-0034 Producer/scheduler repeatable discovery + shutdown timeout — **DOING**
+- [x] T-0034 Producer/scheduler repeatable discovery + shutdown timeout — **DONE** (Queue+repeatable jobId determinístico; shutdown timeout/force-exit; worker stalled/lock options; QA+AUDITOR com ressalva de shape da key documentável).
 
 ## Registro
 - 2026-12-28: Fase 0 iniciada. Ambiente verificado. Config de agentes e docs base criadas.
