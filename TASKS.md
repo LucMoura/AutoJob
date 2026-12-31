@@ -46,7 +46,7 @@
 - [x] T-0033 Worker/scheduler BullMQ para discovery — **DONE (MVP)** (BullMQ+Redis discover worker/handler; persistência extraída para packages/db; QA+AUDITOR aprovados com ressalvas: producer/scheduler repeatable e task_run wiring pendentes).
 - [x] T-0034 Producer/scheduler repeatable discovery + shutdown timeout — **DONE** (Queue+repeatable jobId determinístico; shutdown timeout/force-exit; worker stalled/lock options; QA+AUDITOR com ressalva de shape da key documentável).
 - [ ] T-0035 Gupy fallback SSR + health monitor — **DOING**
-- [ ] T-0036 Adapter IEL-DF (SSR público)
+- [x] T-0036 Adapter IEL-DF (SSR público) — **DONE** (QA aprovado, 46 testes automation)
 - [ ] T-0037 Adapter Programathor (SSR + sitemap)
 - [ ] T-0038 Hardening Fase 2 (cross-source grouping/observabilidade/task_run mínimo)
 
