@@ -38,3 +38,6 @@ export type { GupyAdapterOptions, CreateGupyAdapterOptions } from './adapters/gu
 
 export { createIelDfAdapter } from './adapters/iel-df/index.js';
 export type { IelDfAdapterOptions, CreateIelDfAdapterOptions } from './adapters/iel-df/index.js';
+
+export { createProgramathorAdapter } from './adapters/programathor/index.js';
+export type { ProgramathorAdapterOptions, CreateProgramathorAdapterOptions } from './adapters/programathor/index.js';

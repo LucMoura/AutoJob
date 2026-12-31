@@ -47,7 +47,7 @@
 - [x] T-0034 Producer/scheduler repeatable discovery + shutdown timeout — **DONE** (Queue+repeatable jobId determinístico; shutdown timeout/force-exit; worker stalled/lock options; QA+AUDITOR com ressalva de shape da key documentável).
 - [ ] T-0035 Gupy fallback SSR + health monitor — **DOING**
 - [x] T-0036 Adapter IEL-DF (SSR público) — **DONE** (QA aprovado, 46 testes automation)
-- [ ] T-0037 Adapter Programathor (SSR + sitemap)
+- [x] T-0037 Adapter Programathor (SSR + sitemap) — **DONE** (QA aprovado, 62 testes automation)
 - [ ] T-0038 Hardening Fase 2 (cross-source grouping/observabilidade/task_run mínimo)
 
 ## Registro
