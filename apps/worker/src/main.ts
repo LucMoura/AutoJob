@@ -96,16 +96,23 @@ async function main(): Promise<void> {
   });
 
   // Agenda repeatable discovery (determinístico). Não loga criteria/payload.
-  await scheduleDiscovery(discoverQueue, {
-    adapterId: 'gupy',
-    criteria: { keywords: discoveryKeywords },
-    intervalMs: discoveryIntervalMs,
-  });
-  console.log('[worker] discovery scheduled', {
-    adapterId: 'gupy',
-    intervalMs: discoveryIntervalMs,
-    keywordsCount: discoveryKeywords.length,
-  });
+  const sources: Array<{ adapterId: string; criteria: { keywords: string[]; locations?: string[] } }> = [
+    { adapterId: 'gupy', criteria: { keywords: discoveryKeywords } },
+    { adapterId: 'iel-df', criteria: { keywords: discoveryKeywords, locations: ['DF'] } },
+    { adapterId: 'programathor', criteria: { keywords: discoveryKeywords } },
+  ];
+  for (const source of sources) {
+    await scheduleDiscovery(discoverQueue, {
+      adapterId: source.adapterId,
+      criteria: source.criteria,
+      intervalMs: discoveryIntervalMs,
+    });
+    console.log('[worker] discovery scheduled', {
+      adapterId: source.adapterId,
+      intervalMs: discoveryIntervalMs,
+      keywordsCount: discoveryKeywords.length,
+    });
+  }
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {

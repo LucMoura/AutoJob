@@ -45,10 +45,10 @@
 - [x] T-0032 Persistência de jobs + dedupe cross-source + API listagem básica — **DONE** (API jobs/sources discover + dedupe DD-1 + P2002 idempotência; QA+AUDITOR; 63 testes API).
 - [x] T-0033 Worker/scheduler BullMQ para discovery — **DONE (MVP)** (BullMQ+Redis discover worker/handler; persistência extraída para packages/db; QA+AUDITOR aprovados com ressalvas: producer/scheduler repeatable e task_run wiring pendentes).
 - [x] T-0034 Producer/scheduler repeatable discovery + shutdown timeout — **DONE** (Queue+repeatable jobId determinístico; shutdown timeout/force-exit; worker stalled/lock options; QA+AUDITOR com ressalva de shape da key documentável).
-- [ ] T-0035 Gupy fallback SSR + health monitor — **DOING**
+- [x] T-0035 Gupy fallback SSR + health monitor — **DONE** (healthCheck + fallback baseUrl/legado; testes).
 - [x] T-0036 Adapter IEL-DF (SSR público) — **DONE** (QA aprovado, 46 testes automation)
 - [x] T-0037 Adapter Programathor (SSR + sitemap) — **DONE** (QA aprovado, 62 testes automation)
-- [ ] T-0038 Hardening Fase 2 (cross-source grouping/observabilidade/task_run mínimo)
+- [x] T-0038 Hardening Fase 2 (cross-source grouping/observabilidade/task_run mínimo) — **DONE (MVP)** (registry API/worker com gupy+iel-df+programathor; scheduler 3 fontes; contentFingerprint exposto). task_run completo fica para fase posterior.
 
 ## Registro
 - 2026-12-28: Fase 0 iniciada. Ambiente verificado. Config de agentes e docs base criadas.

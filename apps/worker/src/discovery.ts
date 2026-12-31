@@ -7,7 +7,7 @@
  * Sem IA/LLM. Não loga payload sensível.
  */
 
-import { createGupyAdapter } from '@autojob/automation';
+import { createGupyAdapter, createIelDfAdapter, createProgramathorAdapter } from '@autojob/automation';
 import type { DiscoverCriteria, JobSourceAdapter, Logger, RawJob } from '@autojob/automation';
 import { ensureJobSource, persistNormalizedJob } from '@autojob/db';
 import type { PrismaClient } from '@autojob/db';
@@ -53,6 +53,8 @@ export class DiscoveryError extends Error {
 function defaultAdapters(): AdapterRegistry {
   return {
     gupy: () => createGupyAdapter(),
+    'iel-df': () => createIelDfAdapter(),
+    programathor: () => createProgramathorAdapter(),
   };
 }
 

@@ -7,7 +7,7 @@ import {
   type WorkMode as WorkModeType,
   type JobStatus as JobStatusType,
 } from '@autojob/shared';
-import { createGupyAdapter } from '@autojob/automation';
+import { createGupyAdapter, createIelDfAdapter, createProgramathorAdapter } from '@autojob/automation';
 import type { DiscoverCriteria, JobSourceAdapter, Logger, NormalizedJob } from '@autojob/automation';
 import { z } from 'zod';
 
@@ -55,6 +55,8 @@ export type JobListQuery = z.infer<typeof JobListQuerySchema>;
 function defaultAdapters(): AdapterRegistry {
   return {
     gupy: () => createGupyAdapter(),
+    'iel-df': () => createIelDfAdapter(),
+    programathor: () => createProgramathorAdapter(),
   };
 }
 
