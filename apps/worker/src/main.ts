@@ -11,6 +11,7 @@
 import { Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { createDbClient } from '@autojob/db';
+import { isQueuePaused } from './control.js';
 import { createDiscoveryHandler } from './discovery.js';
 import { DISCOVER_QUEUE_NAME, DISCOVER_WORKER_OPTIONS } from './queues.js';
 import { createDiscoverQueue, scheduleDiscovery } from './scheduler.js';
@@ -72,6 +73,15 @@ async function main(): Promise<void> {
   const worker = new Worker(
     DISCOVER_QUEUE_NAME,
     async (job) => {
+      const paused = await isQueuePaused(db, DISCOVER_QUEUE_NAME);
+      if (paused) {
+        console.info('[worker] job:skipped_paused', {
+          queue: DISCOVER_QUEUE_NAME,
+          jobId: job?.id,
+          name: job?.name,
+        });
+        return { skipped: 'paused', queue: DISCOVER_QUEUE_NAME };
+      }
       return handleDiscover(job.data as any, { taskRunId: String(job.id ?? job.name ?? 'discover') });
     },
     {
