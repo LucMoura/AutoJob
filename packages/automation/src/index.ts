@@ -34,7 +34,7 @@ export {
 } from './normalize.js';
 
 export { createGupyAdapter } from './adapters/gupy/index.js';
-export type { GupyAdapterOptions, CreateGupyAdapterOptions } from './adapters/gupy/index.js';
+export type { GupyAdapterOptions, CreateGupyAdapterOptions, GupyHealthResult, GupyAdapterWithHealth } from './adapters/gupy/index.js';
 
 export { createIelDfAdapter } from './adapters/iel-df/index.js';
 export type { IelDfAdapterOptions, CreateIelDfAdapterOptions } from './adapters/iel-df/index.js';

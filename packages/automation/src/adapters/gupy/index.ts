@@ -24,7 +24,15 @@ const MAX_LIMIT = 100;
 export interface GupyAdapterOptions {
   fetchImpl?: typeof fetch;
   baseUrl?: string;
+  fallbackBaseUrl?: string;
   userAgent?: string;
+}
+
+export interface GupyHealthResult {
+  ok: boolean;
+  latencyMs: number;
+  status?: number;
+  reason?: string;
 }
 
 /** Shape defensivo do job retornado pela API pública do Gupy (não oficial). */
@@ -366,16 +374,128 @@ function safeIsoFromRaw(value: string | undefined): string | undefined {
   return undefined;
 }
 
-export function createGupyAdapter(options: GupyAdapterOptions = {}): JobSourceAdapter {
+function isFallbackEligible(err: unknown): boolean {
+  if (!(err instanceof AutomationError)) return false;
+  return (
+    err.code === ErrorCode.SOURCE_UNAVAILABLE ||
+    err.code === ErrorCode.SOURCE_PARSE_FAILED ||
+    err.code === ErrorCode.SOURCE_RATE_LIMITED
+  );
+}
+
+async function discoverFromBaseUrl(
+  baseUrl: string,
+  criteria: DiscoverCriteria,
+  ctx: SourceContext,
+  fetchImpl: typeof fetch,
+  userAgent: string,
+): Promise<RawJob[]> {
+  ensureNotAborted(ctx);
+
+  const params = buildSearchParams(criteria);
+  const url = `${baseUrl}?${params.toString()}`;
+  const logger: Logger = ctx.logger;
+
+  logger.info({ adapterId: 'gupy', taskRunId: ctx.taskRunId, url }, 'gupy.discover.start');
+
+  let response: Response;
+  try {
+    response = await fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        accept: 'application/json',
+        'user-agent': userAgent,
+      },
+      signal: ctx.signal,
+    });
+  } catch (err) {
+    if (ctx.signal.aborted) {
+      throw taskAborted(ctx, 'Discovery aborted during fetch');
+    }
+    throw sourceUnavailable(ctx, 'Gupy request failed', err);
+  }
+
+  ensureNotAborted(ctx);
+
+  if (!response.ok) {
+    if (response.status === 429) {
+      throw sourceRateLimited(
+        ctx,
+        `Gupy responded with HTTP ${response.status}`,
+        { status: response.status },
+      );
+    }
+    if (response.status >= 500) {
+      throw sourceUnavailable(
+        ctx,
+        `Gupy responded with HTTP ${response.status}`,
+        { status: response.status },
+      );
+    }
+    // 4xx (não 429): shape/contrato inesperado ou requisição rejeitada — parse/contract failure.
+    throw sourceParseFailed(
+      ctx,
+      `Gupy responded with HTTP ${response.status}`,
+      { status: response.status },
+    );
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch (err) {
+    if (ctx.signal.aborted) {
+      throw taskAborted(ctx, 'Discovery aborted while reading response');
+    }
+    throw sourceParseFailed(ctx, 'Gupy response is not valid JSON', err);
+  }
+
+  let items: unknown[];
+  try {
+    items = extractJobs(payload);
+  } catch (err) {
+    throw sourceParseFailed(ctx, 'Gupy response shape is unexpected', err);
+  }
+
+  const fetchedAt = new Date().toISOString();
+  const rawJobs: RawJob[] = [];
+  for (const item of items) {
+    try {
+      rawJobs.push(mapToRawJob(item, fetchedAt));
+    } catch (err) {
+      // Item malformado: falha de parse (shape inesperado) — não silenciar.
+      throw sourceParseFailed(ctx, 'Gupy job item has unexpected shape', err);
+    }
+  }
+
+  logger.info(
+    { adapterId: 'gupy', taskRunId: ctx.taskRunId, count: rawJobs.length },
+    'gupy.discover.done',
+  );
+
+  return rawJobs;
+}
+
+export interface GupyAdapterWithHealth extends JobSourceAdapter {
+  healthCheck(ctx: SourceContext): Promise<GupyHealthResult>;
+}
+
+export function createGupyAdapter(options: GupyAdapterOptions = {}): GupyAdapterWithHealth {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   const baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
   const userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
+  const baseUrls = [baseUrl];
+  if (options.fallbackBaseUrl) {
+    baseUrls.push(options.fallbackBaseUrl);
+  } else if (baseUrl !== DEFAULT_BASE_URL) {
+    baseUrls.push(DEFAULT_BASE_URL);
+  }
 
   if (typeof fetchImpl !== 'function') {
     throw new Error('createGupyAdapter: fetchImpl is not available');
   }
 
-  return {
+  const adapter: GupyAdapterWithHealth = {
     id: 'gupy',
     name: 'Gupy',
     kind: 'api',
@@ -385,90 +505,34 @@ export function createGupyAdapter(options: GupyAdapterOptions = {}): JobSourceAd
     rateLimit: { maxRequestsPerMinute: 20, minDelayMs: 3000 },
 
     async discover(criteria: DiscoverCriteria, ctx: SourceContext): Promise<RawJob[]> {
-      ensureNotAborted(ctx);
-
-      const params = buildSearchParams(criteria);
-      const url = `${baseUrl}?${params.toString()}`;
-      const logger: Logger = ctx.logger;
-
-      logger.info({ adapterId: 'gupy', taskRunId: ctx.taskRunId, url }, 'gupy.discover.start');
-
-      let response: Response;
-      try {
-        response = await fetchImpl(url, {
-          method: 'GET',
-          headers: {
-            accept: 'application/json',
-            'user-agent': userAgent,
-          },
-          signal: ctx.signal,
-        });
-      } catch (err) {
-        if (ctx.signal.aborted) {
-          throw taskAborted(ctx, 'Discovery aborted during fetch');
-        }
-        throw sourceUnavailable(ctx, 'Gupy request failed', err);
-      }
-
-      ensureNotAborted(ctx);
-
-      if (!response.ok) {
-        if (response.status === 429) {
-          throw sourceRateLimited(
-            ctx,
-            `Gupy responded with HTTP ${response.status}`,
-            { status: response.status },
-          );
-        }
-        if (response.status >= 500) {
-          throw sourceUnavailable(
-            ctx,
-            `Gupy responded with HTTP ${response.status}`,
-            { status: response.status },
-          );
-        }
-        // 4xx (não 429): shape/contrato inesperado ou requisição rejeitada — parse/contract failure.
-        throw sourceParseFailed(
-          ctx,
-          `Gupy responded with HTTP ${response.status}`,
-          { status: response.status },
-        );
-      }
-
-      let payload: unknown;
-      try {
-        payload = await response.json();
-      } catch (err) {
-        if (ctx.signal.aborted) {
-          throw taskAborted(ctx, 'Discovery aborted while reading response');
-        }
-        throw sourceParseFailed(ctx, 'Gupy response is not valid JSON', err);
-      }
-
-      let items: unknown[];
-      try {
-        items = extractJobs(payload);
-      } catch (err) {
-        throw sourceParseFailed(ctx, 'Gupy response shape is unexpected', err);
-      }
-
-      const fetchedAt = new Date().toISOString();
-      const rawJobs: RawJob[] = [];
-      for (const item of items) {
+      let lastError: unknown;
+      for (let i = 0; i < baseUrls.length; i++) {
+        const currentBaseUrl = baseUrls[i]!;
         try {
-          rawJobs.push(mapToRawJob(item, fetchedAt));
+          return await discoverFromBaseUrl(currentBaseUrl, criteria, ctx, fetchImpl, userAgent);
         } catch (err) {
-          // Item malformado: falha de parse (shape inesperado) — não silenciar.
-          throw sourceParseFailed(ctx, 'Gupy job item has unexpected shape', err);
+          lastError = err;
+          const hasNext = i < baseUrls.length - 1;
+          if (!hasNext || !isFallbackEligible(err) || ctx.signal.aborted) {
+            throw err;
+          }
+          const errInfo =
+            err instanceof AutomationError
+              ? { code: err.code, message: err.message }
+              : { message: String(err) };
+          ctx.logger.warn(
+            {
+              adapterId: 'gupy',
+              taskRunId: ctx.taskRunId,
+              fromBaseUrl: currentBaseUrl,
+              nextBaseUrl: baseUrls[i + 1],
+              error: errInfo,
+            },
+            'gupy.discover.fallback',
+          );
         }
       }
-
-      logger.info(
-        { adapterId: 'gupy', taskRunId: ctx.taskRunId, count: rawJobs.length },
-        'gupy.discover.done',
-      );
-
-      return rawJobs;
+      throw lastError instanceof Error ? lastError : new Error('Gupy discover failed');
     },
 
     normalize(raw: RawJob): NormalizedJob {
@@ -510,7 +574,59 @@ export function createGupyAdapter(options: GupyAdapterOptions = {}): JobSourceAd
         ...(requirementsText ? { requirementsText } : {}),
       };
     },
+
+    async healthCheck(ctx: SourceContext): Promise<GupyHealthResult> {
+      ensureNotAborted(ctx);
+      const url = `${baseUrl}?limit=1`;
+      const startedAt = Date.now();
+      try {
+        const response = await fetchImpl(url, {
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+            'user-agent': userAgent,
+          },
+          signal: ctx.signal,
+        });
+        const latencyMs = Date.now() - startedAt;
+        if (!response.ok) {
+          return {
+            ok: false,
+            latencyMs,
+            status: response.status,
+            reason: `HTTP ${response.status}`,
+          };
+        }
+        // validação leve do shape para considerar "ok"
+        try {
+          const payload = (await response.json()) as unknown;
+          extractJobs(payload);
+        } catch (err) {
+          if (ctx.signal.aborted) {
+            throw taskAborted(ctx, 'Health check aborted while reading response');
+          }
+          return {
+            ok: false,
+            latencyMs,
+            status: response.status,
+            reason: err instanceof Error ? err.message : 'Invalid JSON/shape',
+          };
+        }
+        return { ok: true, latencyMs, status: response.status };
+      } catch (err) {
+        if (ctx.signal.aborted) {
+          throw taskAborted(ctx, 'Health check aborted');
+        }
+        return {
+          ok: false,
+          latencyMs: Date.now() - startedAt,
+          reason: err instanceof Error ? err.message : String(err),
+        };
+      }
+    },
   };
+
+  return adapter;
 }
 
 export type { GupyAdapterOptions as CreateGupyAdapterOptions };

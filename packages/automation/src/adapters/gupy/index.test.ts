@@ -298,4 +298,136 @@ describe('createGupyAdapter', () => {
       retryable: false,
     });
   });
+
+  it('healthCheck retorna ok com latência quando endpoint responde 200 com shape válido', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ data: [] }));
+    const adapter = createGupyAdapter({ fetchImpl: fetchMock as unknown as typeof fetch });
+
+    const result = await adapter.healthCheck(makeCtx());
+
+    expect(result.ok).toBe(true);
+    expect(result.status).toBe(200);
+    expect(typeof result.latencyMs).toBe('number');
+    expect(result.latencyMs).toBeGreaterThanOrEqual(0);
+    expect(result.reason).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [calledUrl] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const url = new URL(calledUrl);
+    expect(url.searchParams.get('limit')).toBe('1');
+  });
+
+  it('healthCheck retorna falha quando endpoint responde erro HTTP', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('oops', { status: 503 }));
+    const adapter = createGupyAdapter({ fetchImpl: fetchMock as unknown as typeof fetch });
+
+    const result = await adapter.healthCheck(makeCtx());
+
+    expect(result.ok).toBe(false);
+    expect(result.status).toBe(503);
+    expect(result.reason).toContain('503');
+    expect(result.latencyMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it('healthCheck retorna falha quando ocorre erro de rede', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('fetch failed'));
+    const adapter = createGupyAdapter({ fetchImpl: fetchMock as unknown as typeof fetch });
+
+    const result = await adapter.healthCheck(makeCtx());
+
+    expect(result.ok).toBe(false);
+    expect(result.status).toBeUndefined();
+    expect(result.reason).toContain('fetch failed');
+  });
+
+  it('healthCheck respeita abort (TASK_ABORTED)', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const fetchMock = vi.fn();
+    const adapter = createGupyAdapter({ fetchImpl: fetchMock as unknown as typeof fetch });
+
+    await expect(adapter.healthCheck(makeCtx({ signal: controller.signal }))).rejects.toMatchObject({
+      code: ErrorCode.TASK_ABORTED,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('fallback: tenta segunda URL quando primeira falha com SOURCE_UNAVAILABLE', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('down', { status: 503 }))
+      .mockResolvedValueOnce(jsonResponse(GUPY_FIXTURE));
+    const adapter = createGupyAdapter({
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      baseUrl: 'https://primary.gupy.io/api/job-search/jobs',
+      fallbackBaseUrl: 'https://fallback.gupy.io/api/job-search/jobs',
+    });
+    const ctx = makeCtx();
+
+    const jobs = await adapter.discover({ keywords: ['dev'] }, ctx);
+
+    expect(jobs).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [firstUrl] = fetchMock.mock.calls[0] as [string];
+    const [secondUrl] = fetchMock.mock.calls[1] as [string];
+    expect(firstUrl).toContain('https://primary.gupy.io/api/job-search/jobs');
+    expect(secondUrl).toContain('https://fallback.gupy.io/api/job-search/jobs');
+    expect(ctx.logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        adapterId: 'gupy',
+        fromBaseUrl: 'https://primary.gupy.io/api/job-search/jobs',
+        nextBaseUrl: 'https://fallback.gupy.io/api/job-search/jobs',
+      }),
+      'gupy.discover.fallback',
+    );
+  });
+
+  it('fallback: tenta segunda URL quando primeira falha com SOURCE_PARSE_FAILED', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ unexpected: true }))
+      .mockResolvedValueOnce(jsonResponse(GUPY_FIXTURE));
+    const adapter = createGupyAdapter({
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      baseUrl: 'https://primary.gupy.io/api/job-search/jobs',
+      fallbackBaseUrl: 'https://fallback.gupy.io/api/job-search/jobs',
+    });
+
+    const jobs = await adapter.discover({ keywords: ['dev'] }, makeCtx());
+
+    expect(jobs).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('fallback: não tenta segunda URL quando erro é TASK_ABORTED', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const fetchMock = vi.fn();
+    const adapter = createGupyAdapter({
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      baseUrl: 'https://primary.gupy.io/api/job-search/jobs',
+      fallbackBaseUrl: 'https://fallback.gupy.io/api/job-search/jobs',
+    });
+
+    await expect(adapter.discover({ keywords: ['dev'] }, makeCtx({ signal: controller.signal }))).rejects.toMatchObject({
+      code: ErrorCode.TASK_ABORTED,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('fallback: sem fallbackBaseUrl, usa endpoint legado como fallback quando baseUrl é customizada', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('network down'))
+      .mockResolvedValueOnce(jsonResponse(GUPY_FIXTURE));
+    const adapter = createGupyAdapter({
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      baseUrl: 'https://custom.gupy.io/api/job-search/jobs',
+    });
+
+    const jobs = await adapter.discover({ keywords: ['dev'] }, makeCtx());
+    expect(jobs).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [secondUrl] = fetchMock.mock.calls[1] as [string];
+    expect(secondUrl).toContain('https://portal.gupy.io/api/job-search/jobs');
+  });
 });
