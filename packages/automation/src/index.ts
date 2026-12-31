@@ -72,4 +72,11 @@ export {
   formatEvidenceTimestamp,
   openPersistentContext,
   sha256BytesHex,
+  createTestLocalApplyAdapter,
+  writeTestLocalFixture,
+  TEST_LOCAL_FORM_HTML,
+  TEST_LOCAL_SUCCESS_HTML,
+  TEST_LOCAL_MARKER,
 } from './apply/index.js';
+
+export type { CreateTestLocalApplyAdapterOptions, TestLocalFixture } from './apply/index.js';

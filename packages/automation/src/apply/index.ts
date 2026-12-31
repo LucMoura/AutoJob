@@ -23,3 +23,6 @@ export type { OpenPersistentContextOptions, PersistentSession } from './session.
 
 export { detectApplyState, detectApplyStateFromSignals } from './detect.js';
 export type { DetectStatePage, DetectStateSignals } from './detect.js';
+
+export { createTestLocalApplyAdapter, writeTestLocalFixture, TEST_LOCAL_FORM_HTML, TEST_LOCAL_SUCCESS_HTML, TEST_LOCAL_MARKER } from './adapters/test-local.js';
+export type { CreateTestLocalApplyAdapterOptions, TestLocalFixture } from './adapters/test-local.js';

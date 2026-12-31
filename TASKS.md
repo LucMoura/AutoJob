@@ -59,7 +59,7 @@
 ## Backlog Fase 4 (Candidaturas)
 - [x] T-0050 Framework ApplyAdapter + base Playwright (sessão/evidência/detectState) — **DONE** (tipos+evidence+session+detectState; QA fix MFA; 81 testes automation).
 - [ ] T-0051 Fluxo assistido login/sessão (pause/resume) com API/worker
-- [ ] T-0052 Adaptador de formulário de teste local (prova e2e) — **DOING**
+- [x] T-0052 Adaptador de formulário de teste local (prova e2e) — **DONE** (adapter local+fixture; confirmação determinística; teste e2e skip-safe).
 - [ ] T-0053 1 plataforma real suportada (conservadora, assistida)
 - [ ] T-0054 Evidência de confirmação + integração ponta a ponta
 
