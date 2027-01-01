@@ -40,7 +40,10 @@ describe('JobsPage', () => {
 
   it('renderiza lista de vagas', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(
-      jsonResponse(200, { data: [job], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } }),
+      jsonResponse(200, {
+        data: [job],
+        meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+      }),
     );
     vi.stubGlobal('fetch', fetchMock);
 
@@ -53,7 +56,9 @@ describe('JobsPage', () => {
     expect(await screen.findByText('Desenvolvedor Frontend')).toBeInTheDocument();
     expect(screen.getByText('ACME')).toBeInTheDocument();
     expect(screen.getByText('Descoberta')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Analisar vaga Desenvolvedor Frontend' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Analisar vaga Desenvolvedor Frontend' }),
+    ).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/jobs?page=1&pageSize=20',
       expect.objectContaining({ method: 'GET' }),
@@ -64,7 +69,10 @@ describe('JobsPage', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
-        jsonResponse(200, { data: [job], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } }),
+        jsonResponse(200, {
+          data: [job],
+          meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+        }),
       )
       .mockResolvedValueOnce(
         jsonResponse(201, {
@@ -93,7 +101,9 @@ describe('JobsPage', () => {
     );
 
     await screen.findByText('Desenvolvedor Frontend');
-    await userEvent.click(screen.getByRole('button', { name: 'Analisar vaga Desenvolvedor Frontend' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Analisar vaga Desenvolvedor Frontend' }),
+    );
 
     expect(await screen.findByText('82%')).toBeInTheDocument();
     expect(screen.getByText('Elegível')).toBeInTheDocument();
@@ -106,9 +116,11 @@ describe('JobsPage', () => {
   });
 
   it('mostra estado vazio quando não há vagas', async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(
-      jsonResponse(200, { data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 1 } }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(200, { data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 1 } }),
+      );
     vi.stubGlobal('fetch', fetchMock);
 
     render(

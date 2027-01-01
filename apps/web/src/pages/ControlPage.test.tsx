@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -49,12 +49,17 @@ const session = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
-function mockFetchByUrl(map: Record<string, (init?: RequestInit) => { status: number; body: unknown }>) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+function mockFetchByUrl(
+  map: Record<string, (init?: RequestInit) => { status: number; body: unknown }>,
+) {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
     const url = String(input);
     const key = Object.keys(map).find((k) => url.startsWith(k));
-    if (!key) return jsonResponse(404, { error: { code: 'NOT_FOUND', message: 'no mock', requestId: 'r' } });
-    const res = map[key](init);
+    if (!key)
+      return jsonResponse(404, {
+        error: { code: 'NOT_FOUND', message: 'no mock', requestId: 'r' },
+      });
+    const res = map[key](_init);
     return jsonResponse(res.status, res.body);
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -89,7 +94,7 @@ describe('ControlPage', () => {
 
   it('pausa e retoma apply', async () => {
     const pausedSettings = { ...settings, apply: { ...settings.apply, pausedQueues: ['apply'] } };
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
       const url = String(input);
       if (url === '/api/v1/settings') return jsonResponse(200, { data: settings });
       if (url === '/api/v1/platform-sessions') return jsonResponse(200, { data: [] });
@@ -140,12 +145,21 @@ describe('ControlPage', () => {
   });
 
   it('salva sessão de plataforma via formulário', async () => {
-    const created = { ...session, id: 'ps-2', adapterId: 'linkedin', status: 'unknown', notes: null, lastCheckedAt: null };
+    const created = {
+      ...session,
+      id: 'ps-2',
+      adapterId: 'linkedin',
+      status: 'unknown',
+      notes: null,
+      lastCheckedAt: null,
+    };
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url === '/api/v1/settings') return jsonResponse(200, { data: settings });
-      if (url === '/api/v1/platform-sessions' && (!init || init.method === 'GET')) return jsonResponse(200, { data: [] });
-      if (url === '/api/v1/platform-sessions/linkedin' && init?.method === 'PUT') return jsonResponse(200, { data: created });
+      if (url === '/api/v1/platform-sessions' && (!init || init.method === 'GET'))
+        return jsonResponse(200, { data: [] });
+      if (url === '/api/v1/platform-sessions/linkedin' && init?.method === 'PUT')
+        return jsonResponse(200, { data: created });
       return jsonResponse(404, { error: { code: 'NOT_FOUND', message: 'no', requestId: 'r' } });
     });
     vi.stubGlobal('fetch', fetchMock);

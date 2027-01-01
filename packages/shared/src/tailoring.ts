@@ -215,9 +215,7 @@ export const TailoringMatchRequirementMatchSchema = z
     matchedBy: z.array(TailoringMatchItemRefSchema),
   })
   .passthrough();
-export type TailoringMatchRequirementMatch = z.infer<
-  typeof TailoringMatchRequirementMatchSchema
->;
+export type TailoringMatchRequirementMatch = z.infer<typeof TailoringMatchRequirementMatchSchema>;
 
 export const TailoringMatchInputSchema = z
   .object({
@@ -266,4 +264,3 @@ export const TailoredResumeListQuerySchema = z
   })
   .strict();
 export type TailoredResumeListQuery = z.infer<typeof TailoredResumeListQuerySchema>;
-

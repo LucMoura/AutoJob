@@ -310,9 +310,12 @@ function mapToRawJob(item: unknown, fetchedAt: string): RawJob {
 function normalizeWorkMode(job: GupyApiJob, textHint: string): NormalizedJob['workMode'] {
   const workplaceType = (asString(job.workplaceType) ?? '').toLowerCase();
   const isRemote = asBoolean(job.isRemoteWork);
-  if (isRemote === true || workplaceType === 'remote' || workplaceType === 'remoto') return 'remote';
-  if (workplaceType === 'hybrid' || workplaceType === 'hibrido' || workplaceType === 'híbrido') return 'hybrid';
-  if (workplaceType === 'on-site' || workplaceType === 'onsite' || workplaceType === 'presencial') return 'onsite';
+  if (isRemote === true || workplaceType === 'remote' || workplaceType === 'remoto')
+    return 'remote';
+  if (workplaceType === 'hybrid' || workplaceType === 'hibrido' || workplaceType === 'híbrido')
+    return 'hybrid';
+  if (workplaceType === 'on-site' || workplaceType === 'onsite' || workplaceType === 'presencial')
+    return 'onsite';
 
   const t = stripAccents(textHint).toLowerCase();
   if (/\b(remoto|remote|home office|home-office|trabalho remoto)\b/.test(t)) return 'remote';
@@ -367,7 +370,11 @@ function safeIsoFromRaw(value: string | undefined): string | undefined {
     if (!Number.isNaN(d.getTime())) return d.toISOString();
   }
   // Datetime só quando há timezone explícito (Z ou ±HH:MM) — evita parse dependente do TZ local.
-  if (/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(trimmed)) {
+  if (
+    /^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(
+      trimmed,
+    )
+  ) {
     const d = new Date(trimmed.replace(' ', 'T'));
     if (!Number.isNaN(d.getTime())) return d.toISOString();
   }
@@ -419,25 +426,19 @@ async function discoverFromBaseUrl(
 
   if (!response.ok) {
     if (response.status === 429) {
-      throw sourceRateLimited(
-        ctx,
-        `Gupy responded with HTTP ${response.status}`,
-        { status: response.status },
-      );
+      throw sourceRateLimited(ctx, `Gupy responded with HTTP ${response.status}`, {
+        status: response.status,
+      });
     }
     if (response.status >= 500) {
-      throw sourceUnavailable(
-        ctx,
-        `Gupy responded with HTTP ${response.status}`,
-        { status: response.status },
-      );
+      throw sourceUnavailable(ctx, `Gupy responded with HTTP ${response.status}`, {
+        status: response.status,
+      });
     }
     // 4xx (não 429): shape/contrato inesperado ou requisição rejeitada — parse/contract failure.
-    throw sourceParseFailed(
-      ctx,
-      `Gupy responded with HTTP ${response.status}`,
-      { status: response.status },
-    );
+    throw sourceParseFailed(ctx, `Gupy responded with HTTP ${response.status}`, {
+      status: response.status,
+    });
   }
 
   let payload: unknown;
@@ -547,7 +548,9 @@ export function createGupyAdapter(options: GupyAdapterOptions = {}): GupyAdapter
       const workMode = normalizeWorkMode(payload ?? {}, textHint);
       const seniorityLevel = normalizeSeniority(title, descriptionText);
       const contractType = normalizeContractType(payload ?? {});
-      const postedAt = safeIsoFromRaw(pickFirstString(raw.postedAtRaw, payload?.publishedDate, payload?.createdAt));
+      const postedAt = safeIsoFromRaw(
+        pickFirstString(raw.postedAtRaw, payload?.publishedDate, payload?.createdAt),
+      );
       const requirementsText = extractRequirementsText(descriptionText);
 
       const fingerprint = computeFingerprint('gupy', urlCanonical);

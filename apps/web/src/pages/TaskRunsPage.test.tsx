@@ -27,7 +27,10 @@ describe('TaskRunsPage', () => {
 
   it('renderiza lista de task runs', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(
-      jsonResponse(200, { data: [run], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } }),
+      jsonResponse(200, {
+        data: [run],
+        meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+      }),
     );
     vi.stubGlobal('fetch', fetchMock);
 
@@ -47,9 +50,11 @@ describe('TaskRunsPage', () => {
   });
 
   it('mostra estado vazio quando não há execuções', async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(
-      jsonResponse(200, { data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 1 } }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(200, { data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 1 } }),
+      );
     vi.stubGlobal('fetch', fetchMock);
 
     render(
@@ -62,9 +67,11 @@ describe('TaskRunsPage', () => {
   });
 
   it('mostra erro de API', async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(
-      jsonResponse(500, { error: { code: 'INTERNAL', message: 'boom', requestId: 'r1' } }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(500, { error: { code: 'INTERNAL', message: 'boom', requestId: 'r1' } }),
+      );
     vi.stubGlobal('fetch', fetchMock);
 
     render(

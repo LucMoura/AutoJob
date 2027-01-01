@@ -34,17 +34,25 @@ Trabalhar continuamente para encontrar oportunidades, adaptar o currículo e rea
 - `.specs/`, `.research/`, `.tasks/`, `.decisions/` — estado persistente
 
 ## Estado atual
-- Fase: **Fase 1 (Currículo) em andamento (MVP vertical implementado)**.
+- Fase: **Fases 1-4 MVP implementadas; Fase 5/6 parcial (MVP funcional local)**.
 - Monorepo npm workspaces + TS strict ESM + Vitest (`apps/api`, `apps/web`, `apps/worker`, `packages/core`, `packages/db`, `packages/shared`, `infra/`).
-- Git `main` local (sem remote configurado). Commits relevantes: `f0eceaa` bootstrap, `b4a4eaa` T-0010, `db6c838` specs T-0007, `ae88c10` DB schema, `9e3d27d` shared/core extração, `d508c84` parser CV, `b7b6e55` specs v1.1.0, `ce78ead` PR-1..PR-4, `af7e5e5` API MVP.
-- ADRs aceitas: ADR-0001..0005. Specs v1.1.0: shared/types+events, core-resume, core-matching, db-schema, automation-contracts, api-profile-resume, ui-profile-resume.
+- Git `main` local (sem remote configurado). Histórico recente inclui discovery/matching/apply/dashboard/docker (ver `git log`).
+- ADRs aceitas: ADR-0001..0005. Specs v1.1.0 em `.specs/`.
 - Implementado (determinístico, sem IA/LLM):
-  - `packages/shared`: enums/DTOs/AppError/schemas zod/settings/review/links/logger (subpath).
-  - `packages/core/resume`: extração PDF/DOCX + parser PT/EN/ES com `SourceRef` literal, `PartialDate`, warnings/needsReview, anti-invenção.
-  - `packages/db`: Prisma schema + migrations `0001_init` e `0002_resume_review` + seed determinístico.
-  - `apps/api`: MVP auth header-only (token local), storage local seguro, upload/parse/revisão/confirmação de CV, settings, health, SSE (header-only). Testes unitários/HTTP com DB mockado.
-  - `apps/web`: MVP Vite+React+TS+Tailwind (`/resume`, `/resume/:id`, `/settings`) consumindo API.
-- Pendente/risco conhecido: integração E2E com Postgres real + cobertura completa dos ACs de API/UI; T-0016 commit pendente; automação/matching/discovery ainda não implementados.
+  - `packages/shared`: enums/DTOs/AppError/schemas zod/settings/review/links/logger + tipos de matching/tailoring/automation.
+  - `packages/core`: resume (extração PDF/DOCX, parser PT/EN/ES, anti-invenção IC-1), matching (taxonomia, extração requisitos, scoring 0-100/explicação), tailoring (planner/hash/template classic DOCX + PDF runner injetável).
+  - `packages/db`: Prisma schema + migrations (`0001_init`, `0002_resume_review`) + seed + repos/jobs.
+  - `packages/automation`: JobSourceAdapter (Gupy/IEL-DF/Programathor) + Apply framework Playwright + adapters local/generic-assisted/gupy-assisted.
+  - `apps/api`: auth local header-only, storage local, CV upload/parse/review/confirm, settings, jobs/sources discover, job-analysis, tailored-resumes, applications/evidência/confirm/fail, platform-sessions + control pause/resume, task_runs, health/SSE.
+  - `apps/worker`: BullMQ discovery (repeatable scheduler + handler + task_run lifecycle/recovery) + controle pause/kill-switch.
+  - `apps/web`: dashboard (Resume/Settings/Jobs/TaskRuns/Applications/Control) com Vite+React+TS+Tailwind.
+  - `infra/`: docker-compose postgres+redis+api+worker+web (MVP).
+- Validação local (2027-01-01): `npm run build` OK, `npm run test` OK, `npm run lint` OK (0 erros; warnings `any` pendentes), `npm run format:check` OK.
+- Pendências/risco conhecido:
+  - E2E browser real (Playwright smoke UI) ainda pendente (T-0025 parcial).
+  - Integração worker real ponta-a-ponta de apply/applications e task_run completo para filas além de discovery.
+  - Cobertura de testes adicionais/ACs e endurecimento de casos de borda (warnings lint `any`).
+  - T-0019 bump vitest (dev-only) pendente.
 
 ## Como rodar (dev local)
 Pré-requisitos: Node >= 22, npm, Docker (para Postgres/Redis).

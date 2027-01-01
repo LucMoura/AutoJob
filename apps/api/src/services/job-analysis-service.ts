@@ -46,7 +46,11 @@ function notFound(reason: string, details: Record<string, unknown> = {}): AppErr
   });
 }
 
-function conflict(code: ErrorCode, message: string, details: Record<string, unknown> = {}): AppError {
+function conflict(
+  code: ErrorCode,
+  message: string,
+  details: Record<string, unknown> = {},
+): AppError {
   // Use CONFLICT semantics by default; specific codes (like MATCHING_PROFILE_NOT_CONFIRMED) carry their own status in the catalog.
   const statusCode = code === ErrorCode.MATCHING_PROFILE_NOT_CONFIRMED ? 409 : 409;
   return new AppError({
@@ -147,22 +151,21 @@ async function loadConfirmedProfileSnapshot(db: Db): Promise<{
   });
 
   if (!resume) {
-    throw conflict(
-      ErrorCode.MATCHING_PROFILE_NOT_CONFIRMED,
-      'Perfil sem revisão confirmada',
-      { profileId: String(profile.id), reason: 'NO_CONFIRMED_RESUME' },
-    );
+    throw conflict(ErrorCode.MATCHING_PROFILE_NOT_CONFIRMED, 'Perfil sem revisão confirmada', {
+      profileId: String(profile.id),
+      reason: 'NO_CONFIRMED_RESUME',
+    });
   }
 
   let draft;
   try {
     draft = parseDraftData(resume.parsedData, String(resume.id));
   } catch {
-    throw conflict(
-      ErrorCode.MATCHING_PROFILE_NOT_CONFIRMED,
-      'Perfil sem revisão confirmada',
-      { profileId: String(profile.id), resumeOriginalId: String(resume.id), reason: 'DRAFT_INVALID' },
-    );
+    throw conflict(ErrorCode.MATCHING_PROFILE_NOT_CONFIRMED, 'Perfil sem revisão confirmada', {
+      profileId: String(profile.id),
+      resumeOriginalId: String(resume.id),
+      reason: 'DRAFT_INVALID',
+    });
   }
 
   const base = buildCanonicalProfileSnapshotFromDraft({
@@ -242,7 +245,10 @@ export function createJobAnalysisService({ db, clock, settings }: JobAnalysisSer
       matcherVersion: result.matcherVersion,
       taxonomyVersion: result.taxonomyVersion,
       profileSnapshotHash: result.profileSnapshotHash,
-      warnings: (result.warnings.length > 0 ? (result.warnings as unknown as Prisma.InputJsonValue) : undefined),
+      warnings:
+        result.warnings.length > 0
+          ? (result.warnings as unknown as Prisma.InputJsonValue)
+          : undefined,
     };
 
     const existing = await db.jobAnalysis.findFirst({

@@ -10,10 +10,7 @@ export function createApplicationsRouter(
 
   router.post('/applications', async (req, res) => {
     const result = await service.createApplication(req.body);
-    res
-      .status(201)
-      .setHeader('Location', `/api/v1/applications/${result.data.id}`)
-      .json(result);
+    res.status(201).setHeader('Location', `/api/v1/applications/${result.data.id}`).json(result);
   });
 
   router.get('/applications', async (req, res) => {

@@ -42,12 +42,15 @@ function makeDb() {
     platformSession: {
       findMany: async ({ orderBy }: any = {}) => {
         const rows = [...platformSessions];
-        if (orderBy?.adapterId === 'asc') rows.sort((a, b) => a.adapterId.localeCompare(b.adapterId));
-        if (orderBy?.adapterId === 'desc') rows.sort((a, b) => b.adapterId.localeCompare(a.adapterId));
+        if (orderBy?.adapterId === 'asc')
+          rows.sort((a, b) => a.adapterId.localeCompare(b.adapterId));
+        if (orderBy?.adapterId === 'desc')
+          rows.sort((a, b) => b.adapterId.localeCompare(a.adapterId));
         return rows.map((r) => ({ ...r }));
       },
       findUnique: async ({ where }: any) => {
-        if (where.adapterId) return platformSessions.find((r) => r.adapterId === where.adapterId) ?? null;
+        if (where.adapterId)
+          return platformSessions.find((r) => r.adapterId === where.adapterId) ?? null;
         if (where.id) return platformSessions.find((r) => r.id === where.id) ?? null;
         return null;
       },
@@ -75,7 +78,9 @@ function makeDb() {
         return { ...row };
       },
       update: async ({ where, data }: any) => {
-        const idx = platformSessions.findIndex((r) => r.adapterId === where.adapterId || r.id === where.id);
+        const idx = platformSessions.findIndex(
+          (r) => r.adapterId === where.adapterId || r.id === where.id,
+        );
         if (idx < 0) {
           const err: any = new Error('not found');
           err.code = 'P2025';
@@ -255,11 +260,17 @@ describe('Control API', () => {
   it('POST /api/v1/control/kill-switch seta enabled true/false', async () => {
     const { app } = await makeApp();
 
-    const on = await request(app).post('/api/v1/control/kill-switch').set(auth()).send({ enabled: true });
+    const on = await request(app)
+      .post('/api/v1/control/kill-switch')
+      .set(auth())
+      .send({ enabled: true });
     expect(on.status).toBe(200);
     expect(on.body.data.killSwitch).toBe(true);
 
-    const off = await request(app).post('/api/v1/control/kill-switch').set(auth()).send({ enabled: false });
+    const off = await request(app)
+      .post('/api/v1/control/kill-switch')
+      .set(auth())
+      .send({ enabled: false });
     expect(off.status).toBe(200);
     expect(off.body.data.killSwitch).toBe(false);
   });

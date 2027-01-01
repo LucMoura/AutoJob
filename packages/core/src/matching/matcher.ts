@@ -7,7 +7,11 @@ import { createHash } from 'node:crypto';
 import { AppError, ErrorCode } from '@autojob/shared';
 import type { Blocker, BlockerReason, ScoreBreakdown, ScoreDimension } from '@autojob/shared';
 import { canonicalJson } from '../resume/tailoring/hash.js';
-import { areSkillsRelated, getDefaultSkillsTaxonomy, normalizeForMatch } from './taxonomy/skills.js';
+import {
+  areSkillsRelated,
+  getDefaultSkillsTaxonomy,
+  normalizeForMatch,
+} from './taxonomy/skills.js';
 import type { SkillsTaxonomy } from './taxonomy/skills.js';
 import type { CanonicalProfileSnapshot } from '../resume/tailoring/types.js';
 import {
@@ -173,8 +177,9 @@ function isIntegerInRange(value: unknown, min: number, max: number): value is nu
 function assertProfileConfirmed(profile: MatchingProfile, profileConfirmed?: boolean): void {
   // Se o chamador informou explicitamente, respeitamos. Caso contrário, não bloqueamos aqui
   // (a confirmação é controlada pelo fluxo resume/DB) — exceto se profile vier marcado como não confirmado.
-  const explicit = (profile as unknown as { confirmed?: boolean; isConfirmed?: boolean }).isConfirmed
-    ?? (profile as unknown as { confirmed?: boolean }).confirmed;
+  const explicit =
+    (profile as unknown as { confirmed?: boolean; isConfirmed?: boolean }).isConfirmed ??
+    (profile as unknown as { confirmed?: boolean }).confirmed;
   const confirmed = profileConfirmed ?? explicit;
   if (confirmed === false) {
     throw new AppError({
@@ -196,7 +201,9 @@ function uniq<T>(items: T[]): T[] {
   return [...new Set(items)];
 }
 
-function profileSkillTokens(profile: MatchingProfile): Array<{ itemId: string; tokens: Set<string> }> {
+function profileSkillTokens(
+  profile: MatchingProfile,
+): Array<{ itemId: string; tokens: Set<string> }> {
   return profile.skills.map((s) => {
     const tokens = new Set<string>();
     const candidates = [s.canonicalName, s.nameNormalized, s.name];
@@ -315,12 +322,22 @@ function matchSkillRequirement(
   const reqNorm = norm(req.text);
   if (reqNorm) {
     for (const skill of profile.skills) {
-      const candidates = [skill.canonicalName, skill.nameNormalized, skill.name].map((c) => norm(c));
-      if (candidates.some((c) => c && (c === reqNorm || reqNorm.includes(c) || c.includes(reqNorm)))) {
+      const candidates = [skill.canonicalName, skill.nameNormalized, skill.name].map((c) =>
+        norm(c),
+      );
+      if (
+        candidates.some((c) => c && (c === reqNorm || reqNorm.includes(c) || c.includes(reqNorm)))
+      ) {
         return {
           requirementId: req.id,
           state: 'matched',
-          matchedBy: [{ kind: 'skill', itemId: skill.id, evidence: `skill '${skill.name}' confirmada no perfil` }],
+          matchedBy: [
+            {
+              kind: 'skill',
+              itemId: skill.id,
+              evidence: `skill '${skill.name}' confirmada no perfil`,
+            },
+          ],
           explanation: `Você possui ${skill.name} no perfil.`,
         };
       }
@@ -337,7 +354,7 @@ function matchSkillRequirement(
 
 interface MonthInterval {
   start: number; // months since year 0
-  end: number;   // exclusive
+  end: number; // exclusive
 }
 
 function toMonthIndex(year: number, month: number): number {
@@ -351,7 +368,7 @@ function parsePartialDateToMonth(
 ): number | null {
   if (!date || !date.year || !Number.isInteger(date.year)) return null;
   const year = date.year;
-  const month = date.month && Number.isInteger(date.month) ? date.month : (isEnd ? 12 : 1);
+  const month = date.month && Number.isInteger(date.month) ? date.month : isEnd ? 12 : 1;
   // day ignored for month granularity
   return toMonthIndex(year, month) + (isEnd ? 1 : 0); // end exclusive
 }
@@ -583,8 +600,14 @@ function detectDegreeRank(text: string | undefined): number | null {
   const patterns: Array<{ re: RegExp; rank: number }> = [
     { re: /\b(doutorado|phd|doctorate|doutor)\b/, rank: 5 },
     { re: /\b(mestrado|master|mestre)\b/, rank: 4 },
-    { re: /\b(mba|pos graduacao|pos-graduacao|postgraduate|especializacao|especialization|lato sensu)\b/, rank: 3 },
-    { re: /\b(bacharelado|bacharel|graduacao|licenciatura|tecnologo|superior completo|ensino superior|bachelor|college degree|university degree)\b/, rank: 2 },
+    {
+      re: /\b(mba|pos graduacao|pos-graduacao|postgraduate|especializacao|especialization|lato sensu)\b/,
+      rank: 3,
+    },
+    {
+      re: /\b(bacharelado|bacharel|graduacao|licenciatura|tecnologo|superior completo|ensino superior|bachelor|college degree|university degree)\b/,
+      rank: 2,
+    },
     { re: /\b(tecnico|technical|ensino medio tecnico)\b/, rank: 1 },
   ];
   for (const p of patterns) {
@@ -597,12 +620,18 @@ function detectDegreeRank(text: string | undefined): number | null {
 
 function degreeLabel(rank: number): string {
   switch (rank) {
-    case 1: return 'técnico';
-    case 2: return 'superior/bacharelado';
-    case 3: return 'pós-graduação/MBA';
-    case 4: return 'mestrado';
-    case 5: return 'doutorado';
-    default: return 'grau desconhecido';
+    case 1:
+      return 'técnico';
+    case 2:
+      return 'superior/bacharelado';
+    case 3:
+      return 'pós-graduação/MBA';
+    case 4:
+      return 'mestrado';
+    case 5:
+      return 'doutorado';
+    default:
+      return 'grau desconhecido';
   }
 }
 
@@ -621,7 +650,13 @@ function matchEducationRequirement(
         return {
           requirementId: req.id,
           state: 'matched',
-          matchedBy: [{ kind: 'education', itemId: edu.id, evidence: `formação '${edu.degree ?? edu.institution}' no perfil` }],
+          matchedBy: [
+            {
+              kind: 'education',
+              itemId: edu.id,
+              evidence: `formação '${edu.degree ?? edu.institution}' no perfil`,
+            },
+          ],
           explanation: `Formação encontrada no perfil: ${edu.degree ?? edu.institution}.`,
         };
       }
@@ -629,10 +664,20 @@ function matchEducationRequirement(
     return {
       requirementId: req.id,
       state: profile.educations.length > 0 ? 'partial' : 'missing',
-      matchedBy: profile.educations.length > 0 ? [{ kind: 'education', itemId: profile.educations[0]!.id, evidence: `formação registrada no perfil (${profile.educations[0]!.degree ?? profile.educations[0]!.institution})` }] : [],
-      explanation: profile.educations.length > 0
-        ? `Formação registrada no perfil, mas não foi possível confirmar equivalência com: ${req.text}.`
-        : `Formação não encontrada no perfil: ${req.text}.`,
+      matchedBy:
+        profile.educations.length > 0
+          ? [
+              {
+                kind: 'education',
+                itemId: profile.educations[0]!.id,
+                evidence: `formação registrada no perfil (${profile.educations[0]!.degree ?? profile.educations[0]!.institution})`,
+              },
+            ]
+          : [],
+      explanation:
+        profile.educations.length > 0
+          ? `Formação registrada no perfil, mas não foi possível confirmar equivalência com: ${req.text}.`
+          : `Formação não encontrada no perfil: ${req.text}.`,
     };
   }
 
@@ -654,7 +699,13 @@ function matchEducationRequirement(
       return {
         requirementId: req.id,
         state: 'partial',
-        matchedBy: [{ kind: 'education', itemId: first.id, evidence: `formação registrada no perfil (${first.degree ?? first.institution}) sem grau identificado` }],
+        matchedBy: [
+          {
+            kind: 'education',
+            itemId: first.id,
+            evidence: `formação registrada no perfil (${first.degree ?? first.institution}) sem grau identificado`,
+          },
+        ],
         explanation: `Formação registrada no perfil, mas grau não identificado para comparar com ${degreeLabel(requiredRank)}.`,
       };
     }
@@ -670,7 +721,13 @@ function matchEducationRequirement(
     return {
       requirementId: req.id,
       state: 'matched',
-      matchedBy: [{ kind: 'education', itemId: best.itemId, evidence: `formação '${best.label}' (${degreeLabel(best.rank)}) no perfil` }],
+      matchedBy: [
+        {
+          kind: 'education',
+          itemId: best.itemId,
+          evidence: `formação '${best.label}' (${degreeLabel(best.rank)}) no perfil`,
+        },
+      ],
       explanation: `Formação compatível: ${best.label} (${degreeLabel(best.rank)}).`,
     };
   }
@@ -679,15 +736,18 @@ function matchEducationRequirement(
   return {
     requirementId: req.id,
     state: 'partial',
-    matchedBy: [{ kind: 'education', itemId: best.itemId, evidence: `formação '${best.label}' (${degreeLabel(best.rank)}) inferior ao exigido` }],
+    matchedBy: [
+      {
+        kind: 'education',
+        itemId: best.itemId,
+        evidence: `formação '${best.label}' (${degreeLabel(best.rank)}) inferior ao exigido`,
+      },
+    ],
     explanation: `Formação parcial: ${best.label} (${degreeLabel(best.rank)}), exigido ${degreeLabel(requiredRank)}.`,
   };
 }
 
-function isCertExpired(
-  cert: MatchingProfile['certifications'][number],
-  asOf: Date,
-): boolean {
+function isCertExpired(cert: MatchingProfile['certifications'][number], asOf: Date): boolean {
   const exp = cert.expiresAt;
   if (!exp || !exp.year) return false;
   const year = exp.year;
@@ -720,7 +780,10 @@ function certFamilyTokens(canonical: string | undefined): string[] {
   return CERT_FAMILY_KEYWORDS[n] ?? [n];
 }
 
-function certTextMatchesFamily(cert: MatchingProfile['certifications'][number], familyTokens: string[]): boolean {
+function certTextMatchesFamily(
+  cert: MatchingProfile['certifications'][number],
+  familyTokens: string[],
+): boolean {
   const hay = norm([cert.name, cert.issuer, cert.credentialId].join(' '));
   return familyTokens.some((t) => {
     const nt = norm(t);
@@ -750,24 +813,45 @@ function matchCertificationRequirement(
       // determine if it's a "strong" (matched) or partial. If canonical matches a specific family token in name => matched.
       const isStrong = familyTokens.some((t) => {
         const nt = norm(t);
-        return nt && (nameNorm.includes(nt) || issuerNorm.includes(nt) || new RegExp(`(?:^|[^a-z0-9+#])${escapeRegex(nt)}(?:$|[^a-z0-9+#])`, 'i').test(nameNorm));
+        return (
+          nt &&
+          (nameNorm.includes(nt) ||
+            issuerNorm.includes(nt) ||
+            new RegExp(`(?:^|[^a-z0-9+#])${escapeRegex(nt)}(?:$|[^a-z0-9+#])`, 'i').test(nameNorm))
+        );
       });
       if (isStrong) {
         return {
           requirementId: req.id,
           state: 'matched',
-          matchedBy: [{ kind: 'certification', itemId: cert.id, evidence: `certificação '${cert.name}' no perfil` }],
+          matchedBy: [
+            {
+              kind: 'certification',
+              itemId: cert.id,
+              evidence: `certificação '${cert.name}' no perfil`,
+            },
+          ],
           explanation: `Você possui a certificação ${cert.name}.`,
         };
       }
     }
 
     // text overlap fallback
-    if (!req.canonicalValue && reqNorm && (nameNorm.includes(reqNorm) || reqNorm.includes(nameNorm))) {
+    if (
+      !req.canonicalValue &&
+      reqNorm &&
+      (nameNorm.includes(reqNorm) || reqNorm.includes(nameNorm))
+    ) {
       return {
         requirementId: req.id,
         state: 'matched',
-        matchedBy: [{ kind: 'certification', itemId: cert.id, evidence: `certificação '${cert.name}' no perfil` }],
+        matchedBy: [
+          {
+            kind: 'certification',
+            itemId: cert.id,
+            evidence: `certificação '${cert.name}' no perfil`,
+          },
+        ],
         explanation: `Você possui a certificação ${cert.name}.`,
       };
     }
@@ -782,14 +866,22 @@ function matchCertificationRequirement(
       // same family (looser: issuer contains family or vice versa)
       const familyMatch = familyTokens.some((t) => {
         const nt = norm(t);
-        return nt && (issuerNorm.includes(nt) || nameNorm.includes(nt) || hayIncludesToken(nameNorm, nt));
+        return (
+          nt && (issuerNorm.includes(nt) || nameNorm.includes(nt) || hayIncludesToken(nameNorm, nt))
+        );
       });
       // also "same issuer" if requirement implies an issuer
       if (familyMatch) {
         return {
           requirementId: req.id,
           state: 'partial',
-          matchedBy: [{ kind: 'certification', itemId: cert.id, evidence: `certificação '${cert.name}' (mesma família/issuer) no perfil` }],
+          matchedBy: [
+            {
+              kind: 'certification',
+              itemId: cert.id,
+              evidence: `certificação '${cert.name}' (mesma família/issuer) no perfil`,
+            },
+          ],
           explanation: `Certificação parcialmente relacionada: ${cert.name}.`,
         };
       }
@@ -851,7 +943,10 @@ function proficiencyRank(value: string | undefined): number | null {
   return null;
 }
 
-function parseLanguageRequirement(req: ExtractedRequirement): { language: string; proficiency?: string } {
+function parseLanguageRequirement(req: ExtractedRequirement): {
+  language: string;
+  proficiency?: string;
+} {
   const cv = norm(req.canonicalValue);
   if (cv) {
     const parts = cv.split(':');
@@ -862,19 +957,40 @@ function parseLanguageRequirement(req: ExtractedRequirement): { language: string
   }
   // fallback: try to detect language from text
   const text = norm(req.text);
-  const langs = ['english', 'spanish', 'portuguese', 'french', 'german', 'italian', 'mandarin', 'japanese'];
+  const langs = [
+    'english',
+    'spanish',
+    'portuguese',
+    'french',
+    'german',
+    'italian',
+    'mandarin',
+    'japanese',
+  ];
   for (const l of langs) {
     if (text.includes(l)) return { language: l };
   }
   // try PT names
-  const map: Record<string, string> = { ingles: 'english', espanhol: 'spanish', portugues: 'portuguese', frances: 'french', alemao: 'german', italiano: 'italian', mandarim: 'mandarin', japones: 'japanese' };
+  const map: Record<string, string> = {
+    ingles: 'english',
+    espanhol: 'spanish',
+    portugues: 'portuguese',
+    frances: 'french',
+    alemao: 'german',
+    italiano: 'italian',
+    mandarim: 'mandarin',
+    japones: 'japanese',
+  };
   for (const [pt, en] of Object.entries(map)) {
     if (text.includes(pt)) return { language: en };
   }
   return { language: text };
 }
 
-function languageMatches(profileLang: MatchingProfile['languages'][number], target: string): boolean {
+function languageMatches(
+  profileLang: MatchingProfile['languages'][number],
+  target: string,
+): boolean {
   const t = norm(target);
   const candidates = [profileLang.languageNormalized, profileLang.language].map(norm);
   if (candidates.includes(t)) return true;
@@ -916,7 +1032,13 @@ function matchLanguageRequirement(
     return {
       requirementId: req.id,
       state: 'matched',
-      matchedBy: [{ kind: 'language', itemId: found.id, evidence: `idioma '${found.language}' no perfil${found.proficiency ? ` (${found.proficiency})` : ''}` }],
+      matchedBy: [
+        {
+          kind: 'language',
+          itemId: found.id,
+          evidence: `idioma '${found.language}' no perfil${found.proficiency ? ` (${found.proficiency})` : ''}`,
+        },
+      ],
       explanation: `Você possui ${found.language} no perfil${found.proficiency ? ` (${found.proficiency})` : ''}.`,
     };
   }
@@ -925,7 +1047,13 @@ function matchLanguageRequirement(
     return {
       requirementId: req.id,
       state: 'partial',
-      matchedBy: [{ kind: 'language', itemId: found.id, evidence: `idioma '${found.language}' no perfil sem proficiência registrada` }],
+      matchedBy: [
+        {
+          kind: 'language',
+          itemId: found.id,
+          evidence: `idioma '${found.language}' no perfil sem proficiência registrada`,
+        },
+      ],
       explanation: `${found.language} presente no perfil, mas sem proficiência registrada (exigido: ${proficiency}).`,
     };
   }
@@ -934,7 +1062,13 @@ function matchLanguageRequirement(
     return {
       requirementId: req.id,
       state: 'matched',
-      matchedBy: [{ kind: 'language', itemId: found.id, evidence: `idioma '${found.language}' (${found.proficiency}) no perfil` }],
+      matchedBy: [
+        {
+          kind: 'language',
+          itemId: found.id,
+          evidence: `idioma '${found.language}' (${found.proficiency}) no perfil`,
+        },
+      ],
       explanation: `Você possui ${found.language} (${found.proficiency}) no perfil.`,
     };
   }
@@ -942,7 +1076,13 @@ function matchLanguageRequirement(
   return {
     requirementId: req.id,
     state: 'partial',
-    matchedBy: [{ kind: 'language', itemId: found.id, evidence: `idioma '${found.language}' (${found.proficiency}) abaixo do exigido (${proficiency})` }],
+    matchedBy: [
+      {
+        kind: 'language',
+        itemId: found.id,
+        evidence: `idioma '${found.language}' (${found.proficiency}) abaixo do exigido (${proficiency})`,
+      },
+    ],
     explanation: `${found.language} no perfil (${found.proficiency}) abaixo do exigido (${proficiency}).`,
   };
 }
@@ -956,10 +1096,13 @@ function normalizeWorkMode(value: string | undefined): string {
   return n;
 }
 
-const BR_UF_RE = /\b(ac|al|ap|am|ba|ce|df|es|go|ma|mt|ms|mg|pa|pb|pr|pe|pi|rj|rn|rs|ro|rr|sc|sp|se|to)\b/i;
+const BR_UF_RE =
+  /\b(ac|al|ap|am|ba|ce|df|es|go|ma|mt|ms|mg|pa|pb|pr|pe|pi|rj|rn|rs|ro|rr|sc|sp|se|to)\b/i;
 
 function extractUfToken(text: string): string | null {
-  const m = text.match(/\b(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/);
+  const m = text.match(
+    /\b(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/,
+  );
   return m ? m[1]!.toLowerCase() : null;
 }
 
@@ -983,7 +1126,13 @@ function matchLocationWorkModeRequirement(
     return {
       requirementId: req.id,
       state: 'matched',
-      matchedBy: [{ kind: 'location', itemId: evidenceItemId, evidence: 'vaga remota compatível com qualquer localização' }],
+      matchedBy: [
+        {
+          kind: 'location',
+          itemId: evidenceItemId,
+          evidence: 'vaga remota compatível com qualquer localização',
+        },
+      ],
       explanation: 'Vaga remota: compatível com seu perfil.',
     };
   }
@@ -994,7 +1143,13 @@ function matchLocationWorkModeRequirement(
       return {
         requirementId: req.id,
         state: 'matched',
-        matchedBy: [{ kind: 'location', itemId: evidenceItemId, evidence: `modalidade '${reqMode}' aceita pelo perfil` }],
+        matchedBy: [
+          {
+            kind: 'location',
+            itemId: evidenceItemId,
+            evidence: `modalidade '${reqMode}' aceita pelo perfil`,
+          },
+        ],
         explanation: `Modalidade/local compatível (${reqMode}).`,
       };
     }
@@ -1002,7 +1157,12 @@ function matchLocationWorkModeRequirement(
     if (reqMode === 'hybrid' && profileModes.includes('onsite')) {
       // onsite-only profile can do hybrid in same place - unknown without location
     }
-    if (reqMode === 'onsite' && profileModes.length > 0 && !profileModes.includes('onsite') && !profileModes.includes('hybrid')) {
+    if (
+      reqMode === 'onsite' &&
+      profileModes.length > 0 &&
+      !profileModes.includes('onsite') &&
+      !profileModes.includes('hybrid')
+    ) {
       return {
         requirementId: req.id,
         state: 'missing',
@@ -1019,7 +1179,13 @@ function matchLocationWorkModeRequirement(
       return {
         requirementId: req.id,
         state: 'matched',
-        matchedBy: [{ kind: 'location', itemId: evidenceItemId, evidence: `localização do perfil '${profileLoc}' compatível com requisito` }],
+        matchedBy: [
+          {
+            kind: 'location',
+            itemId: evidenceItemId,
+            evidence: `localização do perfil '${profileLoc}' compatível com requisito`,
+          },
+        ],
         explanation: `Localização compatível: ${profileLoc}.`,
       };
     }
@@ -1030,12 +1196,23 @@ function matchLocationWorkModeRequirement(
       return {
         requirementId: req.id,
         state: 'partial',
-        matchedBy: [{ kind: 'location', itemId: evidenceItemId, evidence: `mesmo estado (${reqUf.toUpperCase()}), cidade diferente` }],
+        matchedBy: [
+          {
+            kind: 'location',
+            itemId: evidenceItemId,
+            evidence: `mesmo estado (${reqUf.toUpperCase()}), cidade diferente`,
+          },
+        ],
         explanation: `Híbrido no mesmo estado (${reqUf.toUpperCase()}), mas cidade diferente do perfil.`,
       };
     }
     // different state/city for onsite/hybrid => missing
-    if ((reqMode === 'onsite' || reqMode === 'hybrid' || req.category === 'location') && reqUf && profileUf && reqUf !== profileUf) {
+    if (
+      (reqMode === 'onsite' || reqMode === 'hybrid' || req.category === 'location') &&
+      reqUf &&
+      profileUf &&
+      reqUf !== profileUf
+    ) {
       return {
         requirementId: req.id,
         state: 'missing',
@@ -1073,7 +1250,13 @@ function matchAuthorizationRequirement(
     return {
       requirementId: req.id,
       state: 'matched',
-      matchedBy: [{ kind: 'other', itemId: 'profile:work_authorization', evidence: 'autorização de trabalho declarada no perfil' }],
+      matchedBy: [
+        {
+          kind: 'other',
+          itemId: 'profile:work_authorization',
+          evidence: 'autorização de trabalho declarada no perfil',
+        },
+      ],
       explanation: 'Autorização de trabalho declarada no perfil.',
     };
   }
@@ -1229,7 +1412,9 @@ function computeExperienceYearsActual(
   const skillHints = extractSkillHintsFromRequirementText(req, taxonomy);
   let relevantExps = profile.experiences;
   if (skillHints.size > 0) {
-    const filteredExps = profile.experiences.filter((exp) => experienceMentionsAnySkill(exp, skillHints, taxonomy));
+    const filteredExps = profile.experiences.filter((exp) =>
+      experienceMentionsAnySkill(exp, skillHints, taxonomy),
+    );
     relevantExps = filteredExps; // may be empty -> 0 (no over-credit)
   }
   const intervals: MonthInterval[] = [];
@@ -1251,7 +1436,10 @@ function computeDimensionScore(
   if (reqs.length === 0) return 0;
   if (key === 'required_skills' || key === 'preferred_skills') {
     const total = reqs.length;
-    const sum = reqs.reduce((acc, r) => acc + matchStateScore(matchesById.get(r.id)?.state ?? 'missing'), 0);
+    const sum = reqs.reduce(
+      (acc, r) => acc + matchStateScore(matchesById.get(r.id)?.state ?? 'missing'),
+      0,
+    );
     return (sum / total) * 100;
   }
   if (key === 'experience_years') {
@@ -1270,19 +1458,31 @@ function computeDimensionScore(
     return sum / reqs.length;
   }
   if (key === 'education') {
-    const sum = reqs.reduce((acc, r) => acc + educationStateScore(matchesById.get(r.id)?.state ?? 'missing'), 0);
+    const sum = reqs.reduce(
+      (acc, r) => acc + educationStateScore(matchesById.get(r.id)?.state ?? 'missing'),
+      0,
+    );
     return sum / reqs.length;
   }
   if (key === 'languages') {
-    const sum = reqs.reduce((acc, r) => acc + matchStateScore(matchesById.get(r.id)?.state ?? 'missing') * 100, 0);
+    const sum = reqs.reduce(
+      (acc, r) => acc + matchStateScore(matchesById.get(r.id)?.state ?? 'missing') * 100,
+      0,
+    );
     return sum / reqs.length;
   }
   if (key === 'location_workmode') {
-    const sum = reqs.reduce((acc, r) => acc + locationStateScore(matchesById.get(r.id)?.state ?? 'missing'), 0);
+    const sum = reqs.reduce(
+      (acc, r) => acc + locationStateScore(matchesById.get(r.id)?.state ?? 'missing'),
+      0,
+    );
     return sum / reqs.length;
   }
   if (key === 'certifications') {
-    const sum = reqs.reduce((acc, r) => acc + matchStateScore(matchesById.get(r.id)?.state ?? 'missing') * 100, 0);
+    const sum = reqs.reduce(
+      (acc, r) => acc + matchStateScore(matchesById.get(r.id)?.state ?? 'missing') * 100,
+      0,
+    );
     return sum / reqs.length;
   }
   return 0;
@@ -1423,14 +1623,22 @@ function partialDetail(req: ExtractedRequirement, match: RequirementMatch | unde
 
 function dimensionLabel(key: string): string {
   switch (key) {
-    case 'required_skills': return 'skills obrigatórias';
-    case 'preferred_skills': return 'skills desejáveis';
-    case 'experience_years': return 'experiência';
-    case 'education': return 'educação';
-    case 'languages': return 'idiomas';
-    case 'location_workmode': return 'localização/modalidade';
-    case 'certifications': return 'certificações';
-    default: return key;
+    case 'required_skills':
+      return 'skills obrigatórias';
+    case 'preferred_skills':
+      return 'skills desejáveis';
+    case 'experience_years':
+      return 'experiência';
+    case 'education':
+      return 'educação';
+    case 'languages':
+      return 'idiomas';
+    case 'location_workmode':
+      return 'localização/modalidade';
+    case 'certifications':
+      return 'certificações';
+    default:
+      return key;
   }
 }
 
@@ -1460,20 +1668,26 @@ function buildExplanation(
     const r = reqById.get(id);
     return r ? requirementLabel(r) : id;
   });
-  lines.push(`Requisitos atendidos (${matched.length}): ${matchedLabels.length > 0 ? matchedLabels.join(', ') : 'nenhum'}.`);
+  lines.push(
+    `Requisitos atendidos (${matched.length}): ${matchedLabels.length > 0 ? matchedLabels.join(', ') : 'nenhum'}.`,
+  );
 
   const partialLabels = partial.map((id) => {
     const r = reqById.get(id);
     const m = matchesById.get(id);
     return r ? partialDetail(r, m) : id;
   });
-  lines.push(`Parciais (${partial.length}): ${partialLabels.length > 0 ? partialLabels.join('; ') : 'nenhum'}.`);
+  lines.push(
+    `Parciais (${partial.length}): ${partialLabels.length > 0 ? partialLabels.join('; ') : 'nenhum'}.`,
+  );
 
   const missingLabels = missing.map((id) => {
     const r = reqById.get(id);
     return r ? requirementLabel(r) : id;
   });
-  lines.push(`Ausentes (${missing.length}): ${missingLabels.length > 0 ? missingLabels.join(', ') : 'nenhum'}.`);
+  lines.push(
+    `Ausentes (${missing.length}): ${missingLabels.length > 0 ? missingLabels.join(', ') : 'nenhum'}.`,
+  );
 
   if (blockers.length === 0) {
     lines.push('Bloqueadores: nenhum.');
@@ -1494,7 +1708,10 @@ function buildExplanation(
   // Pesos / dimensões (only non-neutral? show all that contribute; spec example shows them)
   const dimParts = breakdown.dimensions
     .filter((d) => !d.neutral)
-    .map((d) => `${dimensionLabel(String(d.key))} ${formatPct(d.weight)} (score ${Math.round(d.score)})`);
+    .map(
+      (d) =>
+        `${dimensionLabel(String(d.key))} ${formatPct(d.weight)} (score ${Math.round(d.score)})`,
+    );
   if (dimParts.length > 0) {
     lines.push(`Pesos: ${dimParts.join(', ')}.`);
   } else {
@@ -1543,8 +1760,27 @@ export function scoreMatch(input: {
     });
     const breakdown: ScoreBreakdown = { total: 0, dimensions: [] };
     const eligibility: EligibilityDecision = 'review';
-    const explanation = buildExplanation(0, eligibility, requirements, matchesById, matched, partial, missing, [], breakdown);
-    return { breakdown, matched, partial, missing, blockers: [], eligibility, explanation, warnings };
+    const explanation = buildExplanation(
+      0,
+      eligibility,
+      requirements,
+      matchesById,
+      matched,
+      partial,
+      missing,
+      [],
+      breakdown,
+    );
+    return {
+      breakdown,
+      matched,
+      partial,
+      missing,
+      blockers: [],
+      eligibility,
+      explanation,
+      warnings,
+    };
   }
 
   // Group requirements by dimension key
@@ -1577,7 +1813,17 @@ export function scoreMatch(input: {
     const breakdown: ScoreBreakdown = { total: 0, dimensions };
     const blockers = buildBlockers(requirements, matchesById);
     const eligibility = decideEligibility(0, config, requirements, blockers);
-    const explanation = buildExplanation(0, eligibility, requirements, matchesById, matched, partial, missing, blockers, breakdown);
+    const explanation = buildExplanation(
+      0,
+      eligibility,
+      requirements,
+      matchesById,
+      matched,
+      partial,
+      missing,
+      blockers,
+      breakdown,
+    );
     return { breakdown, matched, partial, missing, blockers, eligibility, explanation, warnings };
   }
 
@@ -1594,7 +1840,9 @@ export function scoreMatch(input: {
       : activeWeightSum > 0
         ? config.weights[key] / activeWeightSum
         : 1 / activeKeys.length;
-    const score = isNeutral ? 0 : computeDimensionScore(key, reqs, matchesById, input.profile, taxonomy, asOf);
+    const score = isNeutral
+      ? 0
+      : computeDimensionScore(key, reqs, matchesById, input.profile, taxonomy, asOf);
     const contribution = isNeutral ? 0 : effectiveWeight * score;
     if (!isNeutral) totalFloat += contribution;
     dimensions.push({
@@ -1614,7 +1862,8 @@ export function scoreMatch(input: {
   for (const key of WEIGHT_KEYS) {
     const reqs = reqsByDim.get(key) ?? [];
     if (reqs.length === 0) continue;
-    const effectiveWeight = activeWeightSum > 0 ? config.weights[key] / activeWeightSum : 1 / activeKeys.length;
+    const effectiveWeight =
+      activeWeightSum > 0 ? config.weights[key] / activeWeightSum : 1 / activeKeys.length;
     const score = computeDimensionScore(key, reqs, matchesById, input.profile, taxonomy, asOf);
     rawTotal += effectiveWeight * score;
   }
@@ -1626,7 +1875,17 @@ export function scoreMatch(input: {
 
   const blockers = buildBlockers(requirements, matchesById);
   const eligibility = decideEligibility(total, config, requirements, blockers);
-  const explanation = buildExplanation(total, eligibility, requirements, matchesById, matched, partial, missing, blockers, breakdown);
+  const explanation = buildExplanation(
+    total,
+    eligibility,
+    requirements,
+    matchesById,
+    matched,
+    partial,
+    missing,
+    blockers,
+    breakdown,
+  );
 
   return { breakdown, matched, partial, missing, blockers, eligibility, explanation, warnings };
 }
@@ -1640,7 +1899,8 @@ export function buildMatchResult(input: BuildMatchResultInput): MatchResult {
   const taxonomy = input.taxonomy ?? getDefaultSkillsTaxonomy();
   assertProfileConfirmed(input.profile, input.profileConfirmed);
 
-  const profileSnapshotHash = input.profileSnapshotHash ?? computeProfileSnapshotHash(input.profile);
+  const profileSnapshotHash =
+    input.profileSnapshotHash ?? computeProfileSnapshotHash(input.profile);
   const requirements = input.requirements;
   const matches = matchRequirements(requirements, input.profile, { taxonomy, asOf: input.asOf });
 

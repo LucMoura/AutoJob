@@ -56,11 +56,7 @@ export interface EnsureJobSourceArgs {
 type P2002Error = { code: 'P2002'; meta?: { target?: unknown } };
 
 function isP2002(err: unknown): err is P2002Error {
-  return (
-    typeof err === 'object' &&
-    err !== null &&
-    (err as { code?: unknown }).code === 'P2002'
-  );
+  return typeof err === 'object' && err !== null && (err as { code?: unknown }).code === 'P2002';
 }
 
 function p2002Targets(err: P2002Error): string[] {
@@ -120,7 +116,14 @@ async function runInTx<T>(client: DbClientOrTx, fn: (tx: DbTxLike) => Promise<T>
 export async function ensureJobSource(
   db: DbClientLike,
   args: EnsureJobSourceArgs,
-): Promise<{ id: string; adapterId: string; name: string; kind: string; config: unknown; [k: string]: unknown }> {
+): Promise<{
+  id: string;
+  adapterId: string;
+  name: string;
+  kind: string;
+  config: unknown;
+  [k: string]: unknown;
+}> {
   const existing = await db.jobSource.findUnique({ where: { adapterId: args.adapterId } });
   if (existing) {
     if (existing.name !== args.name || (existing as any).kind !== args.kind) {
@@ -244,7 +247,9 @@ export async function persistNormalizedJob<TJob = any>(
     }
 
     // 2) Fingerprint exists => do not create duplicate; update last_seen_at (+ missing fields).
-    const byFingerprint = await tx.job.findUnique({ where: { fingerprint: normalized.fingerprint } });
+    const byFingerprint = await tx.job.findUnique({
+      where: { fingerprint: normalized.fingerprint },
+    });
     if (byFingerprint) {
       const updated = await touchByFingerprint(tx, byFingerprint);
       return { action: 'skipped' as const, job: updated as TJob };
@@ -296,7 +301,9 @@ export async function persistNormalizedJob<TJob = any>(
       }
 
       if (fingerprintConflict || p2002Targets(err).length === 0) {
-        const existingByFp = await tx.job.findUnique({ where: { fingerprint: normalized.fingerprint } });
+        const existingByFp = await tx.job.findUnique({
+          where: { fingerprint: normalized.fingerprint },
+        });
         if (existingByFp) {
           const updated = await touchByFingerprint(tx, existingByFp);
           return { action: 'skipped' as const, job: updated as TJob };
@@ -313,7 +320,9 @@ export async function persistNormalizedJob<TJob = any>(
         const updated = await updateBySourceExternal(tx, existingBySource);
         return { action: 'updated' as const, job: updated as TJob };
       }
-      const existingByFp2 = await tx.job.findUnique({ where: { fingerprint: normalized.fingerprint } });
+      const existingByFp2 = await tx.job.findUnique({
+        where: { fingerprint: normalized.fingerprint },
+      });
       if (existingByFp2) {
         const updated = await touchByFingerprint(tx, existingByFp2);
         return { action: 'skipped' as const, job: updated as TJob };

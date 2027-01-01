@@ -3,14 +3,7 @@
  * Estrutura/placeholders/rótulos fixos; NENHUM conteúdo factual hardcoded.
  * Todo conteúdo vem de RenderedResumeContent (derivado do canônico + plano).
  */
-import {
-  AlignmentType,
-  BorderStyle,
-  Document,
-  HeadingLevel,
-  Paragraph,
-  TextRun,
-} from 'docx';
+import { AlignmentType, BorderStyle, Document, HeadingLevel, Paragraph, TextRun } from 'docx';
 import { ResumeSection } from '@autojob/shared';
 import type { TemplateDescriptor } from '@autojob/shared';
 import type {
@@ -59,7 +52,10 @@ function sectionHeading(text: string): Paragraph {
   });
 }
 
-function bodyParagraph(text: string, opts?: { bold?: boolean; italics?: boolean; size?: number; color?: string }): Paragraph {
+function bodyParagraph(
+  text: string,
+  opts?: { bold?: boolean; italics?: boolean; size?: number; color?: string },
+): Paragraph {
   return new Paragraph({
     spacing: { after: 60 },
     children: [
@@ -95,7 +91,9 @@ function renderSkills(skills: RenderedSkill[]): Paragraph[] {
     if (index > 0) {
       children.push(new TextRun({ text: ', ', size: 20, font: 'Arial' }));
     }
-    children.push(new TextRun({ text: skill.name, size: 20, font: 'Arial', bold: skill.highlighted }));
+    children.push(
+      new TextRun({ text: skill.name, size: 20, font: 'Arial', bold: skill.highlighted }),
+    );
   });
   return [
     new Paragraph({
@@ -143,7 +141,12 @@ function renderEducation(edu: RenderedEducation): Paragraph[] {
 
 function renderCertification(cert: RenderedCertification): Paragraph[] {
   const line = joinNonEmpty(
-    [cert.name, cert.issuer, cert.dateLabel, cert.credentialId ? `ID: ${cert.credentialId}` : undefined],
+    [
+      cert.name,
+      cert.issuer,
+      cert.dateLabel,
+      cert.credentialId ? `ID: ${cert.credentialId}` : undefined,
+    ],
     ' — ',
   );
   return [bodyParagraph(line, { bold: cert.highlighted, size: 20 })];
@@ -159,7 +162,12 @@ function renderProject(project: RenderedProject): Paragraph[] {
   const out: Paragraph[] = [bodyParagraph(header, { bold: true, size: 20 })];
   if (project.description) out.push(bodyParagraph(project.description, { size: 20 }));
   const meta = joinNonEmpty(
-    [project.url, project.skillsMentioned.length > 0 ? `Skills: ${project.skillsMentioned.join(', ')}` : undefined],
+    [
+      project.url,
+      project.skillsMentioned.length > 0
+        ? `Skills: ${project.skillsMentioned.join(', ')}`
+        : undefined,
+    ],
     ' | ',
   );
   if (meta) out.push(bodyParagraph(meta, { italics: true, size: 18, color: '444444' }));

@@ -191,44 +191,128 @@ function checkRenderedContent(
 ): void {
   // Contact
   if (content.contact) {
-    checkField(c, haystack, 'TEXT_ALTERED', 'Nome do contato divergente no documento renderizado.', 'contact.fullName', content.contact.fullName);
-    checkField(c, haystack, 'TEXT_ALTERED', 'Email do contato divergente no documento renderizado.', 'contact.email', content.contact.email);
-    checkField(c, haystack, 'TEXT_ALTERED', 'Telefone do contato divergente no documento renderizado.', 'contact.phone', content.contact.phone);
-    checkField(c, haystack, 'TEXT_ALTERED', 'Localização do contato divergente no documento renderizado.', 'contact.location', content.contact.location);
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Nome do contato divergente no documento renderizado.',
+      'contact.fullName',
+      content.contact.fullName,
+    );
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Email do contato divergente no documento renderizado.',
+      'contact.email',
+      content.contact.email,
+    );
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Telefone do contato divergente no documento renderizado.',
+      'contact.phone',
+      content.contact.phone,
+    );
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Localização do contato divergente no documento renderizado.',
+      'contact.location',
+      content.contact.location,
+    );
     for (let i = 0; i < content.contact.links.length; i++) {
       const link = content.contact.links[i];
       // O template classic renderiza apenas a URL do link (label não é exibida).
       // Verificamos a URL (fato canônico renderizado) para evitar falso positivo.
       if (link?.url) {
-        checkField(c, haystack, 'TEXT_ALTERED', 'URL de link do contato divergente no documento renderizado.', `contact.links[${i}].url`, link.url);
+        checkField(
+          c,
+          haystack,
+          'TEXT_ALTERED',
+          'URL de link do contato divergente no documento renderizado.',
+          `contact.links[${i}].url`,
+          link.url,
+        );
       }
     }
   }
 
   // Summary
   if (content.summary?.text) {
-    checkField(c, haystack, 'TEXT_ALTERED', 'Resumo divergente no documento renderizado.', 'summary.text', content.summary.text);
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Resumo divergente no documento renderizado.',
+      'summary.text',
+      content.summary.text,
+    );
   }
 
   // Skills
   for (let i = 0; i < content.skills.length; i++) {
     const s = content.skills[i];
     if (!s) continue;
-    checkField(c, haystack, 'TEXT_ALTERED', 'Skill selecionada ausente/alterada no documento renderizado.', `skills[${i}].name`, s.name);
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Skill selecionada ausente/alterada no documento renderizado.',
+      `skills[${i}].name`,
+      s.name,
+    );
   }
 
   // Experiences
   for (let i = 0; i < content.experiences.length; i++) {
     const e = content.experiences[i];
     if (!e) continue;
-    checkField(c, haystack, 'TEXT_ALTERED', 'Empresa da experiência divergente no documento renderizado.', `experiences[${i}].company`, e.company);
-    checkField(c, haystack, 'TEXT_ALTERED', 'Cargo da experiência divergente no documento renderizado.', `experiences[${i}].role`, e.role);
-    checkField(c, haystack, 'TEXT_ALTERED', 'Local da experiência divergente no documento renderizado.', `experiences[${i}].location`, e.location);
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Empresa da experiência divergente no documento renderizado.',
+      `experiences[${i}].company`,
+      e.company,
+    );
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Cargo da experiência divergente no documento renderizado.',
+      `experiences[${i}].role`,
+      e.role,
+    );
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Local da experiência divergente no documento renderizado.',
+      `experiences[${i}].location`,
+      e.location,
+    );
     if (e.dateLabel) {
-      checkField(c, haystack, 'DATE_MISMATCH', 'Data da experiência divergente no documento renderizado.', `experiences[${i}].dateLabel`, e.dateLabel);
+      checkField(
+        c,
+        haystack,
+        'DATE_MISMATCH',
+        'Data da experiência divergente no documento renderizado.',
+        `experiences[${i}].dateLabel`,
+        e.dateLabel,
+      );
     }
     for (let j = 0; j < e.bullets.length; j++) {
-      checkField(c, haystack, 'TEXT_ALTERED', 'Bullet da experiência divergente/ausente no documento renderizado.', `experiences[${i}].bullets[${j}]`, e.bullets[j]);
+      checkField(
+        c,
+        haystack,
+        'TEXT_ALTERED',
+        'Bullet da experiência divergente/ausente no documento renderizado.',
+        `experiences[${i}].bullets[${j}]`,
+        e.bullets[j],
+      );
     }
   }
 
@@ -236,11 +320,39 @@ function checkRenderedContent(
   for (let i = 0; i < content.educations.length; i++) {
     const e = content.educations[i];
     if (!e) continue;
-    checkField(c, haystack, 'TEXT_ALTERED', 'Instituição da formação divergente no documento renderizado.', `educations[${i}].institution`, e.institution);
-    checkField(c, haystack, 'TEXT_ALTERED', 'Grau da formação divergente no documento renderizado.', `educations[${i}].degree`, e.degree);
-    checkField(c, haystack, 'TEXT_ALTERED', 'Área da formação divergente no documento renderizado.', `educations[${i}].fieldOfStudy`, e.fieldOfStudy);
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Instituição da formação divergente no documento renderizado.',
+      `educations[${i}].institution`,
+      e.institution,
+    );
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Grau da formação divergente no documento renderizado.',
+      `educations[${i}].degree`,
+      e.degree,
+    );
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Área da formação divergente no documento renderizado.',
+      `educations[${i}].fieldOfStudy`,
+      e.fieldOfStudy,
+    );
     if (e.dateLabel) {
-      checkField(c, haystack, 'DATE_MISMATCH', 'Data da formação divergente no documento renderizado.', `educations[${i}].dateLabel`, e.dateLabel);
+      checkField(
+        c,
+        haystack,
+        'DATE_MISMATCH',
+        'Data da formação divergente no documento renderizado.',
+        `educations[${i}].dateLabel`,
+        e.dateLabel,
+      );
     }
   }
 
@@ -248,12 +360,40 @@ function checkRenderedContent(
   for (let i = 0; i < content.certifications.length; i++) {
     const cert = content.certifications[i];
     if (!cert) continue;
-    checkField(c, haystack, 'TEXT_ALTERED', 'Certificação selecionada ausente/alterada no documento renderizado.', `certifications[${i}].name`, cert.name);
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Certificação selecionada ausente/alterada no documento renderizado.',
+      `certifications[${i}].name`,
+      cert.name,
+    );
     // issuer/credentialId: se presentes devem aparecer
-    checkField(c, haystack, 'TEXT_ALTERED', 'Emissor da certificação divergente no documento renderizado.', `certifications[${i}].issuer`, cert.issuer);
-    checkField(c, haystack, 'TEXT_ALTERED', 'ID de credencial divergente no documento renderizado.', `certifications[${i}].credentialId`, cert.credentialId);
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Emissor da certificação divergente no documento renderizado.',
+      `certifications[${i}].issuer`,
+      cert.issuer,
+    );
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'ID de credencial divergente no documento renderizado.',
+      `certifications[${i}].credentialId`,
+      cert.credentialId,
+    );
     if (cert.dateLabel) {
-      checkField(c, haystack, 'DATE_MISMATCH', 'Data da certificação divergente no documento renderizado.', `certifications[${i}].dateLabel`, cert.dateLabel);
+      checkField(
+        c,
+        haystack,
+        'DATE_MISMATCH',
+        'Data da certificação divergente no documento renderizado.',
+        `certifications[${i}].dateLabel`,
+        cert.dateLabel,
+      );
     }
   }
 
@@ -261,22 +401,71 @@ function checkRenderedContent(
   for (let i = 0; i < content.languages.length; i++) {
     const l = content.languages[i];
     if (!l) continue;
-    checkField(c, haystack, 'TEXT_ALTERED', 'Idioma selecionado ausente/alterado no documento renderizado.', `languages[${i}].language`, l.language);
-    checkField(c, haystack, 'TEXT_ALTERED', 'Proficiência de idioma divergente no documento renderizado.', `languages[${i}].proficiency`, l.proficiency);
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Idioma selecionado ausente/alterado no documento renderizado.',
+      `languages[${i}].language`,
+      l.language,
+    );
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Proficiência de idioma divergente no documento renderizado.',
+      `languages[${i}].proficiency`,
+      l.proficiency,
+    );
   }
 
   // Projects
   for (let i = 0; i < content.projects.length; i++) {
     const p = content.projects[i];
     if (!p) continue;
-    checkField(c, haystack, 'TEXT_ALTERED', 'Nome do projeto divergente no documento renderizado.', `projects[${i}].name`, p.name);
-    checkField(c, haystack, 'TEXT_ALTERED', 'Descrição do projeto divergente no documento renderizado.', `projects[${i}].description`, p.description);
-    checkField(c, haystack, 'TEXT_ALTERED', 'URL do projeto divergente no documento renderizado.', `projects[${i}].url`, p.url);
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Nome do projeto divergente no documento renderizado.',
+      `projects[${i}].name`,
+      p.name,
+    );
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'Descrição do projeto divergente no documento renderizado.',
+      `projects[${i}].description`,
+      p.description,
+    );
+    checkField(
+      c,
+      haystack,
+      'TEXT_ALTERED',
+      'URL do projeto divergente no documento renderizado.',
+      `projects[${i}].url`,
+      p.url,
+    );
     if (p.dateLabel) {
-      checkField(c, haystack, 'DATE_MISMATCH', 'Data do projeto divergente no documento renderizado.', `projects[${i}].dateLabel`, p.dateLabel);
+      checkField(
+        c,
+        haystack,
+        'DATE_MISMATCH',
+        'Data do projeto divergente no documento renderizado.',
+        `projects[${i}].dateLabel`,
+        p.dateLabel,
+      );
     }
     for (let j = 0; j < (p.skillsMentioned ?? []).length; j++) {
-      checkField(c, haystack, 'TEXT_ALTERED', 'Skill mencionada no projeto divergente no documento renderizado.', `projects[${i}].skillsMentioned[${j}]`, p.skillsMentioned[j]);
+      checkField(
+        c,
+        haystack,
+        'TEXT_ALTERED',
+        'Skill mencionada no projeto divergente no documento renderizado.',
+        `projects[${i}].skillsMentioned[${j}]`,
+        p.skillsMentioned[j],
+      );
     }
   }
 }
@@ -308,7 +497,8 @@ function looksLikeCertLine(rawLine: string): boolean {
   if (trimmed.length > 160) return false;
   // cert render: "Name — Issuer (date) (destaque?)" ou "Name (destaque?)"
   // Heurística: contém " — " com issuer/date ou é curta com destaque.
-  if (/\(destaque\)\s*$/i.test(trimmed) && !/[|@]/.test(trimmed) && !/https?:\/\//i.test(trimmed)) return true;
+  if (/\(destaque\)\s*$/i.test(trimmed) && !/[|@]/.test(trimmed) && !/https?:\/\//i.test(trimmed))
+    return true;
   return false;
 }
 
@@ -322,18 +512,40 @@ function collectExpectedRenderedStrings(content: RenderedResumeContent): Set<str
   add(content.contact?.email);
   add(content.contact?.phone);
   add(content.contact?.location);
-  for (const l of content.contact?.links ?? []) { add(l.label); add(l.url); }
+  for (const l of content.contact?.links ?? []) {
+    add(l.label);
+    add(l.url);
+  }
   add(content.summary?.text);
   for (const s of content.skills) add(s.name);
   for (const e of content.experiences) {
-    add(e.company); add(e.role); add(e.location); add(e.dateLabel);
+    add(e.company);
+    add(e.role);
+    add(e.location);
+    add(e.dateLabel);
     for (const b of e.bullets ?? []) add(b);
   }
-  for (const e of content.educations) { add(e.institution); add(e.degree); add(e.fieldOfStudy); add(e.dateLabel); }
-  for (const c of content.certifications) { add(c.name); add(c.issuer); add(c.dateLabel); add(c.credentialId); }
-  for (const l of content.languages) { add(l.language); add(l.proficiency); }
+  for (const e of content.educations) {
+    add(e.institution);
+    add(e.degree);
+    add(e.fieldOfStudy);
+    add(e.dateLabel);
+  }
+  for (const c of content.certifications) {
+    add(c.name);
+    add(c.issuer);
+    add(c.dateLabel);
+    add(c.credentialId);
+  }
+  for (const l of content.languages) {
+    add(l.language);
+    add(l.proficiency);
+  }
   for (const p of content.projects) {
-    add(p.name); add(p.description); add(p.url); add(p.dateLabel);
+    add(p.name);
+    add(p.description);
+    add(p.url);
+    add(p.dateLabel);
     for (const s of p.skillsMentioned ?? []) add(s);
   }
   return out;
@@ -417,7 +629,12 @@ function buildExpectedRenderedLineSet(content: RenderedResumeContent): Set<strin
 
   for (const cert of content.certifications) {
     addComposed(
-      [cert.name, cert.issuer, cert.dateLabel, cert.credentialId ? `ID: ${cert.credentialId}` : undefined],
+      [
+        cert.name,
+        cert.issuer,
+        cert.dateLabel,
+        cert.credentialId ? `ID: ${cert.credentialId}` : undefined,
+      ],
       ' — ',
     );
     add(cert.name);
@@ -440,7 +657,12 @@ function buildExpectedRenderedLineSet(content: RenderedResumeContent): Set<strin
     add(project.dateLabel);
     for (const s of project.skillsMentioned ?? []) add(s);
     const meta = joinNonEmpty(
-      [project.url, project.skillsMentioned.length > 0 ? `Skills: ${project.skillsMentioned.join(', ')}` : undefined],
+      [
+        project.url,
+        project.skillsMentioned.length > 0
+          ? `Skills: ${project.skillsMentioned.join(', ')}`
+          : undefined,
+      ],
       ' | ',
     );
     add(meta);
@@ -485,22 +707,34 @@ function isExplainedLine(
   // Linha de contato pode ser extraída com separadores ligeiramente diferentes;
   // aceita se cada parte separada por '|' bate com átomo esperado ou é vazia.
   if (stripped.includes('|')) {
-    const parts = stripped.split('|').map((p) => normText(p)).filter(Boolean);
-    if (parts.length > 0 && parts.every((p) => {
-      const pc = comparisonNormalize(p);
-      return expectedAtomCmp.has(pc) || expectedNormLinesCmp.has(pc);
-    })) {
+    const parts = stripped
+      .split('|')
+      .map((p) => normText(p))
+      .filter(Boolean);
+    if (
+      parts.length > 0 &&
+      parts.every((p) => {
+        const pc = comparisonNormalize(p);
+        return expectedAtomCmp.has(pc) || expectedNormLinesCmp.has(pc);
+      })
+    ) {
       return true;
     }
   }
 
   // Linha de skills pode ser extraída com vírgulas; aceita se todas as partes são skills esperadas.
   if (stripped.includes(',')) {
-    const parts = stripped.split(',').map((p) => normText(stripHighlightSuffix(p))).filter(Boolean);
-    if (parts.length > 0 && parts.every((p) => {
-      const pc = comparisonNormalize(p);
-      return expectedAtomCmp.has(pc) || expectedNormLinesCmp.has(pc);
-    })) {
+    const parts = stripped
+      .split(',')
+      .map((p) => normText(stripHighlightSuffix(p)))
+      .filter(Boolean);
+    if (
+      parts.length > 0 &&
+      parts.every((p) => {
+        const pc = comparisonNormalize(p);
+        return expectedAtomCmp.has(pc) || expectedNormLinesCmp.has(pc);
+      })
+    ) {
       return true;
     }
   }
@@ -563,7 +797,8 @@ function detectUnexpectedExtraContent(
     const cmp = comparisonNormalize(stripped);
     if (!norm || !cmp) continue;
     if (expectedLabels().has(cmp)) continue;
-    if (isExplainedLine(rawLine, expectedNormLines, expectedNormLinesCmp, expectedAtomCmp)) continue;
+    if (isExplainedLine(rawLine, expectedNormLines, expectedNormLinesCmp, expectedAtomCmp))
+      continue;
 
     const key = `extra:${cmp}`;
     if (seenViolations.has(key)) continue;
@@ -651,7 +886,9 @@ function detectInventedSkillsAndCertsAndLangs(
 
     // Evita falsos positivos: só acusa invented skill quando há contexto de skills.
     const contextHasSkills = content.skills.length > 0;
-    const lineLooksSkillish = /\(destaque\)\s*$/i.test(rawToken) || (contextHasSkills && looksLikeStandaloneSkillLine(rawToken.trim()));
+    const lineLooksSkillish =
+      /\(destaque\)\s*$/i.test(rawToken) ||
+      (contextHasSkills && looksLikeStandaloneSkillLine(rawToken.trim()));
     if (!contextHasSkills && !lineLooksSkillish) return;
 
     // Se o token aparece como parte de um valor esperado maior (ex: nome composto), ignore.
@@ -682,8 +919,13 @@ function detectInventedSkillsAndCertsAndLangs(
     // Skills rendered as comma-separated single line: "TypeScript, Node.js, Go"
     // Detecta itens extras dentro da linha quando ela contém skills esperadas.
     if (line.includes(',')) {
-      const parts = line.split(',').map((p) => p.trim()).filter(Boolean);
-      const hasExpectedSkill = parts.some((p) => expectedSkills.has(normText(stripHighlightSuffix(p))));
+      const parts = line
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean);
+      const hasExpectedSkill = parts.some((p) =>
+        expectedSkills.has(normText(stripHighlightSuffix(p))),
+      );
       if (hasExpectedSkill) {
         for (const part of parts) {
           checkSkillToken(part, line);
@@ -700,7 +942,8 @@ function detectInventedSkillsAndCertsAndLangs(
       const cmpBase = comparisonNormalize(baseName);
       if (!normBase || !cmpBase) continue;
       if (expectedCerts.has(normBase)) continue;
-      if (expectedStringsCmp.has(comparisonNormalize(line)) || expectedStringsCmp.has(cmpBase)) continue;
+      if (expectedStringsCmp.has(comparisonNormalize(line)) || expectedStringsCmp.has(cmpBase))
+        continue;
       if (canonicalCerts.has(normBase) || canonicalCertsCmp.has(cmpBase)) {
         if (!expectedCerts.has(normBase)) {
           const key = `unsourced-cert:${cmpBase}`;
@@ -717,10 +960,15 @@ function detectInventedSkillsAndCertsAndLangs(
         const key = `invented-cert:${cmpBase}`;
         if (seenCertViolation.has(key)) continue;
         seenCertViolation.add(key);
-        push(c, 'INVENTED_CERTIFICATION', 'Certificação renderizada não existe no perfil canônico.', {
-          path: 'certifications',
-          found: baseName,
-        });
+        push(
+          c,
+          'INVENTED_CERTIFICATION',
+          'Certificação renderizada não existe no perfil canônico.',
+          {
+            path: 'certifications',
+            found: baseName,
+          },
+        );
       }
     }
 
@@ -779,7 +1027,10 @@ async function extractRenderedText(
 
 function validateStructural(input: CheckIntegrityInput, c: Collected): void {
   // Template mismatch
-  if (input.template.id !== input.plan.template.id || input.template.version !== input.plan.template.version) {
+  if (
+    input.template.id !== input.plan.template.id ||
+    input.template.version !== input.plan.template.version
+  ) {
     push(c, 'TEMPLATE_MISMATCH', 'Template do documento não corresponde ao plano.', {
       path: 'template',
       expected: { id: input.plan.template.id, version: input.plan.template.version },

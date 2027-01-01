@@ -148,12 +148,16 @@ describe('createIelDfAdapter', () => {
     expect(second.externalId).toBe('1002');
     expect(second.title).toBe('Analista de Dados Júnior');
     expect(second.company).toBe('Instituto Dados');
-    expect(second.url).toBe('https://carreiras.iel.org.br/DF/vaga/1002/analista-de-dados-junior?utm_source=site#detalhe');
+    expect(second.url).toBe(
+      'https://carreiras.iel.org.br/DF/vaga/1002/analista-de-dados-junior?utm_source=site#detalhe',
+    );
     expect(second.postedAtRaw).toBe('2026-12-20');
   });
 
   it('suporta UF via config e via criteria.locations', async () => {
-    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(htmlResponse(IEL_EMPTY_FIXTURE)));
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(() => Promise.resolve(htmlResponse(IEL_EMPTY_FIXTURE)));
     const adapter = createIelDfAdapter({
       fetchImpl: fetchMock as unknown as typeof fetch,
       baseUrl: 'https://carreiras.iel.org.br/',
@@ -168,7 +172,9 @@ describe('createIelDfAdapter', () => {
   });
 
   it('filtra por keywords e limita maxResults', async () => {
-    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(htmlResponse(IEL_DF_FIXTURE)));
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(() => Promise.resolve(htmlResponse(IEL_DF_FIXTURE)));
     const adapter = createIelDfAdapter({ fetchImpl: fetchMock as unknown as typeof fetch });
 
     const onlyAdmin = await adapter.discover(
@@ -209,7 +215,9 @@ describe('createIelDfAdapter', () => {
     const b = adapter.normalize({ ...raw, payload: { ...raw.payload } });
 
     expect(a).toEqual(b);
-    expect(a.urlCanonical).toBe('https://carreiras.iel.org.br/DF/vaga/1001/estagiario-em-administracao');
+    expect(a.urlCanonical).toBe(
+      'https://carreiras.iel.org.br/DF/vaga/1001/estagiario-em-administracao',
+    );
     expect(a.title).toBe('Estagiário em Administração');
     expect(a.company).toBe('Confederação Exemplo');
     expect(a.location).toBe('Brasília - DF');
@@ -221,7 +229,10 @@ describe('createIelDfAdapter', () => {
     expect(a.fingerprint).toMatch(/^[a-f0-9]{64}$/);
     expect(a.contentFingerprint).toMatch(/^[a-f0-9]{64}$/);
 
-    const raw2: RawJob = { ...raw, url: 'https://carreiras.iel.org.br/DF/vaga/1001/estagiario-em-administracao?fbclid=x' };
+    const raw2: RawJob = {
+      ...raw,
+      url: 'https://carreiras.iel.org.br/DF/vaga/1001/estagiario-em-administracao?fbclid=x',
+    };
     expect(adapter.normalize(raw2).fingerprint).toBe(a.fingerprint);
   });
 
@@ -363,9 +374,11 @@ describe('createIelDfAdapter', () => {
   });
 
   it('HTML inesperado (sem marcadores de listagem) => SOURCE_PARSE_FAILED', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      htmlResponse('<html><body><h1>Login</h1><form>Entre</form></body></html>'),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        htmlResponse('<html><body><h1>Login</h1><form>Entre</form></body></html>'),
+      );
     const adapter = createIelDfAdapter({ fetchImpl: fetchMock as unknown as typeof fetch });
 
     await expect(adapter.discover({ keywords: ['dev'] }, makeCtx())).rejects.toMatchObject({

@@ -9,7 +9,13 @@ export interface PlatformSessionServiceDeps {
   clock: () => Date;
 }
 
-export const PlatformSessionStatusSchema = z.enum(['unknown', 'valid', 'expired', 'locked', 'error']);
+export const PlatformSessionStatusSchema = z.enum([
+  'unknown',
+  'valid',
+  'expired',
+  'locked',
+  'error',
+]);
 
 export const PlatformSessionUpsertSchema = z
   .object({

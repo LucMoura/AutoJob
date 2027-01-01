@@ -2,9 +2,21 @@
  * @autojob/worker — scheduler + consumidores BullMQ (ADR-0003).
  */
 
-export { DISCOVER_QUEUE_NAME, DISCOVER_CONCURRENCY, DISCOVER_DEFAULT_JOB_OPTIONS, DISCOVER_WORKER_OPTIONS, APPLY_QUEUE_NAME, buildDiscoverJobId } from './queues.js';
+export {
+  DISCOVER_QUEUE_NAME,
+  DISCOVER_CONCURRENCY,
+  DISCOVER_DEFAULT_JOB_OPTIONS,
+  DISCOVER_WORKER_OPTIONS,
+  APPLY_QUEUE_NAME,
+  buildDiscoverJobId,
+} from './queues.js';
 export { createDiscoveryHandler, DiscoveryError } from './discovery.js';
-export type { AdapterRegistry, DiscoverJobData, DiscoverJobResult, DiscoveryHandlerDeps } from './discovery.js';
+export type {
+  AdapterRegistry,
+  DiscoverJobData,
+  DiscoverJobResult,
+  DiscoveryHandlerDeps,
+} from './discovery.js';
 export {
   createDiscoverQueue,
   scheduleDiscovery,

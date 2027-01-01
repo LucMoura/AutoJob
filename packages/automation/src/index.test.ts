@@ -26,7 +26,9 @@ describe('normalizeWhitespace', () => {
 
 describe('stripAccents', () => {
   it('remove diacríticos de forma determinística', () => {
-    expect(stripAccents('São Paulo - Desenvolvedor Júnior')).toBe('Sao Paulo - Desenvolvedor Junior');
+    expect(stripAccents('São Paulo - Desenvolvedor Júnior')).toBe(
+      'Sao Paulo - Desenvolvedor Junior',
+    );
   });
 });
 
@@ -127,7 +129,11 @@ describe('computeContentFingerprint (SPEC §5.3)', () => {
   });
 
   it('é puro/determinístico (JS-1)', () => {
-    const input = { title: 'Engenheira de Dados', company: 'Café SA', postedAt: '2026-05-10T00:00:00Z' };
+    const input = {
+      title: 'Engenheira de Dados',
+      company: 'Café SA',
+      postedAt: '2026-05-10T00:00:00Z',
+    };
     expect(computeContentFingerprint(input)).toBe(computeContentFingerprint({ ...input }));
   });
 });

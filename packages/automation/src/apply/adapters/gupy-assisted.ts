@@ -4,7 +4,14 @@ import type { ConfirmationResult, Evidence } from '@autojob/shared';
 import { captureEvidence as captureEvidenceHelper, captureEvidenceSafe } from '../evidence.js';
 import { detectApplyState } from '../detect.js';
 import { closePersistentContextSafely, openPersistentContext } from '../session.js';
-import type { ApplyAdapter, ApplyAnswer, ApplyContext, ApplyProfile, ApplyState, ValidationResult } from '../types.js';
+import type {
+  ApplyAdapter,
+  ApplyAnswer,
+  ApplyContext,
+  ApplyProfile,
+  ApplyState,
+  ValidationResult,
+} from '../types.js';
 import type { PersistentSession } from '../session.js';
 import { AssistedManualActionRequiredError, ASSISTED_MANUAL_REQUIRED } from './generic-assisted.js';
 
@@ -58,7 +65,10 @@ function normalizeText(value: string): string {
     .trim();
 }
 
-function markerMatches(content: string, marker: string | RegExp): { matched: boolean; snippet?: string } {
+function markerMatches(
+  content: string,
+  marker: string | RegExp,
+): { matched: boolean; snippet?: string } {
   if (marker instanceof RegExp) {
     const m = content.match(marker);
     return m ? { matched: true, snippet: m[0].slice(0, 200) } : { matched: false };
@@ -104,7 +114,8 @@ class GupyAssistedApplyAdapter implements ApplyAdapter {
     this.ctx = ctx;
     const targetUrl = ctx.job.urlCanonical;
     const allowed =
-      this.canHandle(targetUrl) || (this.options.allowLocalFixtureUrls === true && isLocalFixtureUrl(targetUrl));
+      this.canHandle(targetUrl) ||
+      (this.options.allowLocalFixtureUrls === true && isLocalFixtureUrl(targetUrl));
     if (!allowed) {
       throw new Error(`gupy-assisted adapter só suporta URLs da Gupy (gupy.io): ${targetUrl}`);
     }
@@ -174,8 +185,7 @@ class GupyAssistedApplyAdapter implements ApplyAdapter {
       issues: [
         {
           field: '_form',
-          message:
-            `${ASSISTED_MANUAL_REQUIRED}: validação/submissão automática não suportada no adaptador Gupy assistido. Revise e envie manualmente.`,
+          message: `${ASSISTED_MANUAL_REQUIRED}: validação/submissão automática não suportada no adaptador Gupy assistido. Revise e envie manualmente.`,
         },
       ],
     };
@@ -193,7 +203,11 @@ class GupyAssistedApplyAdapter implements ApplyAdapter {
     const marker = this.options.confirmationMarker;
 
     // Por padrão (sem marker explícito) => NÃO confirma.
-    if (marker === undefined || marker === null || (typeof marker === 'string' && marker.trim() === '')) {
+    if (
+      marker === undefined ||
+      marker === null ||
+      (typeof marker === 'string' && marker.trim() === '')
+    ) {
       const evidence = await captureEvidenceSafe({
         evidenceDir: ctx.evidenceDir,
         label: 'confirmation-not-requested',

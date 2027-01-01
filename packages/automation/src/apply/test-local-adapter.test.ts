@@ -3,11 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { chromium } from 'playwright-core';
-import {
-  createTestLocalApplyAdapter,
-  writeTestLocalFixture,
-  TEST_LOCAL_MARKER,
-} from './index.js';
+import { createTestLocalApplyAdapter, writeTestLocalFixture, TEST_LOCAL_MARKER } from './index.js';
 import type { ApplyContext } from './types.js';
 
 const noopLogger = {
@@ -41,9 +37,7 @@ function makeCtx(baseDir: string, formUrl: string, resumePath: string): ApplyCon
     tailoredResume: { filePath: resumePath, fileHash: 'hash-test', format: 'pdf' },
     platformSessionId: 'session-1',
     evidenceDir: path.join(baseDir, 'evidence'),
-    answers: [
-      { questionPattern: 'mensagem', answer: 'Tenho interesse na vaga.', kind: 'text' },
-    ],
+    answers: [{ questionPattern: 'mensagem', answer: 'Tenho interesse na vaga.', kind: 'text' }],
     timeouts: { navMs: 15_000, actionMs: 10_000, confirmMs: 10_000 },
     logger: noopLogger,
     signal: new AbortController().signal,

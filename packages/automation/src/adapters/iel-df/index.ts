@@ -201,7 +201,9 @@ function extractVagaCode(href: string, block: string): string | undefined {
     if (m?.[1]) return m[1];
   }
   // data attributes no bloco
-  const dataMatch = block.match(/data-(?:codigo|cod|id|vaga-id|vaga|idvaga)\s*=\s*["']?(\d+)["']?/i);
+  const dataMatch = block.match(
+    /data-(?:codigo|cod|id|vaga-id|vaga|idvaga)\s*=\s*["']?(\d+)["']?/i,
+  );
   if (dataMatch?.[1]) return dataMatch[1];
   return undefined;
 }
@@ -255,7 +257,13 @@ function extractLabeledField(window: string, labels: string[]): string | undefin
 
 function extractDateRaw(window: string): string | undefined {
   // dd/mm/yyyy ou yyyy-mm-dd ou dd-mm-yyyy
-  const labeled = extractLabeledField(window, ['data', 'publicacao', 'publicação', 'posted', 'date']);
+  const labeled = extractLabeledField(window, [
+    'data',
+    'publicacao',
+    'publicação',
+    'posted',
+    'date',
+  ]);
   if (labeled) {
     const dm = labeled.match(/(\d{2}[/-]\d{2}[/-]\d{4}|\d{4}-\d{2}-\d{2})/);
     if (dm?.[1]) return dm[1];
@@ -315,7 +323,9 @@ function extractLocation(window: string): string | undefined {
   ]);
   if (labeled) return labeled;
   // Heurística: "Brasília - DF" / "Brasilia/DF"
-  const m = window.match(/>\s*([^<]{2,60}?\s*[-/]\s*(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO))\s*</i);
+  const m = window.match(
+    />\s*([^<]{2,60}?\s*[-/]\s*(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO))\s*</i,
+  );
   if (m?.[1]) {
     const v = normalizeWhitespace(stripTags(m[1]));
     if (v) return v;
@@ -328,7 +338,8 @@ function findCardWindow(html: string, anchorHtml: string, anchorIndex: number): 
   const lookbackStart = Math.max(0, anchorIndex - 1500);
   const prefix = html.slice(lookbackStart, anchorIndex);
   // Procura abertura de container mais próxima que pareça card de vaga
-  const containerRe = /<(?:div|li|article|tr|section)\b[^>]*(?:class="[^"]*(?:vaga|job|card|item|opportunity|oportunidade)[^"]*"|data-(?:codigo|vaga|id)[^>]*)[^>]*>/gi;
+  const containerRe =
+    /<(?:div|li|article|tr|section)\b[^>]*(?:class="[^"]*(?:vaga|job|card|item|opportunity|oportunidade)[^"]*"|data-(?:codigo|vaga|id)[^>]*)[^>]*>/gi;
   let last: RegExpExecArray | null = null;
   let m: RegExpExecArray | null;
   while ((m = containerRe.exec(prefix)) !== null) {
@@ -339,11 +350,13 @@ function findCardWindow(html: string, anchorHtml: string, anchorIndex: number): 
     // fim: limita ao próximo container de vaga/card para não vazar campos do item seguinte.
     const afterAnchor = anchorIndex + anchorHtml.length;
     const tail = html.slice(afterAnchor, Math.min(html.length, afterAnchor + 3000));
-    const nextCardRe = /<(?:div|li|article|tr|section)\b[^>]*(?:class="[^"]*(?:vaga|job|card|item|opportunity|oportunidade)[^"]*"|data-(?:codigo|vaga|id)[^>]*)[^>]*>/i;
+    const nextCardRe =
+      /<(?:div|li|article|tr|section)\b[^>]*(?:class="[^"]*(?:vaga|job|card|item|opportunity|oportunidade)[^"]*"|data-(?:codigo|vaga|id)[^>]*)[^>]*>/i;
     const next = tail.match(nextCardRe);
-    const end = next && next.index !== undefined
-      ? Math.min(html.length, afterAnchor + next.index)
-      : Math.min(html.length, afterAnchor + 2000);
+    const end =
+      next && next.index !== undefined
+        ? Math.min(html.length, afterAnchor + next.index)
+        : Math.min(html.length, afterAnchor + 2000);
     return html.slice(containerStart, end);
   }
   return pickMetaNear(html, anchorIndex, anchorHtml.length);
@@ -366,11 +379,7 @@ function parseJsonLdJobs(html: string, baseUrl: string): IelRawPayload[] {
   return results;
 }
 
-function collectJsonLdJobPostings(
-  node: unknown,
-  baseUrl: string,
-  out: IelRawPayload[],
-): void {
+function collectJsonLdJobPostings(node: unknown, baseUrl: string, out: IelRawPayload[]): void {
   if (Array.isArray(node)) {
     for (const item of node) collectJsonLdJobPostings(item, baseUrl, out);
     return;
@@ -396,7 +405,9 @@ function collectJsonLdJobPostings(
 
   const title = asString(rec['title']) ?? asString(rec['name']);
   const urlRaw = asString(rec['url']) ?? asString(rec['sameAs']);
-  const idRaw = asString(rec['identifier']) ?? (asRecord(rec['identifier']) ? asString(asRecord(rec['identifier'])?.['value']) : undefined);
+  const idRaw =
+    asString(rec['identifier']) ??
+    (asRecord(rec['identifier']) ? asString(asRecord(rec['identifier'])?.['value']) : undefined);
   const hiring = asRecord(rec['hiringOrganization']);
   const company = asString(hiring?.['name']);
   const jobLocation = rec['jobLocation'];
@@ -461,7 +472,9 @@ function parseHtmlCards(html: string, pageUrl: string): IelRawPayload[] {
     if (!looksLikeVagaHref(href)) continue;
 
     const anchorHtml = m[0];
-    const code = extractVagaCode(href, anchorHtml) ?? extractVagaCode(href, pickMetaNear(html, m.index, anchorHtml.length));
+    const code =
+      extractVagaCode(href, anchorHtml) ??
+      extractVagaCode(href, pickMetaNear(html, m.index, anchorHtml.length));
     if (!code) continue;
     if (seen.has(code)) continue;
 
@@ -485,7 +498,9 @@ function parseHtmlCards(html: string, pageUrl: string): IelRawPayload[] {
     const postedAtRaw = extractDateRaw(window);
 
     // Descrição curta se existir no card
-    const descMatch = window.match(/<(?:p|div)[^>]*class="[^"]*(?:descricao|description|resumo|summary)[^"]*"[^>]*>([\s\S]*?)<\/(?:p|div)>/i);
+    const descMatch = window.match(
+      /<(?:p|div)[^>]*class="[^"]*(?:descricao|description|resumo|summary)[^"]*"[^>]*>([\s\S]*?)<\/(?:p|div)>/i,
+    );
     const descriptionRaw = descMatch?.[1] ? stripTags(descMatch[1]) : undefined;
 
     seen.add(code);
@@ -580,7 +595,11 @@ function safeIsoFromRaw(value: string | undefined): string | undefined {
     if (!Number.isNaN(d.getTime())) return d.toISOString();
   }
   // Datetime com timezone explícita (determinístico)
-  if (/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(trimmed)) {
+  if (
+    /^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(
+      trimmed,
+    )
+  ) {
     const d = new Date(trimmed.replace(' ', 'T'));
     if (!Number.isNaN(d.getTime())) return d.toISOString();
   }
@@ -619,7 +638,9 @@ function extractRequirementsText(descriptionText: string): string | undefined {
 function matchesCriteria(job: IelRawPayload, criteria: DiscoverCriteria): boolean {
   const keywords = criteria.keywords.map((k) => k.trim()).filter(Boolean);
   if (keywords.length > 0) {
-    const hay = stripAccents(`${job.title} ${job.company ?? ''} ${job.descriptionRaw ?? ''} ${job.location ?? ''}`).toLowerCase();
+    const hay = stripAccents(
+      `${job.title} ${job.company ?? ''} ${job.descriptionRaw ?? ''} ${job.location ?? ''}`,
+    ).toLowerCase();
     const anyMatch = keywords.some((k) => hay.includes(stripAccents(k).toLowerCase()));
     if (!anyMatch) return false;
   }
@@ -713,7 +734,10 @@ export function createIelDfAdapter(options: IelDfAdapterOptions = {}): JobSource
       const url = page > 1 ? `${listingUrl}?page=${page}` : listingUrl;
       const logger: Logger = ctx.logger;
 
-      logger.info({ adapterId: 'iel-df', taskRunId: ctx.taskRunId, url, uf }, 'iel-df.discover.start');
+      logger.info(
+        { adapterId: 'iel-df', taskRunId: ctx.taskRunId, url, uf },
+        'iel-df.discover.start',
+      );
 
       let response: Response;
       try {

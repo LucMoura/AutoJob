@@ -139,7 +139,9 @@ Requisitos
     expect(loc?.evidence.rule).toContain('R-LOC');
 
     // work_mode pode vir do texto ou campo; não deve duplicar de forma inconsistente
-    const workModes = res.requirements.filter((r) => r.category === 'work_mode' || r.category === 'location');
+    const workModes = res.requirements.filter(
+      (r) => r.category === 'work_mode' || r.category === 'location',
+    );
     expect(workModes.length).toBeGreaterThan(0);
   });
 

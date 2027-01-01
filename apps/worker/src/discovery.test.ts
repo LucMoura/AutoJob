@@ -16,7 +16,15 @@ function makeFakeDb() {
         return null;
       },
       create: async ({ data }: any) => {
-        const row = { id: nextId('src'), createdAt: new Date(), updatedAt: new Date(), lastDiscoveryAt: null, config: {}, enabled: true, ...data };
+        const row = {
+          id: nextId('src'),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          lastDiscoveryAt: null,
+          config: {},
+          enabled: true,
+          ...data,
+        };
         jobSources.push(row);
         return row;
       },
@@ -33,12 +41,16 @@ function makeFakeDb() {
         if (where.fingerprint) return jobs.find((j) => j.fingerprint === where.fingerprint) ?? null;
         if (where.jobSourceId_externalId) {
           const { jobSourceId, externalId } = where.jobSourceId_externalId;
-          return jobs.find((j) => j.jobSourceId === jobSourceId && j.externalId === externalId) ?? null;
+          return (
+            jobs.find((j) => j.jobSourceId === jobSourceId && j.externalId === externalId) ?? null
+          );
         }
         return null;
       },
       create: async ({ data }: any) => {
-        if (jobs.some((j) => j.jobSourceId === data.jobSourceId && j.externalId === data.externalId)) {
+        if (
+          jobs.some((j) => j.jobSourceId === data.jobSourceId && j.externalId === data.externalId)
+        ) {
           const err: any = new Error('P2002');
           err.code = 'P2002';
           err.meta = { target: ['job_source_id', 'external_id'] };
@@ -94,8 +106,22 @@ describe('worker/discovery handler (T-0033)', () => {
   it('descobre, normaliza e persiste jobs (idempotente no segundo run)', async () => {
     const { db, jobs, jobSources } = makeFakeDb();
     const adapter = makeAdapter([
-      { externalId: '1', url: 'https://gupy.io/jobs/1?x=1', title: 'Dev', company: 'Acme', fetchedAt: '2026-01-01T00:00:00Z', payload: { a: 1 } },
-      { externalId: '2', url: 'https://gupy.io/jobs/2', title: 'QA', company: 'Acme', fetchedAt: '2026-01-01T00:00:00Z', payload: { a: 2 } },
+      {
+        externalId: '1',
+        url: 'https://gupy.io/jobs/1?x=1',
+        title: 'Dev',
+        company: 'Acme',
+        fetchedAt: '2026-01-01T00:00:00Z',
+        payload: { a: 1 },
+      },
+      {
+        externalId: '2',
+        url: 'https://gupy.io/jobs/2',
+        title: 'QA',
+        company: 'Acme',
+        fetchedAt: '2026-01-01T00:00:00Z',
+        payload: { a: 2 },
+      },
     ]);
     const handler = createDiscoveryHandler({
       db,
@@ -104,7 +130,14 @@ describe('worker/discovery handler (T-0033)', () => {
     });
 
     const r1 = await handler({ adapterId: 'gupy', criteria: { keywords: ['node'] } });
-    expect(r1).toMatchObject({ adapterId: 'gupy', discovered: 2, created: 2, updated: 0, skipped: 0, failed: 0 });
+    expect(r1).toMatchObject({
+      adapterId: 'gupy',
+      discovered: 2,
+      created: 2,
+      updated: 0,
+      skipped: 0,
+      failed: 0,
+    });
     expect(jobs).toHaveLength(2);
     expect(jobSources).toHaveLength(1);
     expect(jobSources[0].lastDiscoveryAt).toBeInstanceOf(Date);
@@ -118,7 +151,9 @@ describe('worker/discovery handler (T-0033)', () => {
   it('falha com adapter desconhecido', async () => {
     const { db } = makeFakeDb();
     const handler = createDiscoveryHandler({ db, adapters: {} });
-    await expect(handler({ adapterId: 'nope', criteria: { keywords: ['x'] } })).rejects.toMatchObject({
+    await expect(
+      handler({ adapterId: 'nope', criteria: { keywords: ['x'] } }),
+    ).rejects.toMatchObject({
       name: 'DiscoveryError',
       code: 'ADAPTER_NOT_FOUND',
     });
@@ -127,6 +162,8 @@ describe('worker/discovery handler (T-0033)', () => {
   it('valida criteria', async () => {
     const { db } = makeFakeDb();
     const handler = createDiscoveryHandler({ db, adapters: { gupy: () => makeAdapter([]) } });
-    await expect(handler({ adapterId: 'gupy', criteria: { keywords: [] } as any })).rejects.toBeInstanceOf(DiscoveryError);
+    await expect(
+      handler({ adapterId: 'gupy', criteria: { keywords: [] } as any }),
+    ).rejects.toBeInstanceOf(DiscoveryError);
   });
 });

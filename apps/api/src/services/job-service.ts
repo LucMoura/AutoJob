@@ -7,8 +7,17 @@ import {
   type WorkMode as WorkModeType,
   type JobStatus as JobStatusType,
 } from '@autojob/shared';
-import { createGupyAdapter, createIelDfAdapter, createProgramathorAdapter } from '@autojob/automation';
-import type { DiscoverCriteria, JobSourceAdapter, Logger, NormalizedJob } from '@autojob/automation';
+import {
+  createGupyAdapter,
+  createIelDfAdapter,
+  createProgramathorAdapter,
+} from '@autojob/automation';
+import type {
+  DiscoverCriteria,
+  JobSourceAdapter,
+  Logger,
+  NormalizedJob,
+} from '@autojob/automation';
 import { z } from 'zod';
 
 export type Db = PrismaClient;
@@ -42,9 +51,7 @@ export const JobListQuerySchema = z
   .object({
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(20),
-    status: z
-      .enum(['discovered', 'analyzed', 'applied', 'closed', 'stale', 'archived'])
-      .optional(),
+    status: z.enum(['discovered', 'analyzed', 'applied', 'closed', 'stale', 'archived']).optional(),
     sourceId: z.string().uuid().optional(),
     q: z.string().trim().min(1).max(200).optional(),
   })
@@ -135,7 +142,11 @@ export function createJobService({ db, clock, logger, adapters }: JobServiceDeps
         message: 'Adaptador não encontrado',
         statusCode: 404,
         retryable: false,
-        details: { reason: 'ADAPTER_NOT_FOUND', adapterId, supported: Object.keys(registry).sort() },
+        details: {
+          reason: 'ADAPTER_NOT_FOUND',
+          adapterId,
+          supported: Object.keys(registry).sort(),
+        },
       });
     }
     return factory();
@@ -208,7 +219,10 @@ export function createJobService({ db, clock, logger, adapters }: JobServiceDeps
     const rawJobs = await adapter.discover(criteria, ctx);
     const maxResults = criteria.maxResults ?? 200;
     const cappedRawJobs = rawJobs.slice(0, maxResults);
-    const normalizedJobs = cappedRawJobs.map((raw) => ({ raw, normalized: adapter.normalize(raw) }));
+    const normalizedJobs = cappedRawJobs.map((raw) => ({
+      raw,
+      normalized: adapter.normalize(raw),
+    }));
 
     let created = 0;
     let updated = 0;

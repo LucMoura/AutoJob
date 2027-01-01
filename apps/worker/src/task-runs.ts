@@ -217,7 +217,12 @@ export async function finishDiscoverTaskRun(
 
 export function toTaskRunError(err: unknown): TaskRunError {
   if (err && typeof err === 'object') {
-    const anyErr = err as { code?: unknown; message?: unknown; retryable?: unknown; name?: unknown };
+    const anyErr = err as {
+      code?: unknown;
+      message?: unknown;
+      retryable?: unknown;
+      name?: unknown;
+    };
     const code =
       typeof anyErr.code === 'string' && anyErr.code.trim()
         ? anyErr.code

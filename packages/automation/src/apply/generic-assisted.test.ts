@@ -87,7 +87,11 @@ function makeCtx(baseDir: string, url: string): ApplyContext {
       company: 'Empresa Teste',
       externalId: 'ext-1',
     },
-    tailoredResume: { filePath: path.join(baseDir, 'resume.pdf'), fileHash: 'hash-test', format: 'pdf' },
+    tailoredResume: {
+      filePath: path.join(baseDir, 'resume.pdf'),
+      fileHash: 'hash-test',
+      format: 'pdf',
+    },
     platformSessionId: 'session-1',
     evidenceDir: path.join(baseDir, 'evidence'),
     answers: [],

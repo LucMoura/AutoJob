@@ -114,7 +114,10 @@ export function detectApplyStateFromSignals(signals: DetectStateSignals): ApplyS
   }
 
   // Formulário de candidatura
-  if (hasApplyFormSignals(signals.html) || (/<form\b/i.test(signals.html) && anyMatch(haystack, FORM_PATTERNS))) {
+  if (
+    hasApplyFormSignals(signals.html) ||
+    (/<form\b/i.test(signals.html) && anyMatch(haystack, FORM_PATTERNS))
+  ) {
     return 'form';
   }
 

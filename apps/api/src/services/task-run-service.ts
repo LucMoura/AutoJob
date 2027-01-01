@@ -21,12 +21,8 @@ export const TaskRunListQuerySchema = z
   .object({
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(20),
-    status: z
-      .enum(['queued', 'running', 'succeeded', 'failed', 'paused', 'cancelled'])
-      .optional(),
-    queue: z
-      .enum(['discover', 'analyze', 'tailor', 'apply', 'maintenance'])
-      .optional(),
+    status: z.enum(['queued', 'running', 'succeeded', 'failed', 'paused', 'cancelled']).optional(),
+    queue: z.enum(['discover', 'analyze', 'tailor', 'apply', 'maintenance']).optional(),
   })
   .strict();
 
@@ -63,7 +59,11 @@ function toIso(value: Date | string | null | undefined): string | undefined {
 function toTaskRunErrorDto(value: unknown): TaskRunErrorDto | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
   const v = value as Record<string, unknown>;
-  if (typeof v.code !== 'string' || typeof v.message !== 'string' || typeof v.retryable !== 'boolean') {
+  if (
+    typeof v.code !== 'string' ||
+    typeof v.message !== 'string' ||
+    typeof v.retryable !== 'boolean'
+  ) {
     return undefined;
   }
   return { code: v.code, message: v.message, retryable: v.retryable };

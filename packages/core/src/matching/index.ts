@@ -55,7 +55,11 @@ export type {
 } from './taxonomy/skills.js';
 
 export { detectSeniorityLevel, extractRequirements } from './extraction.js';
-export type { ExtractRequirementsOptions, ExtractionJobInput, ExtractionResult } from './extraction.js';
+export type {
+  ExtractRequirementsOptions,
+  ExtractionJobInput,
+  ExtractionResult,
+} from './extraction.js';
 
 export {
   buildMatchResult,

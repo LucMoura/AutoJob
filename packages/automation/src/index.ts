@@ -34,13 +34,21 @@ export {
 } from './normalize.js';
 
 export { createGupyAdapter } from './adapters/gupy/index.js';
-export type { GupyAdapterOptions, CreateGupyAdapterOptions, GupyHealthResult, GupyAdapterWithHealth } from './adapters/gupy/index.js';
+export type {
+  GupyAdapterOptions,
+  CreateGupyAdapterOptions,
+  GupyHealthResult,
+  GupyAdapterWithHealth,
+} from './adapters/gupy/index.js';
 
 export { createIelDfAdapter } from './adapters/iel-df/index.js';
 export type { IelDfAdapterOptions, CreateIelDfAdapterOptions } from './adapters/iel-df/index.js';
 
 export { createProgramathorAdapter } from './adapters/programathor/index.js';
-export type { ProgramathorAdapterOptions, CreateProgramathorAdapterOptions } from './adapters/programathor/index.js';
+export type {
+  ProgramathorAdapterOptions,
+  CreateProgramathorAdapterOptions,
+} from './adapters/programathor/index.js';
 
 // Apply (Playwright) — SPEC-automation-contracts §2
 export type {
@@ -83,4 +91,9 @@ export {
   createGupyAssistedApplyAdapter,
 } from './apply/index.js';
 
-export type { CreateTestLocalApplyAdapterOptions, TestLocalFixture, CreateGenericAssistedApplyAdapterOptions, CreateGupyAssistedApplyAdapterOptions } from './apply/index.js';
+export type {
+  CreateTestLocalApplyAdapterOptions,
+  TestLocalFixture,
+  CreateGenericAssistedApplyAdapterOptions,
+  CreateGupyAssistedApplyAdapterOptions,
+} from './apply/index.js';

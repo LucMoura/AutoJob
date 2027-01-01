@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { analyzeJob, hasApiToken, listJobs, type JobApiItem, type JobAnalysisApiResult } from '../api/client';
+import {
+  analyzeJob,
+  hasApiToken,
+  listJobs,
+  type JobApiItem,
+  type JobAnalysisApiResult,
+} from '../api/client';
 import { formatApiError } from '../api/errors';
 import { Banner, Card, Loading, PageTitle, formatDate } from '../components/Ui';
 
@@ -69,7 +75,6 @@ export function JobsPage() {
 
   useEffect(() => {
     void load(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenOk]);
 
   const onAnalyze = async (jobId: string) => {
@@ -105,7 +110,10 @@ export function JobsPage() {
 
   return (
     <div className="space-y-6">
-      <PageTitle title="Vagas" subtitle="Vagas descobertas. Analise a compatibilidade com seu perfil." />
+      <PageTitle
+        title="Vagas"
+        subtitle="Vagas descobertas. Analise a compatibilidade com seu perfil."
+      />
 
       {actionError && (
         <Banner kind="error" title="Não foi possível analisar a vaga">
@@ -120,7 +128,11 @@ export function JobsPage() {
       )}
 
       {state === 'error' && (
-        <Banner kind="error" title="Não foi possível carregar as vagas" onRetry={() => void load(meta.page)}>
+        <Banner
+          kind="error"
+          title="Não foi possível carregar as vagas"
+          onRetry={() => void load(meta.page)}
+        >
           <p>{error}</p>
         </Banner>
       )}
@@ -189,9 +201,7 @@ export function JobsPage() {
                     </td>
                     <td className="py-2 pr-3 text-slate-700">
                       <div>{scoreText}</div>
-                      {eligibility && (
-                        <div className="text-xs text-slate-500">{eligibility}</div>
-                      )}
+                      {eligibility && <div className="text-xs text-slate-500">{eligibility}</div>}
                     </td>
                     <td className="py-2 pr-3 text-slate-700">{job.location || '—'}</td>
                     <td className="py-2 pr-3 text-slate-600 text-xs whitespace-nowrap">

@@ -40,7 +40,11 @@ export interface ConvertDocxToPdfResult {
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
-function toAppRenderError(message: string, details?: Record<string, unknown>, cause?: unknown): AppError {
+function toAppRenderError(
+  message: string,
+  details?: Record<string, unknown>,
+  cause?: unknown,
+): AppError {
   return new AppError({
     code: ErrorCode.TEMPLATE_RENDER_FAILED,
     message,
@@ -78,7 +82,7 @@ export const defaultSofficeRunner: SofficeRunner = async ({ sofficePath, args, t
           resolve({
             exitCode,
             stdout: typeof stdout === 'string' ? stdout : undefined,
-            stderr: typeof stderr === 'string' ? stderr : (err.message || undefined),
+            stderr: typeof stderr === 'string' ? stderr : err.message || undefined,
             timedOut,
           });
           return;
@@ -107,13 +111,21 @@ export const defaultSofficeRunner: SofficeRunner = async ({ sofficePath, args, t
 
 function assertSafeBaseName(baseName: string): string {
   const trimmed = baseName.trim();
-  if (!trimmed || trimmed === '.' || trimmed === '..' || trimmed.includes('/') || trimmed.includes('\\')) {
+  if (
+    !trimmed ||
+    trimmed === '.' ||
+    trimmed === '..' ||
+    trimmed.includes('/') ||
+    trimmed.includes('\\')
+  ) {
     throw toAppRenderError('Nome base inválido para conversão PDF.', { baseName });
   }
   return trimmed;
 }
 
-export async function convertDocxToPdf(input: ConvertDocxToPdfInput): Promise<ConvertDocxToPdfResult> {
+export async function convertDocxToPdf(
+  input: ConvertDocxToPdfInput,
+): Promise<ConvertDocxToPdfResult> {
   if (!Buffer.isBuffer(input.docxBuffer) || input.docxBuffer.byteLength === 0) {
     throw toAppRenderError('Buffer DOCX inválido para conversão PDF.', {
       reason: 'INVALID_DOCX_BUFFER',
@@ -153,10 +165,14 @@ export async function convertDocxToPdf(input: ConvertDocxToPdfInput): Promise<Co
   try {
     result = await runner({ sofficePath, args, timeoutMs });
   } catch (err) {
-    throw toAppRenderError('Falha ao executar conversão DOCX->PDF.', {
-      reason: 'RUNNER_EXCEPTION',
-      sofficePath,
-    }, err);
+    throw toAppRenderError(
+      'Falha ao executar conversão DOCX->PDF.',
+      {
+        reason: 'RUNNER_EXCEPTION',
+        sofficePath,
+      },
+      err,
+    );
   }
 
   if (result.timedOut) {
@@ -180,10 +196,14 @@ export async function convertDocxToPdf(input: ConvertDocxToPdfInput): Promise<Co
   try {
     pdfBuffer = await readFile(pdfPath);
   } catch (err) {
-    throw toAppRenderError('PDF não foi gerado pela conversão DOCX->PDF.', {
-      reason: 'PDF_NOT_FOUND',
-      pdfPath,
-    }, err);
+    throw toAppRenderError(
+      'PDF não foi gerado pela conversão DOCX->PDF.',
+      {
+        reason: 'PDF_NOT_FOUND',
+        pdfPath,
+      },
+      err,
+    );
   }
 
   if (pdfBuffer.byteLength === 0) {

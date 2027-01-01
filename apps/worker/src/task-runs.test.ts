@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   STALE_TASK_RUN_MS,
   buildWorkerRestartError,
@@ -23,8 +23,10 @@ function makeFakeTaskRunDb(initial: TaskRunRow[] = []) {
         if (where?.status) out = out.filter((r) => r.status === where.status);
         if (Array.isArray(where?.OR)) {
           // Suporta apenas o shape usado pelo recovery.
-          const cutoffHb = where.OR.find((c: any) => c.lastHeartbeatAt?.lt)?.lastHeartbeatAt?.lt as Date | undefined;
-          const cutoffUpd = where.OR.find((c: any) => c.lastHeartbeatAt === null && c.updatedAt?.lt)?.updatedAt?.lt as Date | undefined;
+          const cutoffHb = where.OR.find((c: any) => c.lastHeartbeatAt?.lt)?.lastHeartbeatAt?.lt as
+            Date | undefined;
+          const cutoffUpd = where.OR.find((c: any) => c.lastHeartbeatAt === null && c.updatedAt?.lt)
+            ?.updatedAt?.lt as Date | undefined;
           out = out.filter((r) => {
             const hb = r.lastHeartbeatAt ? new Date(r.lastHeartbeatAt) : null;
             const upd = r.updatedAt ? new Date(r.updatedAt) : null;
@@ -74,7 +76,11 @@ function makeFakeTaskRunDb(initial: TaskRunRow[] = []) {
       update: async ({ where, data }: any) => {
         const idx = rows.findIndex((r) => r.id === where.id);
         if (idx < 0) throw new Error('not found');
-        rows[idx] = { ...rows[idx]!, ...(data as any), updatedAt: (data as any).updatedAt ?? new Date() };
+        rows[idx] = {
+          ...rows[idx]!,
+          ...(data as any),
+          updatedAt: (data as any).updatedAt ?? new Date(),
+        };
         return { ...rows[idx]! };
       },
     },
@@ -143,7 +149,11 @@ describe('worker/task-runs (T-0061 slice 2)', () => {
 
     const staleNoHb = rows.find((r) => r.id === 'tr-stale-no-hb')!;
     expect(staleNoHb.status).toBe('failed');
-    expect(staleNoHb.error).toEqual({ code: 'WORKER_RESTART', message: 'Worker restarted', retryable: true });
+    expect(staleNoHb.error).toEqual({
+      code: 'WORKER_RESTART',
+      message: 'Worker restarted',
+      retryable: true,
+    });
 
     // não mexe em fresh/succeeded
     expect(rows.find((r) => r.id === 'tr-fresh')!.status).toBe('running');
@@ -209,7 +219,11 @@ describe('worker/task-runs (T-0061 slice 2)', () => {
       },
     ]);
 
-    const row = await startDiscoverTaskRun(db, { jobId: 'discover:gupy:repeat', attemptSeq: 1, now: t1 });
+    const row = await startDiscoverTaskRun(db, {
+      jobId: 'discover:gupy:repeat',
+      attemptSeq: 1,
+      now: t1,
+    });
 
     expect(row.id).toBe('tr-existing');
     expect(row.status).toBe('running');
@@ -292,6 +306,10 @@ describe('worker/task-runs (T-0061 slice 2)', () => {
       message: 'm',
       retryable: false,
     });
-    expect(toTaskRunError('oops')).toEqual({ code: 'INTERNAL_ERROR', message: 'Unexpected error', retryable: true });
+    expect(toTaskRunError('oops')).toEqual({
+      code: 'INTERNAL_ERROR',
+      message: 'Unexpected error',
+      retryable: true,
+    });
   });
 });

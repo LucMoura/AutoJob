@@ -91,7 +91,11 @@ function makeCtx(baseDir: string, url: string): ApplyContext {
       company: 'Empresa Gupy',
       externalId: 'gupy-ext-1',
     },
-    tailoredResume: { filePath: path.join(baseDir, 'resume.pdf'), fileHash: 'hash-gupy-test', format: 'pdf' },
+    tailoredResume: {
+      filePath: path.join(baseDir, 'resume.pdf'),
+      fileHash: 'hash-gupy-test',
+      format: 'pdf',
+    },
     platformSessionId: 'session-gupy-1',
     evidenceDir: path.join(baseDir, 'evidence'),
     answers: [],

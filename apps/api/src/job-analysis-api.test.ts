@@ -25,28 +25,56 @@ const PROFILE_ID = '33333333-3333-4333-8333-333333333333';
 
 function makeDraft() {
   const now = '2026-01-01T00:00:00.000Z';
-  const ref = { resumeOriginalId: RESUME_ID, section: 'skills' as const, rawExcerpt: 'Node.js', confidence: 'high' as const };
-  const contactRef = { resumeOriginalId: RESUME_ID, section: 'contact' as const, rawExcerpt: 'Ana', confidence: 'high' as const };
+  const ref = {
+    resumeOriginalId: RESUME_ID,
+    section: 'skills' as const,
+    rawExcerpt: 'Node.js',
+    confidence: 'high' as const,
+  };
+  const contactRef = {
+    resumeOriginalId: RESUME_ID,
+    section: 'contact' as const,
+    rawExcerpt: 'Ana',
+    confidence: 'high' as const,
+  };
   return {
     schemaVersion: '1.0.0',
     parsedResume: {
       schemaVersion: '1.0.0',
       parserVersion: '1.0.0',
-      sourceFile: { path: 'resumes/original/x.pdf', hash: 'abc', mimeType: 'application/pdf', sizeBytes: 10 },
+      sourceFile: {
+        path: 'resumes/original/x.pdf',
+        hash: 'abc',
+        mimeType: 'application/pdf',
+        sizeBytes: 10,
+      },
       parsedAt: now,
       language: 'pt-BR',
       contact: { fullName: 'Ana Silva', email: 'ana@example.com', links: [], refs: [contactRef] },
-      summary: { text: 'Dev backend Node.js', ref: { ...contactRef, section: 'summary', rawExcerpt: 'Dev backend Node.js' } },
+      summary: {
+        text: 'Dev backend Node.js',
+        ref: { ...contactRef, section: 'summary', rawExcerpt: 'Dev backend Node.js' },
+      },
       skills: [
         { name: 'Node.js', nameNormalized: 'nodejs', canonicalName: 'nodejs', refs: [ref] },
-        { name: 'TypeScript', nameNormalized: 'typescript', canonicalName: 'typescript', refs: [ref] },
+        {
+          name: 'TypeScript',
+          nameNormalized: 'typescript',
+          canonicalName: 'typescript',
+          refs: [ref],
+        },
       ],
-      experiences: [{
-        company: 'Acme', role: 'Desenvolvedor Backend', isCurrent: true,
-        startDate: { year: 2021, month: 1, precision: 'month', raw: '01/2021' },
-        bullets: ['APIs Node.js'], skillsMentioned: ['nodejs', 'typescript'],
-        refs: [{ ...ref, section: 'experience', rawExcerpt: 'Acme' }]
-      }],
+      experiences: [
+        {
+          company: 'Acme',
+          role: 'Desenvolvedor Backend',
+          isCurrent: true,
+          startDate: { year: 2021, month: 1, precision: 'month', raw: '01/2021' },
+          bullets: ['APIs Node.js'],
+          skillsMentioned: ['nodejs', 'typescript'],
+          refs: [{ ...ref, section: 'experience', rawExcerpt: 'Acme' }],
+        },
+      ],
       educations: [],
       certifications: [],
       languages: [],
@@ -57,15 +85,64 @@ function makeDraft() {
     },
     review: {
       profile: {
-        fullName: 'Ana Silva', email: 'ana@example.com', phone: undefined, location: undefined, headline: undefined, authorizationStatus: undefined,
-        links: [], editedByUser: false, needsReview: false, decision: 'accepted',
+        fullName: 'Ana Silva',
+        email: 'ana@example.com',
+        phone: undefined,
+        location: undefined,
+        headline: undefined,
+        authorizationStatus: undefined,
+        links: [],
+        editedByUser: false,
+        needsReview: false,
+        decision: 'accepted',
       },
-      summary: { id: '55555555-5555-4555-8555-555555555555', data: { text: 'Dev backend Node.js' }, sourceRefs: [], origin: 'parsed', editedByUser: false, needsReview: false, decision: 'accepted' },
+      summary: {
+        id: '55555555-5555-4555-8555-555555555555',
+        data: { text: 'Dev backend Node.js' },
+        sourceRefs: [],
+        origin: 'parsed',
+        editedByUser: false,
+        needsReview: false,
+        decision: 'accepted',
+      },
       skills: [
-        { id: '66666666-6666-4666-8666-666666666666', data: { name: 'Node.js', nameNormalized: 'nodejs', canonicalName: 'nodejs' }, sourceRefs: [], origin: 'parsed', editedByUser: false, needsReview: false, decision: 'accepted' },
-        { id: '66666666-6666-4666-8666-666666666667', data: { name: 'TypeScript', nameNormalized: 'typescript', canonicalName: 'typescript' }, sourceRefs: [], origin: 'parsed', editedByUser: false, needsReview: false, decision: 'accepted' },
+        {
+          id: '66666666-6666-4666-8666-666666666666',
+          data: { name: 'Node.js', nameNormalized: 'nodejs', canonicalName: 'nodejs' },
+          sourceRefs: [],
+          origin: 'parsed',
+          editedByUser: false,
+          needsReview: false,
+          decision: 'accepted',
+        },
+        {
+          id: '66666666-6666-4666-8666-666666666667',
+          data: { name: 'TypeScript', nameNormalized: 'typescript', canonicalName: 'typescript' },
+          sourceRefs: [],
+          origin: 'parsed',
+          editedByUser: false,
+          needsReview: false,
+          decision: 'accepted',
+        },
       ],
-      experiences: [{ id: '77777777-7777-4777-8777-777777777777', data: { company: 'Acme', role: 'Desenvolvedor Backend', isCurrent: true, startDate: { year: 2021, month: 1, precision: 'month', raw: '01/2021' }, bullets: ['APIs Node.js'], skillsMentioned: ['nodejs', 'typescript'] }, sourceRefs: [], origin: 'parsed', editedByUser: false, needsReview: false, decision: 'accepted' }],
+      experiences: [
+        {
+          id: '77777777-7777-4777-8777-777777777777',
+          data: {
+            company: 'Acme',
+            role: 'Desenvolvedor Backend',
+            isCurrent: true,
+            startDate: { year: 2021, month: 1, precision: 'month', raw: '01/2021' },
+            bullets: ['APIs Node.js'],
+            skillsMentioned: ['nodejs', 'typescript'],
+          },
+          sourceRefs: [],
+          origin: 'parsed',
+          editedByUser: false,
+          needsReview: false,
+          decision: 'accepted',
+        },
+      ],
       educations: [],
       certifications: [],
       languages: [],
@@ -76,12 +153,39 @@ function makeDraft() {
 }
 
 function makeDb(opts?: { resumeStatus?: string; noConfirmedResume?: boolean; job?: any }) {
-  const profiles: any[] = [{ id: PROFILE_ID, fullName: 'Ana', email: 'ana@example.com', location: 'São Paulo, SP', authorizationStatus: 'authorized', createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-01-01T00:00:00Z') }];
-  const resumes: any[] = opts?.noConfirmedResume ? [] : [{
-    id: RESUME_ID, profileId: PROFILE_ID, status: opts?.resumeStatus ?? 'confirmed', filePath: 'resumes/original/x.pdf', rawTextPath: null,
-    mimeType: 'application/pdf', sizeBytes: 10, fileHash: 'abc', parsedData: makeDraft(), parserVersion: '1.0.0', parsedAt: new Date('2026-01-01T00:00:00Z'),
-    reviewRevision: 0, warnings: [], error: null, createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-01-01T00:00:00Z'),
-  }];
+  const profiles: any[] = [
+    {
+      id: PROFILE_ID,
+      fullName: 'Ana',
+      email: 'ana@example.com',
+      location: 'São Paulo, SP',
+      authorizationStatus: 'authorized',
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    },
+  ];
+  const resumes: any[] = opts?.noConfirmedResume
+    ? []
+    : [
+        {
+          id: RESUME_ID,
+          profileId: PROFILE_ID,
+          status: opts?.resumeStatus ?? 'confirmed',
+          filePath: 'resumes/original/x.pdf',
+          rawTextPath: null,
+          mimeType: 'application/pdf',
+          sizeBytes: 10,
+          fileHash: 'abc',
+          parsedData: makeDraft(),
+          parserVersion: '1.0.0',
+          parsedAt: new Date('2026-01-01T00:00:00Z'),
+          reviewRevision: 0,
+          warnings: [],
+          error: null,
+          createdAt: new Date('2026-01-01T00:00:00Z'),
+          updatedAt: new Date('2026-01-01T00:00:00Z'),
+        },
+      ];
   const jobs: any[] = [
     opts?.job ?? {
       id: JOB_ID,
@@ -201,7 +305,11 @@ function makeDb(opts?: { resumeStatus?: string; noConfirmedResume?: boolean; job
         return rows[0] ?? null;
       },
       findUnique: async ({ where }: any) => resumes.find((r) => r.id === where.id) ?? null,
-      create: async ({ data }: any) => { const row = { id: nextId(), ...data }; resumes.push(row); return row; },
+      create: async ({ data }: any) => {
+        const row = { id: nextId(), ...data };
+        resumes.push(row);
+        return row;
+      },
       updateMany: async () => ({ count: 0 }),
       update: async ({ where, data }: any) => {
         const idx = resumes.findIndex((r) => r.id === where.id);
@@ -221,7 +329,11 @@ function makeDb(opts?: { resumeStatus?: string; noConfirmedResume?: boolean; job
       },
       findMany: async () => [],
       count: async () => 0,
-      create: async ({ data }: any) => { const row = { id: nextId(), ...data }; jobs.push(row); return row; },
+      create: async ({ data }: any) => {
+        const row = { id: nextId(), ...data };
+        jobs.push(row);
+        return row;
+      },
       update: async ({ where, data }: any) => {
         const idx = jobs.findIndex((j) => j.id === where.id);
         if (idx < 0) throw new Error('job not found');
@@ -238,7 +350,12 @@ function makeDb(opts?: { resumeStatus?: string; noConfirmedResume?: boolean; job
       findUnique: async ({ where }: any) => analyses.find((a) => a.id === where.id) ?? null,
       create: async ({ data }: any) => {
         // enforce unique (jobId, matcherVersion, profileSnapshotHash)
-        const dup = analyses.find((a) => a.jobId === data.jobId && a.matcherVersion === data.matcherVersion && a.profileSnapshotHash === data.profileSnapshotHash);
+        const dup = analyses.find(
+          (a) =>
+            a.jobId === data.jobId &&
+            a.matcherVersion === data.matcherVersion &&
+            a.profileSnapshotHash === data.profileSnapshotHash,
+        );
         if (dup) {
           const err: any = new Error('Unique constraint failed');
           err.code = 'P2002';
@@ -273,7 +390,13 @@ async function makeTestApp(opts?: Parameters<typeof makeDb>[0]) {
     logger,
     clock: () => new Date('2026-01-01T00:00:00.000Z'),
   });
-  return { app, db: state.db, analyses: state.analyses, settingsRows: state.settingsRows, jobs: state.jobs };
+  return {
+    app,
+    db: state.db,
+    analyses: state.analyses,
+    settingsRows: state.settingsRows,
+    jobs: state.jobs,
+  };
 }
 
 describe('job analysis API', () => {
@@ -385,7 +508,8 @@ describe('job analysis API', () => {
         seniorityLevel: null,
         postedAt: null,
         descriptionText: 'Buscamos dev com Node.js e TypeScript. Experiência com APIs.',
-        requirementsText: 'Requisitos obrigatórios: Node.js, TypeScript, Kubernetes. Diferencial: Docker.',
+        requirementsText:
+          'Requisitos obrigatórios: Node.js, TypeScript, Kubernetes. Diferencial: Docker.',
         status: 'discovered',
         rawPayload: {},
         firstSeenAt: new Date('2026-01-01T00:00:00Z'),
@@ -396,12 +520,22 @@ describe('job analysis API', () => {
     });
     // Threshold alto: mesmo um match bom não vira eligible
     settingsRows.push(
-      { key: 'matching.eligible_threshold', value: 100, updatedAt: new Date('2026-01-01T00:00:00Z') },
+      {
+        key: 'matching.eligible_threshold',
+        value: 100,
+        updatedAt: new Date('2026-01-01T00:00:00Z'),
+      },
       { key: 'matching.review_threshold', value: 99, updatedAt: new Date('2026-01-01T00:00:00Z') },
     );
     const { logger } = makeLogger();
     const storageDir = await fs.mkdtemp(path.join(os.tmpdir(), 'autojob-analysis-test-'));
-    const app = createApp({ db, authToken: TOKEN, storageDir, logger, clock: () => new Date('2026-01-01T00:00:00.000Z') });
+    const app = createApp({
+      db,
+      authToken: TOKEN,
+      storageDir,
+      logger,
+      clock: () => new Date('2026-01-01T00:00:00.000Z'),
+    });
 
     const res = await request(app)
       .post(`/api/v1/jobs/${JOB_ID}/analyze`)

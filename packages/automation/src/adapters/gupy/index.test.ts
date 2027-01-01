@@ -37,7 +37,8 @@ const GUPY_FIXTURE = {
       name: 'Desenvolvedor(a) Júnior',
       companyName: 'ACME Tech',
       careerPageUrl: 'https://acme.gupy.io',
-      description: '<p>Vaga para <strong>dev júnior</strong>.</p><p>Requisitos: React e TypeScript</p><p>Benefícios: VR</p>',
+      description:
+        '<p>Vaga para <strong>dev júnior</strong>.</p><p>Requisitos: React e TypeScript</p><p>Benefícios: VR</p>',
       city: 'São Paulo',
       state: 'SP',
       country: 'Brazil',
@@ -82,7 +83,12 @@ describe('createGupyAdapter', () => {
     const ctx = makeCtx();
 
     const jobs = await adapter.discover(
-      { keywords: ['desenvolvedor', 'júnior'], locations: ['São Paulo - SP'], workModes: ['hybrid'], maxResults: 10 },
+      {
+        keywords: ['desenvolvedor', 'júnior'],
+        locations: ['São Paulo - SP'],
+        workModes: ['hybrid'],
+        maxResults: 10,
+      },
       ctx,
     );
 
@@ -288,9 +294,11 @@ describe('createGupyAdapter', () => {
   });
 
   it('JSON inválido => SOURCE_PARSE_FAILED', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response('not-json', { status: 200, headers: { 'content-type': 'application/json' } }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response('not-json', { status: 200, headers: { 'content-type': 'application/json' } }),
+      );
     const adapter = createGupyAdapter({ fetchImpl: fetchMock as unknown as typeof fetch });
 
     await expect(adapter.discover({ keywords: ['dev'] }, makeCtx())).rejects.toMatchObject({
@@ -345,9 +353,11 @@ describe('createGupyAdapter', () => {
     const fetchMock = vi.fn();
     const adapter = createGupyAdapter({ fetchImpl: fetchMock as unknown as typeof fetch });
 
-    await expect(adapter.healthCheck(makeCtx({ signal: controller.signal }))).rejects.toMatchObject({
-      code: ErrorCode.TASK_ABORTED,
-    });
+    await expect(adapter.healthCheck(makeCtx({ signal: controller.signal }))).rejects.toMatchObject(
+      {
+        code: ErrorCode.TASK_ABORTED,
+      },
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -408,7 +418,9 @@ describe('createGupyAdapter', () => {
       fallbackBaseUrl: 'https://fallback.gupy.io/api/job-search/jobs',
     });
 
-    await expect(adapter.discover({ keywords: ['dev'] }, makeCtx({ signal: controller.signal }))).rejects.toMatchObject({
+    await expect(
+      adapter.discover({ keywords: ['dev'] }, makeCtx({ signal: controller.signal })),
+    ).rejects.toMatchObject({
       code: ErrorCode.TASK_ABORTED,
     });
     expect(fetchMock).not.toHaveBeenCalled();

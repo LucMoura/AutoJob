@@ -27,7 +27,10 @@ describe('ApplicationsPage', () => {
 
   it('renderiza lista de candidaturas e estado não confirmado', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(
-      jsonResponse(200, { data: [appItem], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } }),
+      jsonResponse(200, {
+        data: [appItem],
+        meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+      }),
     );
     vi.stubGlobal('fetch', fetchMock);
 
@@ -39,8 +42,12 @@ describe('ApplicationsPage', () => {
 
     expect(await screen.findByText('Rascunho')).toBeInTheDocument();
     expect(screen.getByText('Não confirmada')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: `Confirmar candidatura ${appItem.id}` })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: `Marcar candidatura ${appItem.id} como falha` })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `Confirmar candidatura ${appItem.id}` }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `Marcar candidatura ${appItem.id} como falha` }),
+    ).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/applications?page=1&pageSize=20',
       expect.objectContaining({ method: 'GET' }),
@@ -58,7 +65,10 @@ describe('ApplicationsPage', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
-        jsonResponse(200, { data: [appItem], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } }),
+        jsonResponse(200, {
+          data: [appItem],
+          meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+        }),
       )
       .mockResolvedValueOnce(jsonResponse(200, { data: confirmed }));
     vi.stubGlobal('fetch', fetchMock);
@@ -70,7 +80,9 @@ describe('ApplicationsPage', () => {
     );
 
     await screen.findByText('Rascunho');
-    await userEvent.click(screen.getByRole('button', { name: `Confirmar candidatura ${appItem.id}` }));
+    await userEvent.click(
+      screen.getByRole('button', { name: `Confirmar candidatura ${appItem.id}` }),
+    );
 
     expect(await screen.findByText('Enviada')).toBeInTheDocument();
     expect(screen.getByText('Confirmada')).toBeInTheDocument();
@@ -84,7 +96,10 @@ describe('ApplicationsPage', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
-        jsonResponse(200, { data: [appItem], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } }),
+        jsonResponse(200, {
+          data: [appItem],
+          meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+        }),
       )
       .mockResolvedValueOnce(jsonResponse(200, { data: failed }));
     vi.stubGlobal('fetch', fetchMock);
@@ -96,7 +111,9 @@ describe('ApplicationsPage', () => {
     );
 
     await screen.findByText('Rascunho');
-    await userEvent.click(screen.getByRole('button', { name: `Marcar candidatura ${appItem.id} como falha` }));
+    await userEvent.click(
+      screen.getByRole('button', { name: `Marcar candidatura ${appItem.id} como falha` }),
+    );
 
     // status badge (span) shows "Falhou"; button label is also "Falhou"
     expect(await screen.findByText('Falhou', { selector: 'span.inline-flex' })).toBeInTheDocument();
@@ -104,9 +121,11 @@ describe('ApplicationsPage', () => {
   });
 
   it('mostra estado vazio quando não há candidaturas', async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(
-      jsonResponse(200, { data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 1 } }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(200, { data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 1 } }),
+      );
     vi.stubGlobal('fetch', fetchMock);
 
     render(

@@ -26,22 +26,47 @@ const ANALYSIS_ID = '44444444-4444-4444-8444-444444444444';
 
 function makeDraft() {
   const now = '2026-01-01T00:00:00.000Z';
-  const ref = { resumeOriginalId: RESUME_ID, section: 'skills' as const, rawExcerpt: 'Node.js', confidence: 'high' as const };
-  const contactRef = { resumeOriginalId: RESUME_ID, section: 'contact' as const, rawExcerpt: 'Ana', confidence: 'high' as const };
+  const ref = {
+    resumeOriginalId: RESUME_ID,
+    section: 'skills' as const,
+    rawExcerpt: 'Node.js',
+    confidence: 'high' as const,
+  };
+  const contactRef = {
+    resumeOriginalId: RESUME_ID,
+    section: 'contact' as const,
+    rawExcerpt: 'Ana',
+    confidence: 'high' as const,
+  };
   return {
     schemaVersion: '1.0.0',
     parsedResume: {
       schemaVersion: '1.0.0',
       parserVersion: '1.0.0',
-      sourceFile: { path: 'resumes/original/x.pdf', hash: 'abc', mimeType: 'application/pdf', sizeBytes: 10 },
+      sourceFile: {
+        path: 'resumes/original/x.pdf',
+        hash: 'abc',
+        mimeType: 'application/pdf',
+        sizeBytes: 10,
+      },
       parsedAt: now,
       language: 'pt-BR',
       contact: { fullName: 'Ana Silva', email: 'ana@example.com', links: [], refs: [contactRef] },
-      summary: { text: 'Dev backend', ref: { ...contactRef, section: 'summary', rawExcerpt: 'Dev backend' } },
+      summary: {
+        text: 'Dev backend',
+        ref: { ...contactRef, section: 'summary', rawExcerpt: 'Dev backend' },
+      },
       skills: [{ name: 'Node.js', nameNormalized: 'nodejs', refs: [ref] }],
-      experiences: [{
-        company: 'Acme', role: 'Dev', isCurrent: true, bullets: ['Fez APIs'], skillsMentioned: ['nodejs'], refs: [{ ...ref, section: 'experience', rawExcerpt: 'Acme' }]
-      }],
+      experiences: [
+        {
+          company: 'Acme',
+          role: 'Dev',
+          isCurrent: true,
+          bullets: ['Fez APIs'],
+          skillsMentioned: ['nodejs'],
+          refs: [{ ...ref, section: 'experience', rawExcerpt: 'Acme' }],
+        },
+      ],
       educations: [],
       certifications: [],
       languages: [],
@@ -52,12 +77,54 @@ function makeDraft() {
     },
     review: {
       profile: {
-        fullName: 'Ana Silva', email: 'ana@example.com', phone: undefined, location: undefined, headline: undefined, authorizationStatus: undefined,
-        links: [], editedByUser: false, needsReview: false, decision: 'accepted',
+        fullName: 'Ana Silva',
+        email: 'ana@example.com',
+        phone: undefined,
+        location: undefined,
+        headline: undefined,
+        authorizationStatus: undefined,
+        links: [],
+        editedByUser: false,
+        needsReview: false,
+        decision: 'accepted',
       },
-      summary: { id: '55555555-5555-4555-8555-555555555555', data: { text: 'Dev backend' }, sourceRefs: [], origin: 'parsed', editedByUser: false, needsReview: false, decision: 'accepted' },
-      skills: [{ id: '66666666-6666-4666-8666-666666666666', data: { name: 'Node.js', nameNormalized: 'nodejs' }, sourceRefs: [], origin: 'parsed', editedByUser: false, needsReview: false, decision: 'accepted' }],
-      experiences: [{ id: '77777777-7777-4777-8777-777777777777', data: { company: 'Acme', role: 'Dev', isCurrent: true, bullets: ['Fez APIs'], skillsMentioned: ['nodejs'] }, sourceRefs: [], origin: 'parsed', editedByUser: false, needsReview: false, decision: 'accepted' }],
+      summary: {
+        id: '55555555-5555-4555-8555-555555555555',
+        data: { text: 'Dev backend' },
+        sourceRefs: [],
+        origin: 'parsed',
+        editedByUser: false,
+        needsReview: false,
+        decision: 'accepted',
+      },
+      skills: [
+        {
+          id: '66666666-6666-4666-8666-666666666666',
+          data: { name: 'Node.js', nameNormalized: 'nodejs' },
+          sourceRefs: [],
+          origin: 'parsed',
+          editedByUser: false,
+          needsReview: false,
+          decision: 'accepted',
+        },
+      ],
+      experiences: [
+        {
+          id: '77777777-7777-4777-8777-777777777777',
+          data: {
+            company: 'Acme',
+            role: 'Dev',
+            isCurrent: true,
+            bullets: ['Fez APIs'],
+            skillsMentioned: ['nodejs'],
+          },
+          sourceRefs: [],
+          origin: 'parsed',
+          editedByUser: false,
+          needsReview: false,
+          decision: 'accepted',
+        },
+      ],
       educations: [],
       certifications: [],
       languages: [],
@@ -68,28 +135,40 @@ function makeDraft() {
 }
 
 function makeDb(opts?: { resumeStatus?: string }) {
-  const profiles: any[] = [{ id: PROFILE_ID, fullName: 'Ana', email: 'ana@example.com', createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-01-01T00:00:00Z') }];
-  const resumes: any[] = [{
-    id: RESUME_ID, profileId: PROFILE_ID, status: opts?.resumeStatus ?? 'confirmed', filePath: 'resumes/original/x.pdf', rawTextPath: null,
-    mimeType: 'application/pdf', sizeBytes: 10, sha256: 'abc', parsedData: makeDraft(), parserVersion: '1.0.0', parsedAt: new Date('2026-01-01T00:00:00Z'),
-    reviewRevision: 0, warnings: [], error: null, createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-01-01T00:00:00Z'),
-  }];
-  const jobs: any[] = [{ id: JOB_ID, jobSourceId: 'src-1', title: 'Dev', company: 'Acme', status: 'discovered' }];
+  const profiles: any[] = [
+    {
+      id: PROFILE_ID,
+      fullName: 'Ana',
+      email: 'ana@example.com',
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    },
+  ];
+  const resumes: any[] = [
+    {
+      id: RESUME_ID,
+      profileId: PROFILE_ID,
+      status: opts?.resumeStatus ?? 'confirmed',
+      filePath: 'resumes/original/x.pdf',
+      rawTextPath: null,
+      mimeType: 'application/pdf',
+      sizeBytes: 10,
+      sha256: 'abc',
+      parsedData: makeDraft(),
+      parserVersion: '1.0.0',
+      parsedAt: new Date('2026-01-01T00:00:00Z'),
+      reviewRevision: 0,
+      warnings: [],
+      error: null,
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    },
+  ];
+  const jobs: any[] = [
+    { id: JOB_ID, jobSourceId: 'src-1', title: 'Dev', company: 'Acme', status: 'discovered' },
+  ];
   const analyses: any[] = [];
   const tailored: any[] = [];
-
-  function matchWhere(row: any, where: any): boolean {
-    if (!where) return true;
-    for (const [k, v] of Object.entries(where)) {
-      if (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date)) {
-        // handle NOT
-        if ('not' in (v as any) || 'NOT' in (v as any)) return false;
-        continue;
-      }
-      if (row[k] !== v) return false;
-    }
-    return true;
-  }
 
   const db: any = {
     $queryRaw: async () => 1,
@@ -111,11 +190,29 @@ function makeDb(opts?: { resumeStatus?: string }) {
         }
         return rows[0] ?? null;
       },
-      create: async ({ data }: any) => { const row = { id: data.id ?? PROFILE_ID, createdAt: new Date(), updatedAt: new Date(), ...data }; profiles.push(row); return row; },
-      update: async ({ where, data }: any) => { const i = profiles.findIndex(p=>p.id===where.id); profiles[i] = {...profiles[i], ...data}; return profiles[i]; },
+      create: async ({ data }: any) => {
+        const row = {
+          id: data.id ?? PROFILE_ID,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          ...data,
+        };
+        profiles.push(row);
+        return row;
+      },
+      update: async ({ where, data }: any) => {
+        const i = profiles.findIndex((p) => p.id === where.id);
+        profiles[i] = { ...profiles[i], ...data };
+        return profiles[i];
+      },
     },
     resumeOriginal: {
-      findFirst: async ({ where }: any) => resumes.find((r) => (!where?.id || r.id === where.id) && (!where?.profileId || r.profileId === where.profileId)) ?? null,
+      findFirst: async ({ where }: any) =>
+        resumes.find(
+          (r) =>
+            (!where?.id || r.id === where.id) &&
+            (!where?.profileId || r.profileId === where.profileId),
+        ) ?? null,
       findUnique: async ({ where }: any) => resumes.find((r) => r.id === where.id) ?? null,
       count: async () => resumes.length,
       findMany: async () => resumes,
@@ -125,28 +222,87 @@ function makeDb(opts?: { resumeStatus?: string }) {
     },
     jobAnalysis: {
       findUnique: async ({ where }: any) => analyses.find((a) => a.id === where.id) ?? null,
-      findFirst: async ({ where }: any) => analyses.find((a) => (!where?.jobId || a.jobId === where.jobId) && (!where?.matcherVersion || a.matcherVersion === where.matcherVersion) && (!where?.profileSnapshotHash || a.profileSnapshotHash === where.profileSnapshotHash)) ?? null,
+      findFirst: async ({ where }: any) =>
+        analyses.find(
+          (a) =>
+            (!where?.jobId || a.jobId === where.jobId) &&
+            (!where?.matcherVersion || a.matcherVersion === where.matcherVersion) &&
+            (!where?.profileSnapshotHash || a.profileSnapshotHash === where.profileSnapshotHash),
+        ) ?? null,
       create: async ({ data }: any) => {
-        const row = { id: data.id ?? ANALYSIS_ID, createdAt: new Date('2026-01-01T00:00:00Z'), ...data };
+        const row = {
+          id: data.id ?? ANALYSIS_ID,
+          createdAt: new Date('2026-01-01T00:00:00Z'),
+          ...data,
+        };
         // enforce unique (jobId, matcherVersion, profileSnapshotHash)
-        const dup = analyses.find((a) => a.jobId === row.jobId && a.matcherVersion === row.matcherVersion && a.profileSnapshotHash === row.profileSnapshotHash);
-        if (dup) { const err: any = new Error('Unique'); err.code = 'P2002'; throw err; }
-        analyses.push(row); return row;
+        const dup = analyses.find(
+          (a) =>
+            a.jobId === row.jobId &&
+            a.matcherVersion === row.matcherVersion &&
+            a.profileSnapshotHash === row.profileSnapshotHash,
+        );
+        if (dup) {
+          const err: any = new Error('Unique');
+          err.code = 'P2002';
+          throw err;
+        }
+        analyses.push(row);
+        return row;
       },
     },
     tailoredResume: {
-      findFirst: async ({ where }: any) => tailored.find((r) => (!where?.id || r.id === where.id) && (!where?.profileId || r.profileId === where.profileId) && (!where?.resumeOriginalId || r.resumeOriginalId === where.resumeOriginalId) && (!where?.jobId || r.jobId === where.jobId) && (!where?.templateVersion || r.templateVersion === where.templateVersion) && (!where?.planHash || r.planHash === where.planHash)) ?? null,
+      findFirst: async ({ where }: any) =>
+        tailored.find(
+          (r) =>
+            (!where?.id || r.id === where.id) &&
+            (!where?.profileId || r.profileId === where.profileId) &&
+            (!where?.resumeOriginalId || r.resumeOriginalId === where.resumeOriginalId) &&
+            (!where?.jobId || r.jobId === where.jobId) &&
+            (!where?.templateVersion || r.templateVersion === where.templateVersion) &&
+            (!where?.planHash || r.planHash === where.planHash),
+        ) ?? null,
       findMany: async ({ where, skip, take }: any) => {
-        let rows = tailored.filter((r) => (!where?.profileId || r.profileId === where.profileId) && (!where?.resumeOriginalId || r.resumeOriginalId === where.resumeOriginalId) && (!where?.jobId || r.jobId === where.jobId) && (!where?.status || r.status === where.status));
-        rows = rows.sort((a,b)=> (b.createdAt?.getTime?.()??0)-(a.createdAt?.getTime?.()??0));
+        let rows = tailored.filter(
+          (r) =>
+            (!where?.profileId || r.profileId === where.profileId) &&
+            (!where?.resumeOriginalId || r.resumeOriginalId === where.resumeOriginalId) &&
+            (!where?.jobId || r.jobId === where.jobId) &&
+            (!where?.status || r.status === where.status),
+        );
+        rows = rows.sort(
+          (a, b) => (b.createdAt?.getTime?.() ?? 0) - (a.createdAt?.getTime?.() ?? 0),
+        );
         return rows.slice(skip ?? 0, (skip ?? 0) + (take ?? rows.length));
       },
-      count: async ({ where }: any) => tailored.filter((r) => (!where?.profileId || r.profileId === where.profileId) && (!where?.resumeOriginalId || r.resumeOriginalId === where.resumeOriginalId) && (!where?.jobId || r.jobId === where.jobId) && (!where?.status || r.status === where.status)).length,
+      count: async ({ where }: any) =>
+        tailored.filter(
+          (r) =>
+            (!where?.profileId || r.profileId === where.profileId) &&
+            (!where?.resumeOriginalId || r.resumeOriginalId === where.resumeOriginalId) &&
+            (!where?.jobId || r.jobId === where.jobId) &&
+            (!where?.status || r.status === where.status),
+        ).length,
       create: async ({ data }: any) => {
-        const dup = tailored.find((r) => r.resumeOriginalId === data.resumeOriginalId && r.jobId === data.jobId && r.templateVersion === data.templateVersion && r.planHash === data.planHash);
-        if (dup) { const err: any = new Error('Unique'); err.code = 'P2002'; throw err; }
-        const row = { createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-01-01T00:00:00Z'), ...data };
-        tailored.push(row); return row;
+        const dup = tailored.find(
+          (r) =>
+            r.resumeOriginalId === data.resumeOriginalId &&
+            r.jobId === data.jobId &&
+            r.templateVersion === data.templateVersion &&
+            r.planHash === data.planHash,
+        );
+        if (dup) {
+          const err: any = new Error('Unique');
+          err.code = 'P2002';
+          throw err;
+        }
+        const row = {
+          createdAt: new Date('2026-01-01T00:00:00Z'),
+          updatedAt: new Date('2026-01-01T00:00:00Z'),
+          ...data,
+        };
+        tailored.push(row);
+        return row;
       },
     },
     $transaction: async (fn: any) => fn(db),
@@ -190,10 +346,22 @@ function baseMatch() {
     schemaVersion: '1.0.0',
     jobId: JOB_ID,
     requirements: [
-      { id: 'req-1', category: 'skill', text: 'Node.js', canonicalValue: 'nodejs', level: 'required' },
+      {
+        id: 'req-1',
+        category: 'skill',
+        text: 'Node.js',
+        canonicalValue: 'nodejs',
+        level: 'required',
+      },
     ],
     matches: [
-      { requirementId: 'req-1', state: 'matched', matchedBy: [{ kind: 'skill', itemId: '66666666-6666-4666-8666-666666666666', evidence: {} }] },
+      {
+        requirementId: 'req-1',
+        state: 'matched',
+        matchedBy: [
+          { kind: 'skill', itemId: '66666666-6666-4666-8666-666666666666', evidence: {} },
+        ],
+      },
     ],
   };
 }
@@ -232,7 +400,6 @@ describe('tailored-resumes API', () => {
     // no pdf requested
     await expect(fs.stat(path.join(path.dirname(abs), 'resume.pdf'))).rejects.toBeTruthy();
   });
-
 
   it('POST returns 409 when CV is not confirmed', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'aj-tailor-'));

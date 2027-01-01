@@ -5,55 +5,174 @@ const JOB_ID = '22222222-2222-4222-8222-222222222222';
 const PROFILE_ID = '33333333-3333-4333-8333-333333333333';
 
 function makeLogger() {
-  const logger: any = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {}, child: () => logger };
+  const logger: any = {
+    info: () => {},
+    warn: () => {},
+    error: () => {},
+    debug: () => {},
+    child: () => logger,
+  };
   return logger;
 }
 
 function makeDraft() {
-  const contactRef = { resumeOriginalId: RESUME_ID, section: 'contact' as const, rawExcerpt: 'Ana', confidence: 'high' as const };
-  const ref = { resumeOriginalId: RESUME_ID, section: 'skills' as const, rawExcerpt: 'Node.js', confidence: 'high' as const };
+  const contactRef = {
+    resumeOriginalId: RESUME_ID,
+    section: 'contact' as const,
+    rawExcerpt: 'Ana',
+    confidence: 'high' as const,
+  };
+  const ref = {
+    resumeOriginalId: RESUME_ID,
+    section: 'skills' as const,
+    rawExcerpt: 'Node.js',
+    confidence: 'high' as const,
+  };
   return {
     schemaVersion: '1.0.0',
     parsedResume: {
-      schemaVersion: '1.0.0', parserVersion: '1.0.0',
-      sourceFile: { path: 'resumes/original/x.pdf', hash: 'abc', mimeType: 'application/pdf', sizeBytes: 10 },
-      parsedAt: '2026-01-01T00:00:00.000Z', language: 'pt-BR',
+      schemaVersion: '1.0.0',
+      parserVersion: '1.0.0',
+      sourceFile: {
+        path: 'resumes/original/x.pdf',
+        hash: 'abc',
+        mimeType: 'application/pdf',
+        sizeBytes: 10,
+      },
+      parsedAt: '2026-01-01T00:00:00.000Z',
+      language: 'pt-BR',
       contact: { fullName: 'Ana Silva', email: 'ana@example.com', links: [], refs: [contactRef] },
-      summary: { text: 'Dev backend', ref: { ...contactRef, section: 'summary', rawExcerpt: 'Dev backend' } },
+      summary: {
+        text: 'Dev backend',
+        ref: { ...contactRef, section: 'summary', rawExcerpt: 'Dev backend' },
+      },
       skills: [{ name: 'Node.js', nameNormalized: 'nodejs', refs: [ref] }],
-      experiences: [{ company: 'Acme', role: 'Dev', isCurrent: true, bullets: ['Fez APIs'], skillsMentioned: ['nodejs'], refs: [{ ...ref, section: 'experience', rawExcerpt: 'Acme' }] }],
-      educations: [], certifications: [], languages: [], projects: [], warnings: [], needsReview: false,
+      experiences: [
+        {
+          company: 'Acme',
+          role: 'Dev',
+          isCurrent: true,
+          bullets: ['Fez APIs'],
+          skillsMentioned: ['nodejs'],
+          refs: [{ ...ref, section: 'experience', rawExcerpt: 'Acme' }],
+        },
+      ],
+      educations: [],
+      certifications: [],
+      languages: [],
+      projects: [],
+      warnings: [],
+      needsReview: false,
       stats: { wordCount: 10, sectionCount: 3 },
     },
     review: {
-      profile: { fullName: 'Ana Silva', email: 'ana@example.com', links: [], editedByUser: false, needsReview: false, decision: 'accepted' },
-      summary: { id: '55555555-5555-4555-8555-555555555555', data: { text: 'Dev backend' }, sourceRefs: [], origin: 'parsed', editedByUser: false, needsReview: false, decision: 'accepted' },
-      skills: [{ id: '66666666-6666-4666-8666-666666666666', data: { name: 'Node.js', nameNormalized: 'nodejs' }, sourceRefs: [], origin: 'parsed', editedByUser: false, needsReview: false, decision: 'accepted' }],
-      experiences: [{ id: '77777777-7777-4777-8777-777777777777', data: { company: 'Acme', role: 'Dev', isCurrent: true, bullets: ['Fez APIs'], skillsMentioned: ['nodejs'] }, sourceRefs: [], origin: 'parsed', editedByUser: false, needsReview: false, decision: 'accepted' }],
-      educations: [], certifications: [], languages: [], projects: [], warningsAcknowledged: true,
+      profile: {
+        fullName: 'Ana Silva',
+        email: 'ana@example.com',
+        links: [],
+        editedByUser: false,
+        needsReview: false,
+        decision: 'accepted',
+      },
+      summary: {
+        id: '55555555-5555-4555-8555-555555555555',
+        data: { text: 'Dev backend' },
+        sourceRefs: [],
+        origin: 'parsed',
+        editedByUser: false,
+        needsReview: false,
+        decision: 'accepted',
+      },
+      skills: [
+        {
+          id: '66666666-6666-4666-8666-666666666666',
+          data: { name: 'Node.js', nameNormalized: 'nodejs' },
+          sourceRefs: [],
+          origin: 'parsed',
+          editedByUser: false,
+          needsReview: false,
+          decision: 'accepted',
+        },
+      ],
+      experiences: [
+        {
+          id: '77777777-7777-4777-8777-777777777777',
+          data: {
+            company: 'Acme',
+            role: 'Dev',
+            isCurrent: true,
+            bullets: ['Fez APIs'],
+            skillsMentioned: ['nodejs'],
+          },
+          sourceRefs: [],
+          origin: 'parsed',
+          editedByUser: false,
+          needsReview: false,
+          decision: 'accepted',
+        },
+      ],
+      educations: [],
+      certifications: [],
+      languages: [],
+      projects: [],
+      warningsAcknowledged: true,
     },
   };
 }
 
 function makeDb() {
-  const profiles: any[] = [{ id: PROFILE_ID, fullName: 'Ana', email: 'ana@example.com', createdAt: new Date(), updatedAt: new Date() }];
-  const resumes: any[] = [{ id: RESUME_ID, profileId: PROFILE_ID, status: 'confirmed', filePath: 'resumes/original/x.pdf', mimeType: 'application/pdf', sizeBytes: 10, parsedData: makeDraft(), parserVersion: '1.0.0', parsedAt: new Date(), reviewRevision: 0, createdAt: new Date(), updatedAt: new Date() }];
+  const profiles: any[] = [
+    {
+      id: PROFILE_ID,
+      fullName: 'Ana',
+      email: 'ana@example.com',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+  ];
+  const resumes: any[] = [
+    {
+      id: RESUME_ID,
+      profileId: PROFILE_ID,
+      status: 'confirmed',
+      filePath: 'resumes/original/x.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: 10,
+      parsedData: makeDraft(),
+      parserVersion: '1.0.0',
+      parsedAt: new Date(),
+      reviewRevision: 0,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+  ];
   const jobs: any[] = [{ id: JOB_ID }];
   const analyses: any[] = [];
   const tailored: any[] = [];
   return {
     $queryRaw: async () => 1,
     profile: { findFirst: async () => profiles[0] ?? null },
-    resumeOriginal: { findFirst: async ({ where }: any) => resumes.find((r) => r.id === where.id && r.profileId === where.profileId) ?? null },
+    resumeOriginal: {
+      findFirst: async ({ where }: any) =>
+        resumes.find((r) => r.id === where.id && r.profileId === where.profileId) ?? null,
+    },
     job: { findUnique: async ({ where }: any) => jobs.find((j) => j.id === where.id) ?? null },
     jobAnalysis: {
       findFirst: async () => null,
       findUnique: async () => null,
-      create: async ({ data }: any) => { const row = { id: '44444444-4444-4444-8444-444444444444', createdAt: new Date(), ...data }; analyses.push(row); return row; },
+      create: async ({ data }: any) => {
+        const row = { id: '44444444-4444-4444-8444-444444444444', createdAt: new Date(), ...data };
+        analyses.push(row);
+        return row;
+      },
     },
     tailoredResume: {
       findFirst: async () => null,
-      create: async ({ data }: any) => { const row = { createdAt: new Date(), updatedAt: new Date(), ...data }; tailored.push(row); return row; },
+      create: async ({ data }: any) => {
+        const row = { createdAt: new Date(), updatedAt: new Date(), ...data };
+        tailored.push(row);
+        return row;
+      },
       count: async () => tailored.length,
       findMany: async () => tailored,
     },
@@ -109,8 +228,24 @@ describe('createTailoredResumeService (integrity fail)', () => {
       match: {
         schemaVersion: '1.0.0',
         jobId: JOB_ID,
-        requirements: [{ id: 'req-1', category: 'skill', text: 'Node.js', canonicalValue: 'nodejs', level: 'required' }],
-        matches: [{ requirementId: 'req-1', state: 'matched', matchedBy: [{ kind: 'skill', itemId: '66666666-6666-4666-8666-666666666666', evidence: {} }] }],
+        requirements: [
+          {
+            id: 'req-1',
+            category: 'skill',
+            text: 'Node.js',
+            canonicalValue: 'nodejs',
+            level: 'required',
+          },
+        ],
+        matches: [
+          {
+            requirementId: 'req-1',
+            state: 'matched',
+            matchedBy: [
+              { kind: 'skill', itemId: '66666666-6666-4666-8666-666666666666', evidence: {} },
+            ],
+          },
+        ],
       },
       format: 'both',
     } as any);

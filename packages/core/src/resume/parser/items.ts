@@ -295,7 +295,12 @@ export function buildExperiences(
     // Bloco órfão (só bullets, sem header/data): continuação evidente da
     // experiência anterior (ex.: linha em branco entre header e bullets no
     // DOCX). Não emitir item inválido (schema exige company/role min 1).
-    if ((company === '' || role === '') && contentSegments.length === 0 && !dateInfo && bullets.length > 0) {
+    if (
+      (company === '' || role === '') &&
+      contentSegments.length === 0 &&
+      !dateInfo &&
+      bullets.length > 0
+    ) {
       const prev = items[items.length - 1];
       const rawExcerpt = ctx.text.slice(
         (nonBlank[0] as TextLine).start,

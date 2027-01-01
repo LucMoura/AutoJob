@@ -84,7 +84,6 @@ export function ControlPage() {
 
   useEffect(() => {
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenOk]);
 
   const runAction = async (name: string, fn: () => Promise<void>) => {
@@ -164,7 +163,9 @@ export function ControlPage() {
     void runAction(`session-${session.adapterId}-${status}`, async () => {
       const saved = await upsertPlatformSession(session.adapterId, { status });
       setSessions((prev) => prev.map((p) => (p.adapterId === saved.adapterId ? saved : p)));
-      setActionNotice(`Sessão "${saved.adapterId}" marcada como ${sessionStatusLabel(status).toLowerCase()}.`);
+      setActionNotice(
+        `Sessão "${saved.adapterId}" marcada como ${sessionStatusLabel(status).toLowerCase()}.`,
+      );
     });
   };
 
@@ -212,7 +213,11 @@ export function ControlPage() {
       )}
 
       {state === 'error' && (
-        <Banner kind="error" title="Não foi possível carregar os controles" onRetry={() => void load()}>
+        <Banner
+          kind="error"
+          title="Não foi possível carregar os controles"
+          onRetry={() => void load()}
+        >
           <p>{error}</p>
         </Banner>
       )}
@@ -238,12 +243,17 @@ export function ControlPage() {
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="rounded-md border border-slate-200 p-3">
-                <p className="text-xs uppercase tracking-wide text-slate-500">Estado da fila apply</p>
+                <p className="text-xs uppercase tracking-wide text-slate-500">
+                  Estado da fila apply
+                </p>
                 <p className="mt-1 text-sm font-medium text-slate-900">
                   {applyPaused ? 'Pausada' : 'Ativa (não pausada)'}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  Filas pausadas: {settings?.apply.pausedQueues.length ? settings.apply.pausedQueues.join(', ') : 'nenhuma'}
+                  Filas pausadas:{' '}
+                  {settings?.apply.pausedQueues.length
+                    ? settings.apply.pausedQueues.join(', ')
+                    : 'nenhuma'}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
@@ -279,7 +289,9 @@ export function ControlPage() {
                     onClick={onToggleKillSwitch}
                     disabled={busyAction !== null}
                     className={`rounded-md px-3 py-1.5 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-50 ${
-                      killSwitchOn ? 'bg-green-700 hover:bg-green-600' : 'bg-red-700 hover:bg-red-600'
+                      killSwitchOn
+                        ? 'bg-green-700 hover:bg-green-600'
+                        : 'bg-red-700 hover:bg-red-600'
                     }`}
                   >
                     {busyAction === 'kill-switch'
@@ -296,7 +308,8 @@ export function ControlPage() {
           <Card>
             <h2 className="text-base font-semibold text-slate-900">Sessões de plataforma</h2>
             <p className="mt-1 text-sm text-slate-600">
-              Registre o estado da sessão por plataforma (ex.: gupy). O worker/automação usa isso como referência operacional.
+              Registre o estado da sessão por plataforma (ex.: gupy). O worker/automação usa isso
+              como referência operacional.
             </p>
 
             <div className="mt-4 overflow-x-auto">
@@ -317,15 +330,25 @@ export function ControlPage() {
                   <tbody>
                     {sessions.map((s) => (
                       <tr key={s.id} className="border-b last:border-0 align-top">
-                        <td className="py-2 pr-3 font-mono text-xs text-slate-800">{s.adapterId}</td>
+                        <td className="py-2 pr-3 font-mono text-xs text-slate-800">
+                          {s.adapterId}
+                        </td>
                         <td className="py-2 pr-3">
-                          <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${sessionStatusClass(s.status)}`}>
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${sessionStatusClass(s.status)}`}
+                          >
                             {sessionStatusLabel(s.status)}
                           </span>
                         </td>
-                        <td className="py-2 pr-3 text-xs text-slate-700 break-all max-w-[260px]">{s.userDataDir}</td>
+                        <td className="py-2 pr-3 text-xs text-slate-700 break-all max-w-[260px]">
+                          {s.userDataDir}
+                        </td>
                         <td className="py-2 pr-3 text-xs text-slate-600 whitespace-nowrap">
-                          {s.lastCheckedAt ? formatDate(s.lastCheckedAt) : <span className="text-slate-400">Não verificada</span>}
+                          {s.lastCheckedAt ? (
+                            formatDate(s.lastCheckedAt)
+                          ) : (
+                            <span className="text-slate-400">Não verificada</span>
+                          )}
                         </td>
                         <td className="py-2 pr-3 text-xs text-slate-700 max-w-[240px]">
                           {s.notes ? s.notes : <span className="text-slate-400">—</span>}

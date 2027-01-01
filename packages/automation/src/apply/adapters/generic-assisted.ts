@@ -4,7 +4,14 @@ import type { ConfirmationResult, Evidence } from '@autojob/shared';
 import { captureEvidence as captureEvidenceHelper, captureEvidenceSafe } from '../evidence.js';
 import { detectApplyState } from '../detect.js';
 import { closePersistentContextSafely, openPersistentContext } from '../session.js';
-import type { ApplyAdapter, ApplyAnswer, ApplyContext, ApplyProfile, ApplyState, ValidationResult } from '../types.js';
+import type {
+  ApplyAdapter,
+  ApplyAnswer,
+  ApplyContext,
+  ApplyProfile,
+  ApplyState,
+  ValidationResult,
+} from '../types.js';
 import type { PersistentSession } from '../session.js';
 
 export const ASSISTED_MANUAL_REQUIRED = 'ASSISTED_MANUAL_REQUIRED';
@@ -52,7 +59,10 @@ function normalizeText(value: string): string {
     .trim();
 }
 
-function markerMatches(content: string, marker: string | RegExp): { matched: boolean; snippet?: string } {
+function markerMatches(
+  content: string,
+  marker: string | RegExp,
+): { matched: boolean; snippet?: string } {
   if (marker instanceof RegExp) {
     const m = content.match(marker);
     return m ? { matched: true, snippet: m[0].slice(0, 200) } : { matched: false };
@@ -169,8 +179,7 @@ class GenericAssistedApplyAdapter implements ApplyAdapter {
       issues: [
         {
           field: '_form',
-          message:
-            `${ASSISTED_MANUAL_REQUIRED}: validação/submissão automática não suportada no adaptador genérico assistido. Revise e envie manualmente.`,
+          message: `${ASSISTED_MANUAL_REQUIRED}: validação/submissão automática não suportada no adaptador genérico assistido. Revise e envie manualmente.`,
         },
       ],
     };
@@ -188,7 +197,11 @@ class GenericAssistedApplyAdapter implements ApplyAdapter {
     const marker = this.options.confirmationMarker;
 
     // Por padrão (sem marker explícito) => NÃO confirma.
-    if (marker === undefined || marker === null || (typeof marker === 'string' && marker.trim() === '')) {
+    if (
+      marker === undefined ||
+      marker === null ||
+      (typeof marker === 'string' && marker.trim() === '')
+    ) {
       const evidence = await captureEvidenceSafe({
         evidenceDir: ctx.evidenceDir,
         label: 'confirmation-not-requested',

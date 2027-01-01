@@ -9,10 +9,7 @@ import { PrismaClient } from '@prisma/client';
 export { PrismaClient };
 export type { Prisma } from '@prisma/client';
 
-export {
-  ensureJobSource,
-  persistNormalizedJob,
-} from './jobs.js';
+export { ensureJobSource, persistNormalizedJob } from './jobs.js';
 export type {
   DbClientLike,
   DbClientOrTx,

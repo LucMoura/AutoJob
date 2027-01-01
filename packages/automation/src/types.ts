@@ -1,9 +1,4 @@
-import type {
-  ContractType,
-  JobSourceKind,
-  SeniorityLevel,
-  WorkMode,
-} from '@autojob/shared';
+import type { ContractType, JobSourceKind, SeniorityLevel, WorkMode } from '@autojob/shared';
 
 /**
  * Logger mínimo (compatível com o wrapper pino do shared). Não logar conteúdo sensível.

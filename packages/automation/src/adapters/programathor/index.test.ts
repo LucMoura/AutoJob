@@ -156,7 +156,9 @@ describe('createProgramathorAdapter', () => {
     expect(first.externalId).toBe('desenvolvedor-frontend-junior-acme-tech-sao-paulo-sp');
     expect(first.title).toBe('Desenvolvedor Frontend Júnior');
     expect(first.company).toBe('ACME Tech');
-    expect(first.url).toBe('https://programathor.com.br/jobs/desenvolvedor-frontend-junior-acme-tech-sao-paulo-sp');
+    expect(first.url).toBe(
+      'https://programathor.com.br/jobs/desenvolvedor-frontend-junior-acme-tech-sao-paulo-sp',
+    );
     expect(first.locationRaw).toBe('São Paulo - SP');
     expect(first.postedAtRaw).toBe('Há 2 dias');
     expect(first.fetchedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
@@ -173,7 +175,9 @@ describe('createProgramathorAdapter', () => {
     expect(second.locationRaw).toBe('Brasília - DF');
     // prefere datetime do <time>
     expect(second.postedAtRaw).toBe('2026-12-20');
-    expect(second.url).toBe('https://programathor.com.br/jobs/estagio-em-desenvolvimento-web-dados-sa-brasilia-df?utm_source=site#apply');
+    expect(second.url).toBe(
+      'https://programathor.com.br/jobs/estagio-em-desenvolvimento-web-dados-sa-brasilia-df?utm_source=site#apply',
+    );
 
     const third = jobs[2] as RawJob;
     expect(third.externalId).toBe('desenvolvedor-backend-pleno-cloud-co-remoto');
@@ -202,10 +206,15 @@ describe('createProgramathorAdapter', () => {
   });
 
   it('filtra por localização e limita maxResults', async () => {
-    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(htmlResponse(PROGRAMATHOR_LISTING_FIXTURE)));
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(() => Promise.resolve(htmlResponse(PROGRAMATHOR_LISTING_FIXTURE)));
     const adapter = createProgramathorAdapter({ fetchImpl: fetchMock as unknown as typeof fetch });
 
-    const brasilia = await adapter.discover({ keywords: [], locations: ['Brasília - DF'] }, makeCtx());
+    const brasilia = await adapter.discover(
+      { keywords: [], locations: ['Brasília - DF'] },
+      makeCtx(),
+    );
     expect(brasilia).toHaveLength(1);
     expect(brasilia[0]?.externalId).toBe('estagio-em-desenvolvimento-web-dados-sa-brasilia-df');
 
@@ -263,7 +272,9 @@ describe('createProgramathorAdapter', () => {
       makeCtx({ config: { useSitemap: true, sitemapUrl: '/custom-sitemap.xml' } }),
     );
 
-    expect((fetchMock.mock.calls[0] as [string])[0]).toBe('https://programathor.com.br/custom-sitemap.xml');
+    expect((fetchMock.mock.calls[0] as [string])[0]).toBe(
+      'https://programathor.com.br/custom-sitemap.xml',
+    );
     expect(jobs).toHaveLength(1);
     expect(jobs[0]?.externalId).toBe('estagio-em-desenvolvimento-web-dados-sa-brasilia-df');
   });
@@ -276,7 +287,8 @@ describe('createProgramathorAdapter', () => {
       url: 'https://programathor.com.br/jobs/desenvolvedor-frontend-junior-acme-tech-sao-paulo-sp?utm_source=google&gclid=abc#apply',
       title: '  Desenvolvedor   Frontend Júnior  ',
       company: '  ACME   Tech  ',
-      descriptionRaw: '<p>Vaga remota.</p><p>Requisitos: React e TypeScript</p><p>Benefícios: VR</p>',
+      descriptionRaw:
+        '<p>Vaga remota.</p><p>Requisitos: React e TypeScript</p><p>Benefícios: VR</p>',
       locationRaw: '  São   Paulo - SP  ',
       postedAtRaw: '2026-12-20',
       fetchedAt: '2026-12-28T00:00:00.000Z',
@@ -288,10 +300,15 @@ describe('createProgramathorAdapter', () => {
     };
 
     const a = adapter.normalize(raw);
-    const b = adapter.normalize({ ...raw, payload: { ...(raw.payload as Record<string, unknown>) } });
+    const b = adapter.normalize({
+      ...raw,
+      payload: { ...(raw.payload as Record<string, unknown>) },
+    });
 
     expect(a).toEqual(b);
-    expect(a.urlCanonical).toBe('https://programathor.com.br/jobs/desenvolvedor-frontend-junior-acme-tech-sao-paulo-sp');
+    expect(a.urlCanonical).toBe(
+      'https://programathor.com.br/jobs/desenvolvedor-frontend-junior-acme-tech-sao-paulo-sp',
+    );
     expect(a.title).toBe('Desenvolvedor Frontend Júnior');
     expect(a.company).toBe('ACME Tech');
     expect(a.location).toBe('São Paulo - SP');
@@ -303,7 +320,10 @@ describe('createProgramathorAdapter', () => {
     expect(a.fingerprint).toMatch(/^[a-f0-9]{64}$/);
     expect(a.contentFingerprint).toMatch(/^[a-f0-9]{64}$/);
 
-    const raw2: RawJob = { ...raw, url: 'https://programathor.com.br/jobs/desenvolvedor-frontend-junior-acme-tech-sao-paulo-sp?fbclid=x' };
+    const raw2: RawJob = {
+      ...raw,
+      url: 'https://programathor.com.br/jobs/desenvolvedor-frontend-junior-acme-tech-sao-paulo-sp?fbclid=x',
+    };
     expect(adapter.normalize(raw2).fingerprint).toBe(a.fingerprint);
   });
 
@@ -322,7 +342,10 @@ describe('createProgramathorAdapter', () => {
     };
 
     const a = adapter.normalize(raw);
-    const b = adapter.normalize({ ...raw, payload: { tags: ['Presencial', 'Estágio'], source: 'html-card' } });
+    const b = adapter.normalize({
+      ...raw,
+      payload: { tags: ['Presencial', 'Estágio'], source: 'html-card' },
+    });
     expect(a).toEqual(b);
     expect(a.seniorityLevel).toBe('intern');
     expect(a.workMode).toBe('onsite');
@@ -404,7 +427,9 @@ describe('createProgramathorAdapter', () => {
   });
 
   it('HTML/shape inesperado => SOURCE_PARSE_FAILED', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(htmlResponse('<html><body><p>ok</p></body></html>'));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(htmlResponse('<html><body><p>ok</p></body></html>'));
     const adapter = createProgramathorAdapter({ fetchImpl: fetchMock as unknown as typeof fetch });
 
     await expect(adapter.discover({ keywords: ['dev'] }, makeCtx())).rejects.toMatchObject({

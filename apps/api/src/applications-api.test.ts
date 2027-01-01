@@ -69,7 +69,7 @@ function makeDb() {
         const row = applications.find((a) => a.id === where.id) ?? null;
         if (!row) return null;
         if (include?.events) {
-          let evs = applicationEvents.filter((e) => e.applicationId === row.id);
+          const evs = applicationEvents.filter((e) => e.applicationId === row.id);
           evs.sort((a, b) => b.id - a.id);
           const take = include.events.take ?? evs.length;
           return { ...row, events: evs.slice(0, take).map((e) => ({ ...e })) };
@@ -98,7 +98,7 @@ function makeDb() {
         rows = rows.slice(skip ?? 0, (skip ?? 0) + (take ?? rows.length));
         return rows.map((row) => {
           if (include?.events) {
-            let evs = applicationEvents.filter((e) => e.applicationId === row.id);
+            const evs = applicationEvents.filter((e) => e.applicationId === row.id);
             evs.sort((a, b2) => b2.id - a.id);
             const t = include.events.take ?? evs.length;
             return { ...row, events: evs.slice(0, t).map((e) => ({ ...e })) };
@@ -156,7 +156,7 @@ function makeDb() {
         return { ...row };
       },
       findMany: async ({ where, orderBy, take }: any) => {
-        let rows = applicationEvents.filter((e) => e.applicationId === where.applicationId);
+        const rows = applicationEvents.filter((e) => e.applicationId === where.applicationId);
         if (orderBy?.id === 'desc') rows.sort((a, b) => b.id - a.id);
         return rows.slice(0, take ?? rows.length).map((e) => ({ ...e }));
       },
@@ -252,13 +252,21 @@ describe('Applications API (T-0054)', () => {
     const badJob = await request(app)
       .post('/api/v1/applications')
       .set('Authorization', `Bearer ${TOKEN}`)
-      .send({ jobId: '00000000-0000-4000-8000-999999999999', tailoredResumeId: tailored.id, mode: 'manual' });
+      .send({
+        jobId: '00000000-0000-4000-8000-999999999999',
+        tailoredResumeId: tailored.id,
+        mode: 'manual',
+      });
     expect(badJob.status).toBe(404);
 
     const badTailored = await request(app)
       .post('/api/v1/applications')
       .set('Authorization', `Bearer ${TOKEN}`)
-      .send({ jobId: job.id, tailoredResumeId: '00000000-0000-4000-8000-999999999999', mode: 'manual' });
+      .send({
+        jobId: job.id,
+        tailoredResumeId: '00000000-0000-4000-8000-999999999999',
+        mode: 'manual',
+      });
     expect(badTailored.status).toBe(404);
   });
 
@@ -293,7 +301,11 @@ describe('Applications API (T-0054)', () => {
     // second app needs different job due unique(jobId,profileId)
     const job2 = { id: '00000000-0000-4000-8000-000000000012', title: 'Dev2', company: 'Acme' };
     fake.jobs.push(job2);
-    const tailored2 = { id: '00000000-0000-4000-8000-000000000021', profileId: fake.profiles[0].id, jobId: job2.id };
+    const tailored2 = {
+      id: '00000000-0000-4000-8000-000000000021',
+      profileId: fake.profiles[0].id,
+      jobId: job2.id,
+    };
     fake.tailoredResumes.push(tailored2);
     await request(app)
       .post('/api/v1/applications')

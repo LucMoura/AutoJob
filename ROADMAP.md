@@ -19,39 +19,41 @@
 - [ ] Validação anti-invenção + testes dedicados (T-0018)
 - [ ] Integração E2E com Postgres real / cobertura AC completa
 
-## Fase 2 — Busca
-- [ ] Framework de JobSourceAdapter
-- [ ] Fonte #1: Gupy (JSON público; fallback SSR + health monitor)
-- [ ] Fonte #2: IEL-DF (SSR público)
-- [ ] Fonte #3: Programathor (SSR + sitemap)
-- [ ] Normalização + dedupe (incluindo cross-source) + persistência
-- [ ] Scheduler/worker BullMQ
+## Fase 2 — Busca (MVP concluída)
+- [x] Framework de JobSourceAdapter
+- [x] Fonte #1: Gupy (JSON público; fallback SSR + health monitor)
+- [x] Fonte #2: IEL-DF (SSR público)
+- [x] Fonte #3: Programathor (SSR + sitemap)
+- [x] Normalização + dedupe (incluindo cross-source) + persistência
+- [x] Scheduler/worker BullMQ (discovery repeatable)
 - [ ] (Fase posterior) GeekHunter, vagas.com; CIEE/Nube/Remotar como assistido/manual
 
-## Fase 3 — Compatibilidade
-- [ ] Taxonomia/sinônimos
-- [ ] Extração de requisitos por regras
-- [ ] Scoring 0–100 + explicação + bloqueadores
-- [ ] Configuração de score mínimo
+## Fase 3 — Compatibilidade (MVP concluída)
+- [x] Taxonomia/sinônimos
+- [x] Extração de requisitos por regras
+- [x] Scoring 0–100 + explicação + bloqueadores
+- [x] Configuração de score mínimo
 
-## Fase 4 — Candidaturas
-- [ ] Framework ApplyAdapter + Playwright
-- [ ] Fluxo assistido de login/sessão
-- [ ] Adaptador de formulário de teste local (prova e2e)
-- [ ] 1 plataforma real suportada (conservadora)
-- [ ] Evidência de confirmação
+## Fase 4 — Candidaturas (MVP parcial)
+- [x] Framework ApplyAdapter + Playwright
+- [x] Fluxo assistido de login/sessão (API/control/worker gate)
+- [x] Adaptador de formulário de teste local (prova e2e)
+- [x] 1 plataforma real suportada (conservadora, assistida: Gupy/generic)
+- [x] Evidência de confirmação (API + modelo)
+- [ ] Integração worker ponta-a-ponta de apply (orquestração completa)
 
-## Fase 5 — Autonomia
-- [ ] Filas completas + retries/backoff + concorrência
-- [ ] Recuperação de stuck tasks / retomada pós-restart
-- [ ] Kill switch / limites / modo aprovação
-- [ ] Docker Compose completo
+## Fase 5 — Autonomia (parcial)
+- [x] Filas/retries/backoff/concurrency para discovery (MVP)
+- [x] Recuperação de stuck tasks / task_run lifecycle (discovery, parcial)
+- [x] Kill switch / pause-resume de apply / limites básicos
+- [x] Docker Compose completo (MVP)
+- [ ] Task_run/wiring completo para apply/maintenance + observabilidade total
 
-## Fase 6 — Dashboard
-- [ ] Indicadores e listas
-- [ ] Atividade em tempo real
-- [ ] Configurações e controle (pausar/retomar)
-- [ ] Histórico de candidaturas com evidência
+## Fase 6 — Dashboard (MVP parcial)
+- [x] Indicadores/listas básicas (jobs, task runs, applications)
+- [ ] Atividade em tempo real (SSE/UI)
+- [x] Configurações e controle (pausar/retomar/kill switch)
+- [x] Histórico de candidaturas com evidência (MVP)
 
 ## Critérios de conclusão (projeto)
 1. Importar currículo real

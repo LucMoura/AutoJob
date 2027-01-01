@@ -107,7 +107,9 @@ function makeDb() {
         if (where.fingerprint) return jobs.find((j) => j.fingerprint === where.fingerprint) ?? null;
         if (where.jobSourceId_externalId) {
           const { jobSourceId, externalId } = where.jobSourceId_externalId;
-          return jobs.find((j) => j.jobSourceId === jobSourceId && j.externalId === externalId) ?? null;
+          return (
+            jobs.find((j) => j.jobSourceId === jobSourceId && j.externalId === externalId) ?? null
+          );
         }
         return null;
       },
@@ -146,7 +148,9 @@ function makeDb() {
         if (where?.jobSourceId) rows = rows.filter((j) => j.jobSourceId === where.jobSourceId);
         if (where?.OR) {
           const q = (where.OR[0]?.title?.contains ?? '').toLowerCase();
-          rows = rows.filter((j) => `${j.title} ${j.company} ${j.descriptionText ?? ''}`.toLowerCase().includes(q));
+          rows = rows.filter((j) =>
+            `${j.title} ${j.company} ${j.descriptionText ?? ''}`.toLowerCase().includes(q),
+          );
         }
         return rows.length;
       },
@@ -157,7 +161,9 @@ function makeDb() {
           err.meta = { target: ['fingerprint'] };
           throw err;
         }
-        if (jobs.some((j) => j.jobSourceId === data.jobSourceId && j.externalId === data.externalId)) {
+        if (
+          jobs.some((j) => j.jobSourceId === data.jobSourceId && j.externalId === data.externalId)
+        ) {
           const err: any = new Error('Unique constraint failed on source+external');
           err.code = 'P2002';
           err.meta = { target: ['job_source_id', 'external_id'] };
@@ -185,7 +191,9 @@ function makeDb() {
   return { db, settingsRows, profiles, resumes, jobSources, jobs };
 }
 
-function makeFakeAdapter(overrides?: Partial<JobSourceAdapter> & { jobs?: RawJob[] }): JobSourceAdapter {
+function makeFakeAdapter(
+  overrides?: Partial<JobSourceAdapter> & { jobs?: RawJob[] },
+): JobSourceAdapter {
   const rawJobs: RawJob[] = overrides?.jobs ?? [
     {
       externalId: 'ext-1',
@@ -547,7 +555,9 @@ describe('Jobs API (T-0032)', () => {
     const { db, jobs, jobSources } = base;
 
     // Pre-create source + existing job (the row that will "win" the race)
-    const source = await db.jobSource.create({ data: { adapterId: 'gupy', name: 'Gupy', kind: 'scraper' } });
+    const source = await db.jobSource.create({
+      data: { adapterId: 'gupy', name: 'Gupy', kind: 'scraper' },
+    });
     const existing = await db.job.create({
       data: {
         jobSourceId: source.id,
@@ -654,8 +664,12 @@ describe('Jobs API (T-0032)', () => {
     const { db, jobs } = base;
 
     // Pre-create source + existing job owning the fingerprint but different source/externalId
-    const sourceA = await db.jobSource.create({ data: { adapterId: 'gupy', name: 'Gupy', kind: 'scraper' } });
-    const sourceB = await db.jobSource.create({ data: { adapterId: 'other', name: 'Other', kind: 'api' } });
+    const sourceA = await db.jobSource.create({
+      data: { adapterId: 'gupy', name: 'Gupy', kind: 'scraper' },
+    });
+    const sourceB = await db.jobSource.create({
+      data: { adapterId: 'other', name: 'Other', kind: 'api' },
+    });
     await db.job.create({
       data: {
         jobSourceId: sourceA.id,
@@ -764,7 +778,9 @@ describe('Jobs API (T-0032)', () => {
     const base = makeDb();
     const { db, jobs } = base;
 
-    const source = await db.jobSource.create({ data: { adapterId: 'gupy', name: 'Gupy', kind: 'scraper' } });
+    const source = await db.jobSource.create({
+      data: { adapterId: 'gupy', name: 'Gupy', kind: 'scraper' },
+    });
     // existing row (same source+externalId) with old fingerprint
     await db.job.create({
       data: {
@@ -790,7 +806,9 @@ describe('Jobs API (T-0032)', () => {
       },
     });
     // another row that owns the "new" fingerprint
-    const otherSource = await db.jobSource.create({ data: { adapterId: 'other', name: 'Other', kind: 'api' } });
+    const otherSource = await db.jobSource.create({
+      data: { adapterId: 'other', name: 'Other', kind: 'api' },
+    });
     await db.job.create({
       data: {
         jobSourceId: otherSource.id,
@@ -886,7 +904,9 @@ describe('Jobs API (T-0032)', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.updated).toBe(1);
     // original row was updated but kept its old fingerprint (degraded safely)
-    const updatedRow = jobs.find((j: any) => j.externalId === 'ext-1' && j.jobSourceId === source.id);
+    const updatedRow = jobs.find(
+      (j: any) => j.externalId === 'ext-1' && j.jobSourceId === source.id,
+    );
     expect(updatedRow.title).toBe('Updated title');
     expect(updatedRow.fingerprint).toBe('fp-old');
     expect(updatedRow.urlCanonical).toBe('https://a/1');

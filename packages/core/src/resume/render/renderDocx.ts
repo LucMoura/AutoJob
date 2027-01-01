@@ -83,7 +83,11 @@ function getSelectedIds(ops: TailoringOperation[], section: ResumeSection): stri
   return uniqueInOrder(out);
 }
 
-function getOrderedIds(ops: TailoringOperation[], section: ResumeSection, selectedIds: string[]): string[] {
+function getOrderedIds(
+  ops: TailoringOperation[],
+  section: ResumeSection,
+  selectedIds: string[],
+): string[] {
   // Usa a última operação de reorder da seção (planner emite uma).
   let ordered: string[] | null = null;
   for (const op of ops) {
@@ -102,7 +106,10 @@ function getOrderedIds(ops: TailoringOperation[], section: ResumeSection, select
   return uniqueInOrder(result);
 }
 
-function getHighlightModes(ops: TailoringOperation[], section: ResumeSection): Map<string, Set<'bold' | 'top-of-section'>> {
+function getHighlightModes(
+  ops: TailoringOperation[],
+  section: ResumeSection,
+): Map<string, Set<'bold' | 'top-of-section'>> {
   const out = new Map<string, Set<'bold' | 'top-of-section'>>();
   for (const op of ops) {
     if (op.op !== 'highlight' || op.section !== section) continue;
@@ -113,7 +120,10 @@ function getHighlightModes(ops: TailoringOperation[], section: ResumeSection): M
   return out;
 }
 
-function getTruncateMaxBullets(ops: TailoringOperation[], section: ResumeSection): Map<string, number> {
+function getTruncateMaxBullets(
+  ops: TailoringOperation[],
+  section: ResumeSection,
+): Map<string, number> {
   const out = new Map<string, number>();
   for (const op of ops) {
     if (op.op !== 'truncate' || op.section !== section) continue;
@@ -123,7 +133,9 @@ function getTruncateMaxBullets(ops: TailoringOperation[], section: ResumeSection
   return out;
 }
 
-function formatPartialDate(date: { raw?: string; year: number; month?: number; day?: number } | undefined): string | undefined {
+function formatPartialDate(
+  date: { raw?: string; year: number; month?: number; day?: number } | undefined,
+): string | undefined {
   if (!date) return undefined;
   // Preserva literal original quando disponível (anti-invenção / sem reescrita).
   if (typeof date.raw === 'string' && date.raw.trim().length > 0) return date.raw;
@@ -159,7 +171,10 @@ function ensureKnownId(section: string, id: string, known: boolean): void {
   });
 }
 
-function pickContact(profile: CanonicalProfileSnapshot, ops: TailoringOperation[]): RenderedContact | undefined {
+function pickContact(
+  profile: CanonicalProfileSnapshot,
+  ops: TailoringOperation[],
+): RenderedContact | undefined {
   const contact = profile.contact;
   if (!contact) return undefined;
   const selected = getSelectedIds(ops, ResumeSection.CONTACT);
@@ -178,7 +193,10 @@ function pickContact(profile: CanonicalProfileSnapshot, ops: TailoringOperation[
   };
 }
 
-function pickSummary(profile: CanonicalProfileSnapshot, ops: TailoringOperation[]): { text: string } | undefined {
+function pickSummary(
+  profile: CanonicalProfileSnapshot,
+  ops: TailoringOperation[],
+): { text: string } | undefined {
   let summaryVariantId: string | null = null;
   for (const op of ops) {
     if (op.op === 'set-summary-variant') summaryVariantId = op.summaryVariantId;
@@ -197,7 +215,10 @@ function pickSummary(profile: CanonicalProfileSnapshot, ops: TailoringOperation[
   return { text: found.text };
 }
 
-function skillIsHighlighted(skillId: string, highlights: Map<string, Set<'bold' | 'top-of-section'>>): boolean {
+function skillIsHighlighted(
+  skillId: string,
+  highlights: Map<string, Set<'bold' | 'top-of-section'>>,
+): boolean {
   const modes = highlights.get(skillId);
   if (!modes) return false;
   // bold explícito; top-of-section já é refletido pela ordem.
@@ -228,7 +249,8 @@ function collectRequiredSkillNormsFromProfileAndOps(
   // Isso é usado apenas para seleção de bullets no truncate (sem inventar texto).
   const highlightedSkillIds = new Set<string>();
   for (const op of ops) {
-    if (op.op === 'highlight' && op.section === ResumeSection.SKILLS) highlightedSkillIds.add(op.itemId);
+    if (op.op === 'highlight' && op.section === ResumeSection.SKILLS)
+      highlightedSkillIds.add(op.itemId);
   }
   const out = new Set<string>();
   for (const skill of profile.skills ?? []) {
@@ -243,7 +265,10 @@ function collectRequiredSkillNormsFromProfileAndOps(
   return out;
 }
 
-function pickExperiences(profile: CanonicalProfileSnapshot, ops: TailoringOperation[]): RenderedExperience[] {
+function pickExperiences(
+  profile: CanonicalProfileSnapshot,
+  ops: TailoringOperation[],
+): RenderedExperience[] {
   const map = asMap<CanonicalExperience>(profile.experiences);
   const selected = getSelectedIds(ops, ResumeSection.EXPERIENCE);
   const ordered = getOrderedIds(ops, ResumeSection.EXPERIENCE, selected);
@@ -261,7 +286,9 @@ function pickExperiences(profile: CanonicalProfileSnapshot, ops: TailoringOperat
     let bullets = originalBullets;
     if (typeof maxBullets === 'number' && originalBullets.length > maxBullets) {
       const indexes = selectBulletIndexes(originalBullets, maxBullets, requiredSkillNorms);
-      bullets = indexes.map((i) => originalBullets[i]).filter((b): b is string => typeof b === 'string');
+      bullets = indexes
+        .map((i) => originalBullets[i])
+        .filter((b): b is string => typeof b === 'string');
     }
     out.push({
       company: item.company,
@@ -269,13 +296,16 @@ function pickExperiences(profile: CanonicalProfileSnapshot, ops: TailoringOperat
       location: item.location,
       dateLabel: formatDateRange(item.startDate, item.endDate, item.isCurrent),
       bullets,
-      highlighted: (highlights.get(id)?.has('bold') ?? false),
+      highlighted: highlights.get(id)?.has('bold') ?? false,
     });
   }
   return out;
 }
 
-function pickEducations(profile: CanonicalProfileSnapshot, ops: TailoringOperation[]): RenderedEducation[] {
+function pickEducations(
+  profile: CanonicalProfileSnapshot,
+  ops: TailoringOperation[],
+): RenderedEducation[] {
   const map = asMap<CanonicalEducation>(profile.educations);
   const selected = getSelectedIds(ops, ResumeSection.EDUCATION);
   const ordered = getOrderedIds(ops, ResumeSection.EDUCATION, selected);
@@ -290,13 +320,16 @@ function pickEducations(profile: CanonicalProfileSnapshot, ops: TailoringOperati
       degree: item.degree,
       fieldOfStudy: item.fieldOfStudy,
       dateLabel: formatDateRange(item.startDate, item.endDate),
-      highlighted: (highlights.get(id)?.has('bold') ?? false),
+      highlighted: highlights.get(id)?.has('bold') ?? false,
     });
   }
   return out;
 }
 
-function pickCertifications(profile: CanonicalProfileSnapshot, ops: TailoringOperation[]): RenderedCertification[] {
+function pickCertifications(
+  profile: CanonicalProfileSnapshot,
+  ops: TailoringOperation[],
+): RenderedCertification[] {
   const map = asMap<CanonicalCertification>(profile.certifications);
   const selected = getSelectedIds(ops, ResumeSection.CERTIFICATION);
   const ordered = getOrderedIds(ops, ResumeSection.CERTIFICATION, selected);
@@ -312,13 +345,16 @@ function pickCertifications(profile: CanonicalProfileSnapshot, ops: TailoringOpe
       issuer: item.issuer,
       dateLabel,
       credentialId: item.credentialId,
-      highlighted: (highlights.get(id)?.has('bold') ?? false),
+      highlighted: highlights.get(id)?.has('bold') ?? false,
     });
   }
   return out;
 }
 
-function pickLanguages(profile: CanonicalProfileSnapshot, ops: TailoringOperation[]): RenderedLanguage[] {
+function pickLanguages(
+  profile: CanonicalProfileSnapshot,
+  ops: TailoringOperation[],
+): RenderedLanguage[] {
   const map = asMap<CanonicalLanguage>(profile.languages);
   const selected = getSelectedIds(ops, ResumeSection.LANGUAGE);
   const ordered = getOrderedIds(ops, ResumeSection.LANGUAGE, selected);
@@ -331,13 +367,16 @@ function pickLanguages(profile: CanonicalProfileSnapshot, ops: TailoringOperatio
     out.push({
       language: item.language,
       proficiency: item.proficiency,
-      highlighted: (highlights.get(id)?.has('bold') ?? false),
+      highlighted: highlights.get(id)?.has('bold') ?? false,
     });
   }
   return out;
 }
 
-function pickProjects(profile: CanonicalProfileSnapshot, ops: TailoringOperation[]): RenderedProject[] {
+function pickProjects(
+  profile: CanonicalProfileSnapshot,
+  ops: TailoringOperation[],
+): RenderedProject[] {
   const map = asMap<CanonicalProject>(profile.projects);
   const selected = getSelectedIds(ops, ResumeSection.PROJECT);
   const ordered = getOrderedIds(ops, ResumeSection.PROJECT, selected);
@@ -353,7 +392,7 @@ function pickProjects(profile: CanonicalProfileSnapshot, ops: TailoringOperation
       url: item.url,
       dateLabel: formatDateRange(item.startDate, item.endDate),
       skillsMentioned: [...(item.skillsMentioned ?? [])],
-      highlighted: (highlights.get(id)?.has('bold') ?? false),
+      highlighted: highlights.get(id)?.has('bold') ?? false,
     });
   }
   return out;

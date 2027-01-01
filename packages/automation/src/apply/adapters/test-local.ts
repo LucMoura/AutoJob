@@ -6,7 +6,14 @@ import type { ConfirmationResult, Evidence } from '@autojob/shared';
 import { captureEvidence as captureEvidenceHelper } from '../evidence.js';
 import { detectApplyState } from '../detect.js';
 import { closePersistentContextSafely, openPersistentContext } from '../session.js';
-import type { ApplyAdapter, ApplyAnswer, ApplyContext, ApplyProfile, ApplyState, ValidationResult } from '../types.js';
+import type {
+  ApplyAdapter,
+  ApplyAnswer,
+  ApplyContext,
+  ApplyProfile,
+  ApplyState,
+  ValidationResult,
+} from '../types.js';
 import type { PersistentSession } from '../session.js';
 
 /** Marcador determinístico usado no HTML e na detecção/canHandle. */
@@ -129,7 +136,11 @@ function matchesPattern(haystack: string, pattern: string): boolean {
 
 function isFileOrMarkerUrl(url: string): boolean {
   const lower = url.toLowerCase();
-  return lower.startsWith('file:') || lower.includes(TEST_LOCAL_MARKER) || lower.includes('test-local-apply');
+  return (
+    lower.startsWith('file:') ||
+    lower.includes(TEST_LOCAL_MARKER) ||
+    lower.includes('test-local-apply')
+  );
 }
 
 class TestLocalApplyAdapter implements ApplyAdapter {
@@ -153,7 +164,9 @@ class TestLocalApplyAdapter implements ApplyAdapter {
     this.ctx = ctx;
     const ctxUserDataDir = (ctx as unknown as { userDataDir?: string }).userDataDir;
     const userDataDir =
-      this.options.userDataDir ?? ctxUserDataDir ?? path.join(ctx.evidenceDir, '..', 'browser-profile');
+      this.options.userDataDir ??
+      ctxUserDataDir ??
+      path.join(ctx.evidenceDir, '..', 'browser-profile');
     this.session = await openPersistentContext({
       userDataDir,
       headless: this.options.headless ?? true,
@@ -209,7 +222,10 @@ class TestLocalApplyAdapter implements ApplyAdapter {
       const coverLetter = page.locator('#coverLetter');
       if (await coverLetter.count()) {
         const label = 'mensagem cover letter carta apresentacao';
-        if (matchesPattern(label, answer.questionPattern) || matchesPattern(answer.questionPattern, 'mensagem')) {
+        if (
+          matchesPattern(label, answer.questionPattern) ||
+          matchesPattern(answer.questionPattern, 'mensagem')
+        ) {
           const current = await coverLetter.inputValue();
           if (!current) await coverLetter.fill(String(answer.answer));
         }
@@ -220,7 +236,9 @@ class TestLocalApplyAdapter implements ApplyAdapter {
       );
       if ((await byName.count()) > 0) {
         const first = byName.first();
-        const tag = await first.evaluate((el) => ((el as unknown as { tagName: string }).tagName ?? '').toLowerCase()).catch(() => '');
+        const tag = await first
+          .evaluate((el) => ((el as unknown as { tagName: string }).tagName ?? '').toLowerCase())
+          .catch(() => '');
         if (tag === 'input' || tag === 'textarea') {
           const current = await first.inputValue().catch(() => '');
           if (!current) await first.fill(String(answer.answer));
@@ -231,7 +249,9 @@ class TestLocalApplyAdapter implements ApplyAdapter {
 
   async attachResume(filePath: string): Promise<void> {
     const page = this.requirePage();
-    const input = page.locator('#resume, input[type="file"][name="resume"], input[type="file"]').first();
+    const input = page
+      .locator('#resume, input[type="file"][name="resume"], input[type="file"]')
+      .first();
     await input.setInputFiles(filePath);
   }
 
@@ -279,7 +299,10 @@ class TestLocalApplyAdapter implements ApplyAdapter {
     // Clica enviar; a navegação para a página de confirmação é esperada (form action local).
     await Promise.all([
       page.waitForURL(/apply-success\.html/i, { timeout: ctx.timeouts.navMs }),
-      page.locator('#submit-application, button[type="submit"], input[type="submit"]').first().click(),
+      page
+        .locator('#submit-application, button[type="submit"], input[type="submit"]')
+        .first()
+        .click(),
     ]);
   }
 
@@ -289,13 +312,23 @@ class TestLocalApplyAdapter implements ApplyAdapter {
     const confirmationLocator = page.locator('[data-testid="application-confirmation"]');
     const successBody = page.locator('[data-autojob-test-local="apply-success"]');
 
-    const isVisible = await confirmationLocator.first().isVisible().catch(() => false);
-    const hasSuccessBody = await successBody.first().isVisible().catch(() => false);
-    const headingText = isVisible ? ((await confirmationLocator.first().textContent()) ?? '').trim() : '';
+    const isVisible = await confirmationLocator
+      .first()
+      .isVisible()
+      .catch(() => false);
+    const hasSuccessBody = await successBody
+      .first()
+      .isVisible()
+      .catch(() => false);
+    const headingText = isVisible
+      ? ((await confirmationLocator.first().textContent()) ?? '').trim()
+      : '';
     const url = page.url();
     const urlLooksLikeSuccess = /apply-success\.html/i.test(url);
 
-    const confirmed = (isVisible && /candidatura enviada com sucesso/i.test(headingText)) || (hasSuccessBody && urlLooksLikeSuccess);
+    const confirmed =
+      (isVisible && /candidatura enviada com sucesso/i.test(headingText)) ||
+      (hasSuccessBody && urlLooksLikeSuccess);
 
     const evidence: Evidence[] = await captureEvidenceHelper({
       evidenceDir: ctx.evidenceDir,

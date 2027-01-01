@@ -4,7 +4,11 @@
  */
 
 import { createHash } from 'node:crypto';
-import { findSkillsInText, getDefaultSkillsTaxonomy, normalizeForMatch } from './taxonomy/skills.js';
+import {
+  findSkillsInText,
+  getDefaultSkillsTaxonomy,
+  normalizeForMatch,
+} from './taxonomy/skills.js';
 import type { SkillsTaxonomy } from './taxonomy/skills.js';
 import type {
   Confidence,
@@ -167,7 +171,9 @@ function collectSectionLines(
     // Fora de seção de requisitos e sem cabeçalho explícito, linhas no corpo são description.
     // Mas se o originBase já é requirements_section, mantemos.
     const origin: RequirementOrigin =
-      originBase === 'requirements_section' || sawSectionHeader ? 'requirements_section' : originBase;
+      originBase === 'requirements_section' || sawSectionHeader
+        ? 'requirements_section'
+        : originBase;
 
     // Se estamos numa seção neutral (benefícios etc), não extraímos requisitos.
     if (currentLevel === 'neutral') continue;
@@ -260,9 +266,18 @@ const EDUCATION_PATTERNS: Array<{ re: RegExp; canonical: string }> = [
   { re: /\b(doutorado|ph\.?\s*d|doctorate)\b/i, canonical: 'phd' },
   { re: /\b(mestrado|master'?s?\s+degree|master)\b/i, canonical: 'master' },
   { re: /\b(mba)\b/i, canonical: 'mba' },
-  { re: /\b(p[oó]s[\s-]?gradua[cç][aã]o|post[\s-]?graduat(?:e|ion)|speciali[sz]ation)\b/i, canonical: 'postgraduate' },
-  { re: /\b(bacharel(?:ado)?|gradua[cç][aã]o|licenciatura|tecn[oó]logo|superior\s+completo|ensino\s+superior|bachelor'?s?\s+degree|bachelor|college\s+degree|university\s+degree|degree)\b/i, canonical: 'bachelor' },
-  { re: /\b(t[eé]cnico|technical\s+degree|ensino\s+m[eé]dio\s+t[eé]cnico)\b/i, canonical: 'technical' },
+  {
+    re: /\b(p[oó]s[\s-]?gradua[cç][aã]o|post[\s-]?graduat(?:e|ion)|speciali[sz]ation)\b/i,
+    canonical: 'postgraduate',
+  },
+  {
+    re: /\b(bacharel(?:ado)?|gradua[cç][aã]o|licenciatura|tecn[oó]logo|superior\s+completo|ensino\s+superior|bachelor'?s?\s+degree|bachelor|college\s+degree|university\s+degree|degree)\b/i,
+    canonical: 'bachelor',
+  },
+  {
+    re: /\b(t[eé]cnico|technical\s+degree|ensino\s+m[eé]dio\s+t[eé]cnico)\b/i,
+    canonical: 'technical',
+  },
 ];
 
 function extractEducation(line: SectionLine): RuleHit | null {
@@ -315,7 +330,9 @@ function extractLanguages(line: SectionLine): RuleHit[] {
   const text = line.text;
   const hasProficiency = PROFICIENCY_RE.test(text);
   const hasLanguageContext =
-    hasProficiency || /\b(idioma|language|l[ií]ngua)\b/i.test(text) || line.origin === 'requirements_section';
+    hasProficiency ||
+    /\b(idioma|language|l[ií]ngua)\b/i.test(text) ||
+    line.origin === 'requirements_section';
 
   if (!hasLanguageContext) return [];
 
@@ -323,7 +340,8 @@ function extractLanguages(line: SectionLine): RuleHit[] {
   for (const def of LANGUAGE_DEFS) {
     if (!def.re.test(text)) continue;
     // Avoid false positive: "português" alone in a generic PT description line (not in requirements section, no proficiency).
-    if (def.canonical === 'portuguese' && !hasProficiency && line.origin !== 'requirements_section') continue;
+    if (def.canonical === 'portuguese' && !hasProficiency && line.origin !== 'requirements_section')
+      continue;
 
     const proficiencyMatch = text.match(PROFICIENCY_RE);
     const canonicalValue = proficiencyMatch
@@ -348,18 +366,42 @@ function extractLanguages(line: SectionLine): RuleHit[] {
 }
 
 const CERT_PATTERNS: Array<{ re: RegExp; canonical: string; label: string }> = [
-  { re: /\bAWS\s+(?:Certified\s+)?(?:Solutions\s+Architect|SAA|Developer|SysOps|Cloud\s+Practitioner)[^,;\n]*/i, canonical: 'aws', label: 'AWS' },
+  {
+    re: /\bAWS\s+(?:Certified\s+)?(?:Solutions\s+Architect|SAA|Developer|SysOps|Cloud\s+Practitioner)[^,;\n]*/i,
+    canonical: 'aws',
+    label: 'AWS',
+  },
   { re: /\bAZ-\d{2,4}\b/i, canonical: 'azure', label: 'Azure' },
-  { re: /\bMicrosoft\s+Certified\b[^,;\n]*/i, canonical: 'microsoft', label: 'Microsoft Certified' },
-  { re: /\b(GCP|Google\s+Cloud\s+(?:Certified|Professional|Associate))\b[^,;\n]*/i, canonical: 'gcp', label: 'GCP' },
+  {
+    re: /\bMicrosoft\s+Certified\b[^,;\n]*/i,
+    canonical: 'microsoft',
+    label: 'Microsoft Certified',
+  },
+  {
+    re: /\b(GCP|Google\s+Cloud\s+(?:Certified|Professional|Associate))\b[^,;\n]*/i,
+    canonical: 'gcp',
+    label: 'GCP',
+  },
   { re: /\bPMP\b/i, canonical: 'pmp', label: 'PMP' },
-  { re: /\b(PSM\s*[I1]|PSPO\s*[I1]|CSM|CSPO|Scrum\s+Master\s+Certified)\b/i, canonical: 'scrum', label: 'Scrum' },
+  {
+    re: /\b(PSM\s*[I1]|PSPO\s*[I1]|CSM|CSPO|Scrum\s+Master\s+Certified)\b/i,
+    canonical: 'scrum',
+    label: 'Scrum',
+  },
   { re: /\bITIL\b(?:\s*v?\d)?/i, canonical: 'itil', label: 'ITIL' },
-  { re: /\b(CISSP|CISM|CompTIA\s+Security\+)\b/i, canonical: 'security-cert', label: 'Security Cert' },
+  {
+    re: /\b(CISSP|CISM|CompTIA\s+Security\+)\b/i,
+    canonical: 'security-cert',
+    label: 'Security Cert',
+  },
   { re: /\b(CCNA|CCNP)\b/i, canonical: 'cisco', label: 'Cisco' },
   { re: /\b(OCP|Oracle\s+Certified)\b[^,;\n]*/i, canonical: 'oracle', label: 'Oracle' },
   { re: /\b(CKA|CKAD|CKS)\b/i, canonical: 'kubernetes-cert', label: 'Kubernetes Cert' },
-  { re: /\bTerraform\s+Associate\b/i, canonical: 'terraform-associate', label: 'Terraform Associate' },
+  {
+    re: /\bTerraform\s+Associate\b/i,
+    canonical: 'terraform-associate',
+    label: 'Terraform Associate',
+  },
   { re: /\b(CFA|CPA-?\s*(?:10|20))\b/i, canonical: 'finance-cert', label: 'Finance Cert' },
   { re: /\b(ISO\s*27001)\b/i, canonical: 'iso-27001', label: 'ISO 27001' },
 ];
@@ -429,7 +471,10 @@ function extractAuthorization(line: SectionLine): RuleHit | null {
 const WORK_MODE_PATTERNS: Array<{ re: RegExp; canonical: string }> = [
   { re: /\b(remoto|remote|home\s*office|trabalho\s+remoto|100%\s*remoto)\b/i, canonical: 'remote' },
   { re: /\b(h[ií]brido|hybrid)\b/i, canonical: 'hybrid' },
-  { re: /\b(presencial|on[\s-]?site|in[\s-]?office|trabalho\s+presencial)\b/i, canonical: 'onsite' },
+  {
+    re: /\b(presencial|on[\s-]?site|in[\s-]?office|trabalho\s+presencial)\b/i,
+    canonical: 'onsite',
+  },
 ];
 
 const LOCATION_CONSTRAINT_RE =
@@ -526,7 +571,10 @@ function pushUnique(
   if (seen.has(idKey)) {
     // Same normalized text produced a different requirement (ex.: mesma string casou 2 categorias).
     // Desambigua de forma determinística incluindo categoria/canonical no hash.
-    const disambiguated = sha256Hex(`${req.id}|${req.category}|${req.canonicalValue ?? ''}`).slice(0, 16);
+    const disambiguated = sha256Hex(`${req.id}|${req.category}|${req.canonicalValue ?? ''}`).slice(
+      0,
+      16,
+    );
     const next = { ...req, id: disambiguated };
     const disKey = `${next.id}|${next.category}|${next.canonicalValue ?? ''}`;
     const disIdKey = `id:${next.id}`;
@@ -683,7 +731,9 @@ export function extractRequirements(
     // Skip if any other rule matched by checking the emitted requirements evidence excerpt/text.
     const normalizedLine = normalizeForMatch(stripBullet(line.text));
     const alreadyCovered = requirements.some(
-      (r) => normalizeForMatch(r.text) === normalizedLine || normalizeForMatch(r.evidence.excerpt) === normalizeForMatch(excerpt(line.text)),
+      (r) =>
+        normalizeForMatch(r.text) === normalizedLine ||
+        normalizeForMatch(r.evidence.excerpt) === normalizeForMatch(excerpt(line.text)),
     );
     if (alreadyCovered) continue;
     if (shouldSkipAsOther(line.text)) continue;
@@ -702,7 +752,9 @@ export function extractRequirements(
   }
 
   // Sinal estruturado: workMode/location do job (quando não extraído do texto).
-  const hasWorkModeReq = requirements.some((r) => r.category === 'work_mode' || r.category === 'location');
+  const hasWorkModeReq = requirements.some(
+    (r) => r.category === 'work_mode' || r.category === 'location',
+  );
   const jobWorkMode = (job.workMode ?? '').toString().trim().toLowerCase();
   if (!hasWorkModeReq && jobWorkMode && jobWorkMode !== 'unknown') {
     const wmMap: Record<string, string> = { remote: 'remote', hybrid: 'hybrid', onsite: 'onsite' };

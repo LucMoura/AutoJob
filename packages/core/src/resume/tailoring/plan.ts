@@ -193,7 +193,10 @@ function computeExperienceRelevance(
   return { matchedRequirementIds, requiredMatchedRequirementIds, relevanceScore: score };
 }
 
-function computeProjectRelevance(project: CanonicalProject, reqs: IndexedRequirement[]): ItemRelevance {
+function computeProjectRelevance(
+  project: CanonicalProject,
+  reqs: IndexedRequirement[],
+): ItemRelevance {
   const matchedRequirementIds: string[] = [];
   const requiredMatchedRequirementIds: string[] = [];
   let score = 0;
@@ -236,8 +239,14 @@ function dateRank(date: { year: number; month?: number; day?: number } | undefin
 }
 
 function compareByEndStartDesc(
-  a: { startDate?: { year: number; month?: number; day?: number }; endDate?: { year: number; month?: number; day?: number } },
-  b: { startDate?: { year: number; month?: number; day?: number }; endDate?: { year: number; month?: number; day?: number } },
+  a: {
+    startDate?: { year: number; month?: number; day?: number };
+    endDate?: { year: number; month?: number; day?: number };
+  },
+  b: {
+    startDate?: { year: number; month?: number; day?: number };
+    endDate?: { year: number; month?: number; day?: number };
+  },
 ): number {
   const endDiff = dateRank(b.endDate) - dateRank(a.endDate);
   if (endDiff !== 0) return endDiff;
@@ -358,14 +367,15 @@ function buildReorderOp(section: ResumeSection, orderedIds: string[]): Tailoring
   return { op: 'reorder', section, orderedIds };
 }
 
-function buildHighlightOp(
-  itemId: string,
-  section: ResumeSection,
-): TailoringOperation {
+function buildHighlightOp(itemId: string, section: ResumeSection): TailoringOperation {
   return { op: 'highlight', itemId, section, mode: 'bold' };
 }
 
-function buildTruncateOp(itemId: string, section: ResumeSection, maxBullets: number): TailoringOperation {
+function buildTruncateOp(
+  itemId: string,
+  section: ResumeSection,
+  maxBullets: number,
+): TailoringOperation {
   return { op: 'truncate', itemId, section, maxBullets };
 }
 
@@ -383,8 +393,9 @@ function hasSkillToken(haystack: string, needle: string): boolean {
   while (pos <= haystack.length - needle.length) {
     const found = haystack.indexOf(needle, pos);
     if (found === -1) return false;
-    const before = found === 0 ? '' : haystack[found - 1] ?? '';
-    const after = found + needle.length >= haystack.length ? '' : haystack[found + needle.length] ?? '';
+    const before = found === 0 ? '' : (haystack[found - 1] ?? '');
+    const after =
+      found + needle.length >= haystack.length ? '' : (haystack[found + needle.length] ?? '');
     const beforeOk = before === '' || !/[a-z0-9]/.test(before);
     const afterOk = after === '' || !/[a-z0-9]/.test(after);
     if (beforeOk && afterOk) return true;
@@ -501,7 +512,12 @@ export function buildTailoringPlan(input: BuildTailoringPlanInput): TailoringPla
     return a.id.localeCompare(b.id);
   });
   if (orderedSkills.length > 0) {
-    operations.push(buildReorderOp(ResumeSection.SKILLS, orderedSkills.map((s) => s.id)));
+    operations.push(
+      buildReorderOp(
+        ResumeSection.SKILLS,
+        orderedSkills.map((s) => s.id),
+      ),
+    );
   }
   // highlight skills required matched/partial
   for (const skill of orderedSkills) {
@@ -543,7 +559,12 @@ export function buildTailoringPlan(input: BuildTailoringPlanInput): TailoringPla
     return a.id.localeCompare(b.id);
   });
   if (orderedExperiences.length > 0) {
-    operations.push(buildReorderOp(ResumeSection.EXPERIENCE, orderedExperiences.map((e) => e.id)));
+    operations.push(
+      buildReorderOp(
+        ResumeSection.EXPERIENCE,
+        orderedExperiences.map((e) => e.id),
+      ),
+    );
   }
   // highlight experiences that satisfy required matched/partial
   for (const exp of orderedExperiences) {
@@ -587,7 +608,12 @@ export function buildTailoringPlan(input: BuildTailoringPlanInput): TailoringPla
     return a.id.localeCompare(b.id);
   });
   if (orderedEducations.length > 0) {
-    operations.push(buildReorderOp(ResumeSection.EDUCATION, orderedEducations.map((e) => e.id)));
+    operations.push(
+      buildReorderOp(
+        ResumeSection.EDUCATION,
+        orderedEducations.map((e) => e.id),
+      ),
+    );
   }
   for (const edu of orderedEducations) {
     if (requiredMatched(eduRelevance.get(edu.id))) {
@@ -609,10 +635,17 @@ export function buildTailoringPlan(input: BuildTailoringPlanInput): TailoringPla
       return a.id.localeCompare(b.id);
     });
     for (const cert of orderedCerts) {
-      operations.push(buildSelectOp(cert.id, ResumeSection.CERTIFICATION, certRelevance.get(cert.id)));
+      operations.push(
+        buildSelectOp(cert.id, ResumeSection.CERTIFICATION, certRelevance.get(cert.id)),
+      );
     }
     if (orderedCerts.length > 0) {
-      operations.push(buildReorderOp(ResumeSection.CERTIFICATION, orderedCerts.map((c) => c.id)));
+      operations.push(
+        buildReorderOp(
+          ResumeSection.CERTIFICATION,
+          orderedCerts.map((c) => c.id),
+        ),
+      );
     }
     for (const cert of orderedCerts) {
       if (requiredMatched(certRelevance.get(cert.id))) {
@@ -673,7 +706,12 @@ export function buildTailoringPlan(input: BuildTailoringPlanInput): TailoringPla
     operations.push(buildSelectOp(lang.id, ResumeSection.LANGUAGE, langRelevance.get(lang.id)));
   }
   if (orderedLangs.length > 0) {
-    operations.push(buildReorderOp(ResumeSection.LANGUAGE, orderedLangs.map((l) => l.id)));
+    operations.push(
+      buildReorderOp(
+        ResumeSection.LANGUAGE,
+        orderedLangs.map((l) => l.id),
+      ),
+    );
   }
   for (const lang of orderedLangs) {
     if (requiredMatched(langRelevance.get(lang.id))) {
@@ -700,7 +738,12 @@ export function buildTailoringPlan(input: BuildTailoringPlanInput): TailoringPla
       operations.push(buildSelectOp(p.id, ResumeSection.PROJECT, projRelevance.get(p.id)));
     }
     if (orderedProjects.length > 0) {
-      operations.push(buildReorderOp(ResumeSection.PROJECT, orderedProjects.map((p) => p.id)));
+      operations.push(
+        buildReorderOp(
+          ResumeSection.PROJECT,
+          orderedProjects.map((p) => p.id),
+        ),
+      );
     }
     for (const p of orderedProjects) {
       if (requiredMatched(projRelevance.get(p.id))) {

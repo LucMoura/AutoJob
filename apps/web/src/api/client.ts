@@ -339,7 +339,11 @@ export function listApplications(
 export function confirmApplication(
   id: string,
   body: {
-    confirmation: { method: 'success_marker' | 'success_url' | 'email_receipt' | 'application_listed' | 'none'; evidenceUrl?: string; note?: string };
+    confirmation: {
+      method: 'success_marker' | 'success_url' | 'email_receipt' | 'application_listed' | 'none';
+      evidenceUrl?: string;
+      note?: string;
+    };
   },
   signal?: AbortSignal,
 ) {
@@ -354,11 +358,7 @@ export function confirmApplication(
   );
 }
 
-export function failApplication(
-  id: string,
-  body: { reason?: string } = {},
-  signal?: AbortSignal,
-) {
+export function failApplication(id: string, body: { reason?: string } = {}, signal?: AbortSignal) {
   return apiFetch<ApplicationDto>(
     `/api/v1/applications/${encodeURIComponent(id)}/fail`,
     {
@@ -380,7 +380,11 @@ export function listPlatformSessions(signal?: AbortSignal) {
 
 export function upsertPlatformSession(
   adapterId: string,
-  body: { status?: 'unknown' | 'valid' | 'expired' | 'locked' | 'error'; userDataDir?: string; notes?: string | null },
+  body: {
+    status?: 'unknown' | 'valid' | 'expired' | 'locked' | 'error';
+    userDataDir?: string;
+    notes?: string | null;
+  },
   signal?: AbortSignal,
 ) {
   return apiFetch<PlatformSessionApiItem>(

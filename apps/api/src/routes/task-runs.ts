@@ -3,9 +3,7 @@ import { UuidSchema } from '@autojob/shared';
 import type { createTaskRunService } from '../services/task-run-service.js';
 import { zodValidationError } from '../http/errors.js';
 
-export function createTaskRunsRouter(
-  service: ReturnType<typeof createTaskRunService>,
-): Router {
+export function createTaskRunsRouter(service: ReturnType<typeof createTaskRunService>): Router {
   const router = Router();
 
   router.get('/task-runs', async (req, res) => {

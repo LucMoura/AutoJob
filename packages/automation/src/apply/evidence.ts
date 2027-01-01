@@ -147,9 +147,7 @@ export async function captureEvidence(options: CaptureEvidenceOptions): Promise<
  * Captura "segura" para uso em caminhos de erro/pausa: nunca propaga falha de captura.
  * Retorna [] se a captura falhar (o chamador decide como tratar CF-2).
  */
-export async function captureEvidenceSafe(
-  options: CaptureEvidenceOptions,
-): Promise<Evidence[]> {
+export async function captureEvidenceSafe(options: CaptureEvidenceOptions): Promise<Evidence[]> {
   try {
     return await captureEvidence(options);
   } catch {

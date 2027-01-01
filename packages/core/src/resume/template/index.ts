@@ -1,4 +1,9 @@
-export { classicDescriptor, classicTemplate, CLASSIC_TEMPLATE_ID, CLASSIC_TEMPLATE_VERSION } from './classic.js';
+export {
+  classicDescriptor,
+  classicTemplate,
+  CLASSIC_TEMPLATE_ID,
+  CLASSIC_TEMPLATE_VERSION,
+} from './classic.js';
 export { getTemplate, getTemplateDescriptor, listTemplates } from './registry.js';
 export type {
   RegisteredTemplate,

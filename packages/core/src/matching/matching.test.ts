@@ -21,7 +21,6 @@ import type {
   MatchResult,
   MatchingConfig,
   RequirementMatch,
-  SkillTaxonomyEntry,
 } from './index.js';
 
 describe('normalizeForMatch (TX-1)', () => {
@@ -83,7 +82,12 @@ describe('loadSkillsTaxonomy', () => {
 describe('validateSkillEntry', () => {
   it('normaliza canonical e synonyms', () => {
     const entry = validateSkillEntry(
-      { canonical: ' TypeScript ', label: 'TypeScript', category: 'language', synonyms: [' TS ', 'Type Script'] },
+      {
+        canonical: ' TypeScript ',
+        label: 'TypeScript',
+        category: 'language',
+        synonyms: [' TS ', 'Type Script'],
+      },
       0,
     );
     expect(entry.canonical).toBe('typescript');
@@ -122,7 +126,9 @@ describe('matchSkillEntryInText (TX-1)', () => {
   });
 
   it('casa node.js por synonym', () => {
-    expect(matchSkillEntryInText('Backend com Node.js e APIs', node)?.entry.canonical).toBe('nodejs');
+    expect(matchSkillEntryInText('Backend com Node.js e APIs', node)?.entry.canonical).toBe(
+      'nodejs',
+    );
     expect(matchSkillEntryInText('Experiência em NodeJS', node)).not.toBeNull();
   });
 
@@ -205,7 +211,10 @@ describe('getSkillByCanonical / areSkillsRelated', () => {
 
 describe('tipos base (shape)', () => {
   it('DEFAULT_MATCHING_CONFIG tem pesos somando 1 e thresholds válidos', () => {
-    const cfg: MatchingConfig = { ...DEFAULT_MATCHING_CONFIG, weights: { ...DEFAULT_MATCHING_WEIGHTS } };
+    const cfg: MatchingConfig = {
+      ...DEFAULT_MATCHING_CONFIG,
+      weights: { ...DEFAULT_MATCHING_WEIGHTS },
+    };
     const sum = Object.values(cfg.weights).reduce((a, b) => a + b, 0);
     expect(sum).toBeCloseTo(1, 6);
     expect(cfg.eligibleThreshold).toBe(70);
@@ -228,7 +237,9 @@ describe('tipos base (shape)', () => {
     const match: RequirementMatch = {
       requirementId: 'r1',
       state: 'matched',
-      matchedBy: [{ kind: 'skill', itemId: 'sk-1', evidence: "skill 'typescript' confirmada no perfil" }],
+      matchedBy: [
+        { kind: 'skill', itemId: 'sk-1', evidence: "skill 'typescript' confirmada no perfil" },
+      ],
       explanation: 'Você possui TypeScript no perfil.',
     };
     const result: MatchResult = {

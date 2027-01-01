@@ -57,13 +57,7 @@ export interface ExtractedRequirement {
 export type MatchState = 'matched' | 'partial' | 'missing' | 'unknown';
 
 export type MatchKind =
-  | 'skill'
-  | 'experience'
-  | 'education'
-  | 'certification'
-  | 'language'
-  | 'location'
-  | 'other';
+  'skill' | 'experience' | 'education' | 'certification' | 'language' | 'location' | 'other';
 
 export interface MatchEvidence {
   kind: MatchKind;

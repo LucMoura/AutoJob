@@ -68,7 +68,6 @@ export function TaskRunsPage() {
 
   useEffect(() => {
     void load(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenOk]);
 
   if (!tokenOk) {
@@ -89,7 +88,10 @@ export function TaskRunsPage() {
 
   return (
     <div className="space-y-6">
-      <PageTitle title="Execuções" subtitle="Histórico de tarefas (filas) registradas pelo sistema." />
+      <PageTitle
+        title="Execuções"
+        subtitle="Histórico de tarefas (filas) registradas pelo sistema."
+      />
 
       {state === 'loading' && (
         <Card>
@@ -98,7 +100,11 @@ export function TaskRunsPage() {
       )}
 
       {state === 'error' && (
-        <Banner kind="error" title="Não foi possível carregar as execuções" onRetry={() => void load(meta.page)}>
+        <Banner
+          kind="error"
+          title="Não foi possível carregar as execuções"
+          onRetry={() => void load(meta.page)}
+        >
           <p>{error}</p>
         </Banner>
       )}
@@ -168,7 +174,10 @@ export function TaskRunsPage() {
                     {run.error ? (
                       <div>
                         <div className="text-xs font-medium text-red-700">{run.error.code}</div>
-                        <div className="text-xs text-slate-600 max-w-xs truncate" title={run.error.message}>
+                        <div
+                          className="text-xs text-slate-600 max-w-xs truncate"
+                          title={run.error.message}
+                        >
                           {run.error.message}
                         </div>
                       </div>

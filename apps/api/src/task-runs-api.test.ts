@@ -29,10 +29,31 @@ function makeDb() {
       findMany: async () => [],
       upsert: async ({ create }: any) => ({ ...create }),
     },
-    profile: { findFirst: async () => null, create: async ({ data }: any) => ({ id: nextId(), ...data }), update: async ({ where, data }: any) => ({ id: where.id, ...data }) },
-    resumeOriginal: { count: async () => 0, findMany: async () => [], findFirst: async () => null, findUnique: async () => null, create: async ({ data }: any) => ({ id: nextId(), ...data }), updateMany: async () => ({ count: 0 }) },
-    jobSource: { findUnique: async () => null, create: async ({ data }: any) => ({ id: nextId(), ...data }), update: async ({ where, data }: any) => ({ id: where.id, ...data }) },
-    job: { findUnique: async () => null, findMany: async () => [], count: async () => 0, create: async ({ data }: any) => ({ id: nextId(), ...data }), update: async ({ where, data }: any) => ({ id: where.id, ...data }) },
+    profile: {
+      findFirst: async () => null,
+      create: async ({ data }: any) => ({ id: nextId(), ...data }),
+      update: async ({ where, data }: any) => ({ id: where.id, ...data }),
+    },
+    resumeOriginal: {
+      count: async () => 0,
+      findMany: async () => [],
+      findFirst: async () => null,
+      findUnique: async () => null,
+      create: async ({ data }: any) => ({ id: nextId(), ...data }),
+      updateMany: async () => ({ count: 0 }),
+    },
+    jobSource: {
+      findUnique: async () => null,
+      create: async ({ data }: any) => ({ id: nextId(), ...data }),
+      update: async ({ where, data }: any) => ({ id: where.id, ...data }),
+    },
+    job: {
+      findUnique: async () => null,
+      findMany: async () => [],
+      count: async () => 0,
+      create: async ({ data }: any) => ({ id: nextId(), ...data }),
+      update: async ({ where, data }: any) => ({ id: where.id, ...data }),
+    },
     taskRun: {
       findUnique: async ({ where }: any) => {
         if (where?.id) return taskRuns.find((r) => r.id === where.id) ?? null;
@@ -129,9 +150,7 @@ describe('Task Runs API (T-0061)', () => {
       }),
     );
 
-    const res = await request(app)
-      .get('/api/v1/task-runs')
-      .set('Authorization', `Bearer ${TOKEN}`);
+    const res = await request(app).get('/api/v1/task-runs').set('Authorization', `Bearer ${TOKEN}`);
 
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({ page: 1, pageSize: 20, total: 2, totalPages: 1 });
@@ -141,7 +160,11 @@ describe('Task Runs API (T-0061)', () => {
     expect(res.body.data[0].id).toBe('33333333-3333-4333-8333-333333333333');
     expect(res.body.data[0].queue).toBe('apply');
     expect(res.body.data[0].status).toBe('failed');
-    expect(res.body.data[0].error).toEqual({ code: 'TIMEOUT', message: 'timed out', retryable: true });
+    expect(res.body.data[0].error).toEqual({
+      code: 'TIMEOUT',
+      message: 'timed out',
+      retryable: true,
+    });
 
     // não vaza payload nem campos internos sensíveis
     expect(res.body.data[0]).not.toHaveProperty('payload');
@@ -169,9 +192,30 @@ describe('Task Runs API (T-0061)', () => {
 
   it('GET /api/v1/task-runs suporta filtros status/queue e paginação', async () => {
     const { app, fake } = await makeApp();
-    fake.taskRuns.push(sampleTaskRun({ id: '11111111-1111-4111-8111-111111111111', queue: 'discover', status: 'succeeded', createdAt: new Date('2026-01-01T00:00:00.000Z') }));
-    fake.taskRuns.push(sampleTaskRun({ id: '22222222-2222-4222-8222-222222222222', queue: 'discover', status: 'failed', createdAt: new Date('2026-01-02T00:00:00.000Z') }));
-    fake.taskRuns.push(sampleTaskRun({ id: '33333333-3333-4333-8333-333333333333', queue: 'apply', status: 'failed', createdAt: new Date('2026-01-03T00:00:00.000Z') }));
+    fake.taskRuns.push(
+      sampleTaskRun({
+        id: '11111111-1111-4111-8111-111111111111',
+        queue: 'discover',
+        status: 'succeeded',
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      }),
+    );
+    fake.taskRuns.push(
+      sampleTaskRun({
+        id: '22222222-2222-4222-8222-222222222222',
+        queue: 'discover',
+        status: 'failed',
+        createdAt: new Date('2026-01-02T00:00:00.000Z'),
+      }),
+    );
+    fake.taskRuns.push(
+      sampleTaskRun({
+        id: '33333333-3333-4333-8333-333333333333',
+        queue: 'apply',
+        status: 'failed',
+        createdAt: new Date('2026-01-03T00:00:00.000Z'),
+      }),
+    );
 
     const byStatus = await request(app)
       .get('/api/v1/task-runs?status=failed')

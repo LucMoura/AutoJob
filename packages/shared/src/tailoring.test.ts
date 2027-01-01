@@ -61,7 +61,12 @@ describe('TailoringOperationSchema', () => {
   it('rejects invalid operation discriminant/payload', () => {
     expect(() => TailoringOperationSchema.parse({ op: 'delete', itemId: 'x' })).toThrow();
     expect(() =>
-      TailoringOperationSchema.parse({ op: 'highlight', itemId: 'x', section: 'skills', mode: 'italic' }),
+      TailoringOperationSchema.parse({
+        op: 'highlight',
+        itemId: 'x',
+        section: 'skills',
+        mode: 'italic',
+      }),
     ).toThrow();
     expect(() =>
       TailoringOperationSchema.parse({ op: 'select', itemId: 'x', section: 'skills', reason: {} }),
@@ -129,7 +134,13 @@ describe('TailoringMatchInputSchema', () => {
       jobId: '44444444-4444-4444-8444-444444444444',
       jobAnalysisId: '55555555-5555-4555-8555-555555555555',
       requirements: [
-        { id: 'r1', category: 'skill', text: 'TypeScript', canonicalValue: 'typescript', level: 'required' },
+        {
+          id: 'r1',
+          category: 'skill',
+          text: 'TypeScript',
+          canonicalValue: 'typescript',
+          level: 'required',
+        },
       ],
       matches: [
         {

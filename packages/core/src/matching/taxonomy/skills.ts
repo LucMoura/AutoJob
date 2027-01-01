@@ -8,14 +8,7 @@ import { AppError, ErrorCode } from '@autojob/shared';
 import { TAXONOMY_VERSION } from '../types.js';
 
 export type SkillCategory =
-  | 'language'
-  | 'framework'
-  | 'tool'
-  | 'cloud'
-  | 'database'
-  | 'methodology'
-  | 'soft'
-  | 'other';
+  'language' | 'framework' | 'tool' | 'cloud' | 'database' | 'methodology' | 'soft' | 'other';
 
 export interface SkillTaxonomyEntry {
   /** Id canônico (lowercase, sem acento). */
@@ -171,7 +164,10 @@ function invalidTaxonomy(index: number, field: string): AppError {
 }
 
 /** Carrega/valida uma taxonomia a partir de dados brutos (array). */
-export function loadSkillsTaxonomy(data: unknown, version: string = TAXONOMY_VERSION): SkillsTaxonomy {
+export function loadSkillsTaxonomy(
+  data: unknown,
+  version: string = TAXONOMY_VERSION,
+): SkillsTaxonomy {
   if (!Array.isArray(data)) {
     throw new AppError({
       code: ErrorCode.MATCHING_TAXONOMY_INVALID,
@@ -248,7 +244,10 @@ export function findSkillsInText(text: string, taxonomy: SkillsTaxonomy): SkillM
 }
 
 /** Busca entrada por canonical (normaliza o input). */
-export function getSkillByCanonical(taxonomy: SkillsTaxonomy, canonical: string): SkillTaxonomyEntry | undefined {
+export function getSkillByCanonical(
+  taxonomy: SkillsTaxonomy,
+  canonical: string,
+): SkillTaxonomyEntry | undefined {
   return taxonomy.byCanonical.get(normalizeForMatch(canonical));
 }
 

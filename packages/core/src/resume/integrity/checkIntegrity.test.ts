@@ -34,7 +34,12 @@ function makeProfile(): CanonicalProfileSnapshot {
       { id: 'sum-1', text: 'Engenheira de software com foco em backend.', isPrimary: true },
     ],
     skills: [
-      { id: 'skill-ts', name: 'TypeScript', nameNormalized: 'typescript', canonicalName: 'typescript' },
+      {
+        id: 'skill-ts',
+        name: 'TypeScript',
+        nameNormalized: 'typescript',
+        canonicalName: 'typescript',
+      },
       { id: 'skill-node', name: 'Node.js', nameNormalized: 'nodejs', canonicalName: 'nodejs' },
       { id: 'skill-go', name: 'Go', nameNormalized: 'go', canonicalName: 'go' },
     ],
@@ -73,7 +78,12 @@ function makeProfile(): CanonicalProfileSnapshot {
       },
     ],
     languages: [
-      { id: 'lang-pt', language: 'Português', languageNormalized: 'portugues', proficiency: 'native' },
+      {
+        id: 'lang-pt',
+        language: 'Português',
+        languageNormalized: 'portugues',
+        proficiency: 'native',
+      },
       { id: 'lang-en', language: 'Inglês', languageNormalized: 'ingles', proficiency: 'advanced' },
     ],
     projects: [
@@ -99,12 +109,32 @@ function makePlan(profile: CanonicalProfileSnapshot) {
       jobId: UUID.job,
       jobAnalysisId: UUID.analysis,
       requirements: [
-        { id: 'req-node', category: 'skill', text: 'Node.js', canonicalValue: 'nodejs', level: 'required' },
-        { id: 'req-ts', category: 'skill', text: 'TypeScript', canonicalValue: 'typescript', level: 'required' },
+        {
+          id: 'req-node',
+          category: 'skill',
+          text: 'Node.js',
+          canonicalValue: 'nodejs',
+          level: 'required',
+        },
+        {
+          id: 'req-ts',
+          category: 'skill',
+          text: 'TypeScript',
+          canonicalValue: 'typescript',
+          level: 'required',
+        },
       ],
       matches: [
-        { requirementId: 'req-node', state: 'matched', matchedBy: [{ kind: 'skill', itemId: 'skill-node', evidence: 'skill' }] },
-        { requirementId: 'req-ts', state: 'matched', matchedBy: [{ kind: 'skill', itemId: 'skill-ts', evidence: 'skill' }] },
+        {
+          requirementId: 'req-node',
+          state: 'matched',
+          matchedBy: [{ kind: 'skill', itemId: 'skill-node', evidence: 'skill' }],
+        },
+        {
+          requirementId: 'req-ts',
+          state: 'matched',
+          matchedBy: [{ kind: 'skill', itemId: 'skill-ts', evidence: 'skill' }],
+        },
       ],
     },
     config: {
@@ -329,13 +359,21 @@ describe('checkIntegrity', () => {
       ...plan,
       operations: [
         ...plan.operations,
-        { op: 'select' as const, itemId: 'skill-fantasma', section: ResumeSection.SKILLS, reason: { matchedRequirements: [], relevanceScore: 0 } },
+        {
+          op: 'select' as const,
+          itemId: 'skill-fantasma',
+          section: ResumeSection.SKILLS,
+          reason: { matchedRequirements: [], relevanceScore: 0 },
+        },
       ],
       // planHash propositalmente recalculado para não conflitar com o mismatch de hash (testa ORPHAN_ITEM_ID isolado)
     };
     // recalcula hash para que o mismatch estrutural não ofusque o órfão
     const { computePlanHash } = await import('../tailoring/hash.js');
-    tamperedPlan.planHash = computePlanHash({ template: tamperedPlan.template, operations: tamperedPlan.operations });
+    tamperedPlan.planHash = computePlanHash({
+      template: tamperedPlan.template,
+      operations: tamperedPlan.operations,
+    });
 
     const check = await checkIntegrity({
       tailoredResumeId: UUID.tailored,
@@ -361,11 +399,25 @@ describe('checkIntegrity', () => {
     const tamperedOperations = [
       ...plan.operations,
       // highlight em item inexistente/não selecionado
-      { op: 'highlight' as const, itemId: orphanSkillId, section: ResumeSection.SKILLS, mode: 'bold' as const },
+      {
+        op: 'highlight' as const,
+        itemId: orphanSkillId,
+        section: ResumeSection.SKILLS,
+        mode: 'bold' as const,
+      },
       // truncate em item inexistente/não selecionado
-      { op: 'truncate' as const, itemId: orphanExpId, section: ResumeSection.EXPERIENCE, maxBullets: 1 },
+      {
+        op: 'truncate' as const,
+        itemId: orphanExpId,
+        section: ResumeSection.EXPERIENCE,
+        maxBullets: 1,
+      },
       // reorder referenciando id inexistente/não selecionado
-      { op: 'reorder' as const, section: ResumeSection.SKILLS, orderedIds: ['skill-ts', orphanSkillId] },
+      {
+        op: 'reorder' as const,
+        section: ResumeSection.SKILLS,
+        orderedIds: ['skill-ts', orphanSkillId],
+      },
     ];
 
     const tamperedPlan = {
@@ -518,9 +570,7 @@ describe('checkIntegrity', () => {
 
     expect(check.ok).toBe(false);
     expect(
-      check.violations.some(
-        (v) => v.code === 'TEXT_ALTERED' && v.path === 'experiences[].bullets',
-      ),
+      check.violations.some((v) => v.code === 'TEXT_ALTERED' && v.path === 'experiences[].bullets'),
     ).toBe(true);
   });
 });

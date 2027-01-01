@@ -7,7 +7,11 @@
  * Sem IA/LLM. Não loga payload sensível.
  */
 
-import { createGupyAdapter, createIelDfAdapter, createProgramathorAdapter } from '@autojob/automation';
+import {
+  createGupyAdapter,
+  createIelDfAdapter,
+  createProgramathorAdapter,
+} from '@autojob/automation';
 import type { DiscoverCriteria, JobSourceAdapter, Logger, RawJob } from '@autojob/automation';
 import { ensureJobSource, persistNormalizedJob } from '@autojob/db';
 import type { PrismaClient } from '@autojob/db';
@@ -38,7 +42,10 @@ export interface DiscoveryHandlerDeps {
   clock?: () => Date;
 }
 
-export type DiscoveryHeartbeat = (info: { progress: number; message?: string }) => Promise<void> | void;
+export type DiscoveryHeartbeat = (info: {
+  progress: number;
+  message?: string;
+}) => Promise<void> | void;
 
 export class DiscoveryError extends Error {
   readonly code: string;
@@ -85,7 +92,10 @@ function normalizeCriteria(input: DiscoverCriteria): DiscoverCriteria {
     ? input.keywords.map((k) => String(k).trim()).filter(Boolean)
     : [];
   if (keywords.length === 0) {
-    throw new DiscoveryError('INVALID_CRITERIA', 'criteria.keywords must contain at least one item');
+    throw new DiscoveryError(
+      'INVALID_CRITERIA',
+      'criteria.keywords must contain at least one item',
+    );
   }
   const out: DiscoverCriteria = { keywords };
   if (Array.isArray(input.locations) && input.locations.length > 0) {
@@ -135,7 +145,10 @@ export function createDiscoveryHandler(deps: DiscoveryHandlerDeps) {
       signal: opts?.signal ?? new AbortController().signal,
     };
 
-    logger.info({ adapterId: adapter.id, sourceId: String(source.id), taskRunId }, 'discover:start');
+    logger.info(
+      { adapterId: adapter.id, sourceId: String(source.id), taskRunId },
+      'discover:start',
+    );
     await opts?.onHeartbeat?.({ progress: 0, message: 'start' });
 
     const rawJobs = await adapter.discover(criteria, ctx);

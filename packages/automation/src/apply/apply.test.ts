@@ -69,7 +69,10 @@ const FIXTURE_MFA_HTML = `<!doctype html>
   </form>
 </body></html>`;
 
-function makeMockPage(html: string, url = 'https://example.test/jobs/1'): PageLike & { title(): Promise<string> } {
+function makeMockPage(
+  html: string,
+  url = 'https://example.test/jobs/1',
+): PageLike & { title(): Promise<string> } {
   return {
     url: () => url,
     content: async () => html,
@@ -99,7 +102,11 @@ describe('detectApplyState (básico)', () => {
 
   it('sinaliza captcha (pausa segura, sem bypass)', () => {
     expect(
-      detectApplyStateFromSignals({ url: 'https://x.test', html: FIXTURE_CAPTCHA_HTML, title: 'Segurança' }),
+      detectApplyStateFromSignals({
+        url: 'https://x.test',
+        html: FIXTURE_CAPTCHA_HTML,
+        title: 'Segurança',
+      }),
     ).toBe('captcha');
   });
 

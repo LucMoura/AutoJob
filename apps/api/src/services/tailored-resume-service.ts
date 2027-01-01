@@ -142,8 +142,12 @@ function mapContact(profile: any, resumeId: string) {
   if (!profile || profile.decision !== 'accepted') return null;
   const fullName = typeof profile.fullName === 'string' ? profile.fullName.trim() : '';
   const email = typeof profile.email === 'string' ? profile.email.trim() : '';
-  const phone = typeof profile.phone === 'string' && profile.phone.trim() ? profile.phone.trim() : undefined;
-  const location = typeof profile.location === 'string' && profile.location.trim() ? profile.location.trim() : undefined;
+  const phone =
+    typeof profile.phone === 'string' && profile.phone.trim() ? profile.phone.trim() : undefined;
+  const location =
+    typeof profile.location === 'string' && profile.location.trim()
+      ? profile.location.trim()
+      : undefined;
   const links = Array.isArray(profile.links)
     ? profile.links
         .filter((l: any) => l && typeof l.url === 'string' && l.url.trim())
@@ -169,7 +173,8 @@ function mapPartialDate(value: unknown): any {
   const year = obj['year'];
   const precision = obj['precision'];
   const raw = obj['raw'];
-  if (typeof year !== 'number' || typeof precision !== 'string' || typeof raw !== 'string') return undefined;
+  if (typeof year !== 'number' || typeof precision !== 'string' || typeof raw !== 'string')
+    return undefined;
   const out: any = { year, precision, raw };
   if (typeof obj['month'] === 'number') out.month = obj['month'];
   if (typeof obj['day'] === 'number') out.day = obj['day'];
@@ -184,7 +189,13 @@ function mapSummaryVariants(review: any): Array<{ id: string; text: string; isPr
   return [{ id: String(summary.id), text, isPrimary: true }];
 }
 
-function mapSkills(review: any): Array<{ id: string; name: string; nameNormalized?: string; canonicalName?: string; level?: string }> {
+function mapSkills(review: any): Array<{
+  id: string;
+  name: string;
+  nameNormalized?: string;
+  canonicalName?: string;
+  level?: string;
+}> {
   const items = Array.isArray(review?.skills) ? review.skills : [];
   const out: any[] = [];
   for (const item of items) {
@@ -193,8 +204,10 @@ function mapSkills(review: any): Array<{ id: string; name: string; nameNormalize
     const name = typeof data.name === 'string' ? data.name.trim() : '';
     if (!name) continue;
     const row: any = { id: String(item.id), name };
-    if (typeof data.nameNormalized === 'string' && data.nameNormalized.trim()) row.nameNormalized = data.nameNormalized.trim();
-    if (typeof data.canonicalName === 'string' && data.canonicalName.trim()) row.canonicalName = data.canonicalName.trim();
+    if (typeof data.nameNormalized === 'string' && data.nameNormalized.trim())
+      row.nameNormalized = data.nameNormalized.trim();
+    if (typeof data.canonicalName === 'string' && data.canonicalName.trim())
+      row.canonicalName = data.canonicalName.trim();
     if (typeof data.level === 'string' && data.level.trim()) row.level = data.level.trim();
     out.push(row);
   }
@@ -216,13 +229,18 @@ function mapExperiences(review: any): Array<any> {
       role,
       isCurrent: data.isCurrent === true,
       bullets: Array.isArray(data.bullets)
-        ? data.bullets.filter((b: any) => typeof b === 'string' && b.trim().length > 0).map((b: any) => String(b))
+        ? data.bullets
+            .filter((b: any) => typeof b === 'string' && b.trim().length > 0)
+            .map((b: any) => String(b))
         : [],
       skillsMentioned: Array.isArray(data.skillsMentioned)
-        ? data.skillsMentioned.filter((s: any) => typeof s === 'string' && s.trim().length > 0).map((s: any) => String(s))
+        ? data.skillsMentioned
+            .filter((s: any) => typeof s === 'string' && s.trim().length > 0)
+            .map((s: any) => String(s))
         : [],
     };
-    if (typeof data.location === 'string' && data.location.trim()) row.location = data.location.trim();
+    if (typeof data.location === 'string' && data.location.trim())
+      row.location = data.location.trim();
     const startDate = mapPartialDate(data.startDate);
     const endDate = mapPartialDate(data.endDate);
     if (startDate) row.startDate = startDate;
@@ -242,7 +260,8 @@ function mapEducations(review: any): Array<any> {
     if (!institution) continue;
     const row: any = { id: String(item.id), institution };
     if (typeof data.degree === 'string' && data.degree.trim()) row.degree = data.degree.trim();
-    if (typeof data.fieldOfStudy === 'string' && data.fieldOfStudy.trim()) row.fieldOfStudy = data.fieldOfStudy.trim();
+    if (typeof data.fieldOfStudy === 'string' && data.fieldOfStudy.trim())
+      row.fieldOfStudy = data.fieldOfStudy.trim();
     const startDate = mapPartialDate(data.startDate);
     const endDate = mapPartialDate(data.endDate);
     if (startDate) row.startDate = startDate;
@@ -262,7 +281,8 @@ function mapCertifications(review: any): Array<any> {
     if (!name) continue;
     const row: any = { id: String(item.id), name };
     if (typeof data.issuer === 'string' && data.issuer.trim()) row.issuer = data.issuer.trim();
-    if (typeof data.credentialId === 'string' && data.credentialId.trim()) row.credentialId = data.credentialId.trim();
+    if (typeof data.credentialId === 'string' && data.credentialId.trim())
+      row.credentialId = data.credentialId.trim();
     const issuedAt = mapPartialDate(data.issuedAt);
     const expiresAt = mapPartialDate(data.expiresAt);
     if (issuedAt) row.issuedAt = issuedAt;
@@ -281,8 +301,10 @@ function mapLanguages(review: any): Array<any> {
     const language = typeof data.language === 'string' ? data.language.trim() : '';
     if (!language) continue;
     const row: any = { id: String(item.id), language };
-    if (typeof data.languageNormalized === 'string' && data.languageNormalized.trim()) row.languageNormalized = data.languageNormalized.trim();
-    if (typeof data.proficiency === 'string' && data.proficiency.trim()) row.proficiency = data.proficiency.trim();
+    if (typeof data.languageNormalized === 'string' && data.languageNormalized.trim())
+      row.languageNormalized = data.languageNormalized.trim();
+    if (typeof data.proficiency === 'string' && data.proficiency.trim())
+      row.proficiency = data.proficiency.trim();
     out.push(row);
   }
   return out;
@@ -300,10 +322,13 @@ function mapProjects(review: any): Array<any> {
       id: String(item.id),
       name,
       skillsMentioned: Array.isArray(data.skillsMentioned)
-        ? data.skillsMentioned.filter((s: any) => typeof s === 'string' && s.trim().length > 0).map((s: any) => String(s))
+        ? data.skillsMentioned
+            .filter((s: any) => typeof s === 'string' && s.trim().length > 0)
+            .map((s: any) => String(s))
         : [],
     };
-    if (typeof data.description === 'string' && data.description.trim()) row.description = data.description.trim();
+    if (typeof data.description === 'string' && data.description.trim())
+      row.description = data.description.trim();
     if (typeof data.url === 'string' && data.url.trim()) row.url = data.url.trim();
     const startDate = mapPartialDate(data.startDate);
     const endDate = mapPartialDate(data.endDate);
@@ -426,7 +451,10 @@ async function ensureManualJobAnalysis(
 function mapTemplateRenderError(err: unknown): AppError {
   if (isAppError(err)) {
     // Preserve already-mapped app errors except generic internal.
-    if (err.code === ErrorCode.TEMPLATE_NOT_FOUND || err.code === ErrorCode.TAILORING_PLAN_INVALID) {
+    if (
+      err.code === ErrorCode.TEMPLATE_NOT_FOUND ||
+      err.code === ErrorCode.TAILORING_PLAN_INVALID
+    ) {
       return err;
     }
     // Keep core-mapped TEMPLATE_RENDER_FAILED as-is (retryable per spec/defaults).
@@ -452,10 +480,12 @@ export function createTailoredResumeService(deps: TailoredResumeServiceDeps) {
   const { db, storageRoot, logger, clock, idFactory, events } = deps;
   const pdfRunner = deps.pdfRunner ?? defaultSofficeRunner;
 
-  async function create(body: unknown): Promise<{ dto: TailoredResumeDetailDto; created: boolean }> {
+  async function create(
+    body: unknown,
+  ): Promise<{ dto: TailoredResumeDetailDto; created: boolean }> {
     const parsed = ((): CreateTailoredResumeRequest => {
       // Route should validate, but service is defensive.
-      const p = (body && typeof body === 'object') ? (body as any) : null;
+      const p = body && typeof body === 'object' ? (body as any) : null;
       if (!p) {
         throw validationError([{ path: '', code: 'custom', message: 'Body inválido' }]);
       }
@@ -675,7 +705,13 @@ export function createTailoredResumeService(deps: TailoredResumeServiceDeps) {
         type: 'resume.tailored',
         actor: 'user',
         refs: { jobId, resumeOriginalId, tailoredResumeId },
-        payload: { tailoredResumeId, jobId, resumeOriginalId, planHash: plan.planHash, status: row.status },
+        payload: {
+          tailoredResumeId,
+          jobId,
+          resumeOriginalId,
+          planHash: plan.planHash,
+          status: row.status,
+        },
       });
 
       return { dto: toTailoredResumeDetailDto(row), created: true };
@@ -703,7 +739,10 @@ export function createTailoredResumeService(deps: TailoredResumeServiceDeps) {
     resumeOriginalId?: string;
     jobId?: string;
     status?: string;
-  }): Promise<{ data: TailoredResumeDto[]; meta: { page: number; pageSize: number; total: number } }> {
+  }): Promise<{
+    data: TailoredResumeDto[];
+    meta: { page: number; pageSize: number; total: number };
+  }> {
     const profile = await resolveSingleProfile(db);
     const where: Prisma.TailoredResumeWhereInput = { profileId: profile.id };
     if (query.resumeOriginalId) where.resumeOriginalId = query.resumeOriginalId;

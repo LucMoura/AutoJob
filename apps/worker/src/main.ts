@@ -43,7 +43,7 @@ function parsePositiveInt(value: string | undefined, fallback: number): number {
 }
 
 function parseKeywords(value: string | undefined): string[] {
-  const raw = (value && value.trim()) ? value : DEFAULT_DISCOVERY_KEYWORDS;
+  const raw = value && value.trim() ? value : DEFAULT_DISCOVERY_KEYWORDS;
   const keywords = raw
     .split(',')
     .map((k) => k.trim())
@@ -54,9 +54,15 @@ function parseKeywords(value: string | undefined): string[] {
 async function main(): Promise<void> {
   const redisUrl = requiredEnv('REDIS_URL');
   const databaseUrl = requiredEnv('DATABASE_URL');
-  const discoveryIntervalMs = parsePositiveInt(process.env.DISCOVERY_INTERVAL_MS, DEFAULT_DISCOVERY_INTERVAL_MS);
+  const discoveryIntervalMs = parsePositiveInt(
+    process.env.DISCOVERY_INTERVAL_MS,
+    DEFAULT_DISCOVERY_INTERVAL_MS,
+  );
   const discoveryKeywords = parseKeywords(process.env.DISCOVERY_KEYWORDS);
-  const shutdownTimeoutMs = parsePositiveInt(process.env.SHUTDOWN_TIMEOUT_MS, DEFAULT_SHUTDOWN_TIMEOUT_MS);
+  const shutdownTimeoutMs = parsePositiveInt(
+    process.env.SHUTDOWN_TIMEOUT_MS,
+    DEFAULT_SHUTDOWN_TIMEOUT_MS,
+  );
 
   const connection = new Redis(redisUrl, {
     maxRetriesPerRequest: null,
@@ -116,7 +122,11 @@ async function main(): Promise<void> {
         const result = await handleDiscover(job.data as any, {
           taskRunId: taskRun.id,
           onHeartbeat: async ({ progress }) => {
-            await heartbeatDiscoverTaskRun(db, { taskRunId: taskRun.id, progress, now: new Date() });
+            await heartbeatDiscoverTaskRun(db, {
+              taskRunId: taskRun.id,
+              progress,
+              now: new Date(),
+            });
           },
         });
         await finishDiscoverTaskRun(db, {
@@ -148,7 +158,9 @@ async function main(): Promise<void> {
   );
 
   worker.on('ready', () => {
-    console.log(`[worker] ready queue=${DISCOVER_QUEUE_NAME} concurrency=${DISCOVER_WORKER_OPTIONS.concurrency}`);
+    console.log(
+      `[worker] ready queue=${DISCOVER_QUEUE_NAME} concurrency=${DISCOVER_WORKER_OPTIONS.concurrency}`,
+    );
   });
   worker.on('failed', (job, err) => {
     console.error('[worker] job:failed', {
@@ -163,7 +175,10 @@ async function main(): Promise<void> {
   });
 
   // Agenda repeatable discovery (determinístico). Não loga criteria/payload.
-  const sources: Array<{ adapterId: string; criteria: { keywords: string[]; locations?: string[] } }> = [
+  const sources: Array<{
+    adapterId: string;
+    criteria: { keywords: string[]; locations?: string[] };
+  }> = [
     { adapterId: 'gupy', criteria: { keywords: discoveryKeywords } },
     { adapterId: 'iel-df', criteria: { keywords: discoveryKeywords, locations: ['DF'] } },
     { adapterId: 'programathor', criteria: { keywords: discoveryKeywords } },
@@ -235,7 +250,8 @@ async function main(): Promise<void> {
 function safe(obj: unknown): unknown {
   if (!obj || typeof obj !== 'object') return obj;
   // Evita logar payload bruto/descrições acidentalmente.
-  const { payload, rawPayload, descriptionText, requirementsText, descriptionRaw, ...rest } = obj as Record<string, unknown>;
+  const { payload, rawPayload, descriptionText, requirementsText, descriptionRaw, ...rest } =
+    obj as Record<string, unknown>;
   return rest;
 }
 

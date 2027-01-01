@@ -128,10 +128,13 @@ function asObject(value: unknown): Record<string, unknown> | null {
   return value as Record<string, unknown>;
 }
 
-function normalizeConfirmation(value: unknown): (ConfirmationResult & { evidenceUrl?: string; note?: string }) | undefined {
+function normalizeConfirmation(
+  value: unknown,
+): (ConfirmationResult & { evidenceUrl?: string; note?: string }) | undefined {
   const obj = asObject(value);
   if (!obj) return undefined;
-  const method = typeof obj['method'] === 'string' ? (obj['method'] as ConfirmationMethod) : undefined;
+  const method =
+    typeof obj['method'] === 'string' ? (obj['method'] as ConfirmationMethod) : undefined;
   if (!method) return undefined;
   const confirmed = obj['confirmed'] === true;
   const evidenceRaw = Array.isArray(obj['evidence']) ? obj['evidence'] : [];
@@ -167,7 +170,9 @@ function eventDto(row: any): ApplicationEventDto {
     ...(row.fromStatus ? { fromStatus: row.fromStatus } : {}),
     ...(row.toStatus ? { toStatus: row.toStatus } : {}),
     actor: row.actor,
-    ...(row.payload && typeof row.payload === 'object' ? { payload: row.payload as Record<string, unknown> } : {}),
+    ...(row.payload && typeof row.payload === 'object'
+      ? { payload: row.payload as Record<string, unknown> }
+      : {}),
     createdAt: toIso(row.createdAt) ?? new Date(0).toISOString(),
   };
 }
@@ -181,7 +186,12 @@ function applicationDto(row: any, lastEvents: any[] = []): ApplicationDto {
     status: row.status,
     mode: row.mode,
     ...(row.pausedReason ? { pausedReason: String(row.pausedReason) } : {}),
-    ...(row.failReason ? { failReason: typeof row.failReason === 'string' ? row.failReason : JSON.stringify(row.failReason) } : {}),
+    ...(row.failReason
+      ? {
+          failReason:
+            typeof row.failReason === 'string' ? row.failReason : JSON.stringify(row.failReason),
+        }
+      : {}),
     ...(row.submittedAt ? { submittedAt: toIso(row.submittedAt) } : {}),
     ...(row.confirmedAt ? { confirmedAt: toIso(row.confirmedAt) } : {}),
     ...(confirmation ? { confirmation } : {}),
@@ -200,12 +210,17 @@ function initialStatusForMode(mode: ApplicationMode): ApplicationStatus {
 function parseIdOrThrow(id: string): string {
   const parsed = UuidSchema.safeParse(id);
   if (!parsed.success) {
-    throw validationError(parsed.error.issues.map((i) => ({ path: 'id', code: i.code, message: i.message })));
+    throw validationError(
+      parsed.error.issues.map((i) => ({ path: 'id', code: i.code, message: i.message })),
+    );
   }
   return id;
 }
 
-function buildTransitionPath(from: ApplicationStatus, to: ApplicationStatus): ApplicationStatus[] | null {
+function buildTransitionPath(
+  from: ApplicationStatus,
+  to: ApplicationStatus,
+): ApplicationStatus[] | null {
   if (from === to) return [];
   // BFS over allowed transitions graph
   const queue: Array<{ status: ApplicationStatus; path: ApplicationStatus[] }> = [
@@ -246,7 +261,11 @@ export function createApplicationService({ db, clock, events }: ApplicationServi
     return job;
   }
 
-  async function getOwnedTailoredResumeOrThrow(tailoredResumeId: string, profileId: string, jobId: string) {
+  async function getOwnedTailoredResumeOrThrow(
+    tailoredResumeId: string,
+    profileId: string,
+    jobId: string,
+  ) {
     const row = await db.tailoredResume.findUnique({ where: { id: tailoredResumeId } });
     if (!row) throw notFound('TAILORED_RESUME_NOT_FOUND', { tailoredResumeId });
     if (String(row.profileId) !== String(profileId)) {
@@ -266,7 +285,11 @@ export function createApplicationService({ db, clock, events }: ApplicationServi
     const parsed = CreateApplicationRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw validationError(
-        parsed.error.issues.map((i) => ({ path: i.path.join('.'), code: i.code, message: i.message })),
+        parsed.error.issues.map((i) => ({
+          path: i.path.join('.'),
+          code: i.code,
+          message: i.message,
+        })),
       );
     }
 
@@ -278,7 +301,11 @@ export function createApplicationService({ db, clock, events }: ApplicationServi
     }
 
     const job = await getOwnedJobOrThrow(parsed.data.jobId);
-    await getOwnedTailoredResumeOrThrow(parsed.data.tailoredResumeId, String(profile.id), String(job.id));
+    await getOwnedTailoredResumeOrThrow(
+      parsed.data.tailoredResumeId,
+      String(profile.id),
+      String(job.id),
+    );
 
     const now = clock();
     const status = initialStatusForMode(parsed.data.mode);
@@ -339,7 +366,11 @@ export function createApplicationService({ db, clock, events }: ApplicationServi
     const parsed = ApplicationListQuerySchema.safeParse(query);
     if (!parsed.success) {
       throw validationError(
-        parsed.error.issues.map((i) => ({ path: i.path.join('.'), code: i.code, message: i.message })),
+        parsed.error.issues.map((i) => ({
+          path: i.path.join('.'),
+          code: i.code,
+          message: i.message,
+        })),
       );
     }
     const { page, pageSize, status, jobId } = parsed.data;
@@ -394,7 +425,11 @@ export function createApplicationService({ db, clock, events }: ApplicationServi
     const parsed = ConfirmApplicationRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw validationError(
-        parsed.error.issues.map((i) => ({ path: i.path.join('.'), code: i.code, message: i.message })),
+        parsed.error.issues.map((i) => ({
+          path: i.path.join('.'),
+          code: i.code,
+          message: i.message,
+        })),
       );
     }
 
@@ -441,7 +476,11 @@ export function createApplicationService({ db, clock, events }: ApplicationServi
     }
     if (evidence.length === 0) {
       throw validationError([
-        { path: 'confirmation', code: 'custom', message: 'Confirmação exige evidência (evidenceUrl ou note)' },
+        {
+          path: 'confirmation',
+          code: 'custom',
+          message: 'Confirmação exige evidência (evidenceUrl ou note)',
+        },
       ]);
     }
 
@@ -452,7 +491,9 @@ export function createApplicationService({ db, clock, events }: ApplicationServi
       evidence,
       ...(parsed.data.confirmation.note ? { message: parsed.data.confirmation.note } : {}),
       ...(parsed.data.confirmation.note ? { note: parsed.data.confirmation.note } : {}),
-      ...(parsed.data.confirmation.evidenceUrl ? { evidenceUrl: parsed.data.confirmation.evidenceUrl } : {}),
+      ...(parsed.data.confirmation.evidenceUrl
+        ? { evidenceUrl: parsed.data.confirmation.evidenceUrl }
+        : {}),
     };
 
     const updated = await db.$transaction(async (tx) => {
@@ -475,7 +516,10 @@ export function createApplicationService({ db, clock, events }: ApplicationServi
           updatedAt: now,
         };
         // clear paused reason when leaving paused
-        if (currentStatus === ApplicationStatus.PAUSED && nextStatus === ApplicationStatus.IN_PROGRESS) {
+        if (
+          currentStatus === ApplicationStatus.PAUSED &&
+          nextStatus === ApplicationStatus.IN_PROGRESS
+        ) {
           data.pausedReason = null;
         }
         if (isFinal) {
@@ -502,8 +546,12 @@ export function createApplicationService({ db, clock, events }: ApplicationServi
               ? {
                   confirmation: {
                     method: confirmation.method,
-                    ...(parsed.data.confirmation.evidenceUrl ? { evidenceUrl: parsed.data.confirmation.evidenceUrl } : {}),
-                    ...(parsed.data.confirmation.note ? { note: parsed.data.confirmation.note } : {}),
+                    ...(parsed.data.confirmation.evidenceUrl
+                      ? { evidenceUrl: parsed.data.confirmation.evidenceUrl }
+                      : {}),
+                    ...(parsed.data.confirmation.note
+                      ? { note: parsed.data.confirmation.note }
+                      : {}),
                   },
                 }
               : { reason: 'manual_confirm_flow' },
@@ -538,7 +586,11 @@ export function createApplicationService({ db, clock, events }: ApplicationServi
     const parsed = FailApplicationRequestSchema.safeParse(body ?? {});
     if (!parsed.success) {
       throw validationError(
-        parsed.error.issues.map((i) => ({ path: i.path.join('.'), code: i.code, message: i.message })),
+        parsed.error.issues.map((i) => ({
+          path: i.path.join('.'),
+          code: i.code,
+          message: i.message,
+        })),
       );
     }
 

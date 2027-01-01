@@ -31,7 +31,12 @@ function makeProfile(): CanonicalProfileSnapshot {
       { id: 'sum-2', text: 'Resumo alternativo que não deve aparecer.' },
     ],
     skills: [
-      { id: 'skill-ts', name: 'TypeScript', nameNormalized: 'typescript', canonicalName: 'typescript' },
+      {
+        id: 'skill-ts',
+        name: 'TypeScript',
+        nameNormalized: 'typescript',
+        canonicalName: 'typescript',
+      },
       { id: 'skill-node', name: 'Node.js', nameNormalized: 'nodejs', canonicalName: 'nodejs' },
       { id: 'skill-go', name: 'Go', nameNormalized: 'go', canonicalName: 'go' },
     ],
@@ -80,7 +85,12 @@ function makeProfile(): CanonicalProfileSnapshot {
       },
     ],
     languages: [
-      { id: 'lang-pt', language: 'Português', languageNormalized: 'portugues', proficiency: 'native' },
+      {
+        id: 'lang-pt',
+        language: 'Português',
+        languageNormalized: 'portugues',
+        proficiency: 'native',
+      },
       { id: 'lang-en', language: 'Inglês', languageNormalized: 'ingles', proficiency: 'advanced' },
     ],
     projects: [
@@ -106,14 +116,38 @@ function makePlan(profile: CanonicalProfileSnapshot) {
       jobId: UUID.job,
       jobAnalysisId: UUID.analysis,
       requirements: [
-        { id: 'req-node', category: 'skill', text: 'Node.js', canonicalValue: 'nodejs', level: 'required' },
-        { id: 'req-ts', category: 'skill', text: 'TypeScript', canonicalValue: 'typescript', level: 'required' },
+        {
+          id: 'req-node',
+          category: 'skill',
+          text: 'Node.js',
+          canonicalValue: 'nodejs',
+          level: 'required',
+        },
+        {
+          id: 'req-ts',
+          category: 'skill',
+          text: 'TypeScript',
+          canonicalValue: 'typescript',
+          level: 'required',
+        },
         { id: 'req-go', category: 'skill', text: 'Go', canonicalValue: 'go', level: 'preferred' },
       ],
       matches: [
-        { requirementId: 'req-node', state: 'matched', matchedBy: [{ kind: 'skill', itemId: 'skill-node', evidence: 'skill' }] },
-        { requirementId: 'req-ts', state: 'matched', matchedBy: [{ kind: 'skill', itemId: 'skill-ts', evidence: 'skill' }] },
-        { requirementId: 'req-go', state: 'partial', matchedBy: [{ kind: 'skill', itemId: 'skill-go', evidence: 'skill' }] },
+        {
+          requirementId: 'req-node',
+          state: 'matched',
+          matchedBy: [{ kind: 'skill', itemId: 'skill-node', evidence: 'skill' }],
+        },
+        {
+          requirementId: 'req-ts',
+          state: 'matched',
+          matchedBy: [{ kind: 'skill', itemId: 'skill-ts', evidence: 'skill' }],
+        },
+        {
+          requirementId: 'req-go',
+          state: 'partial',
+          matchedBy: [{ kind: 'skill', itemId: 'skill-go', evidence: 'skill' }],
+        },
       ],
     },
     config: {
@@ -185,10 +219,10 @@ describe('renderTailoredDocx', () => {
     expect(text).not.toContain('CURRICULUM INVENTADO');
     expect(text).not.toContain('Empresa Inexistente');
 
-    // Truncate: maxBulletsPerExperience=2, exp-1 tem 4 bullets. 
+    // Truncate: maxBulletsPerExperience=2, exp-1 tem 4 bullets.
     // Deve manter bullets que mencionam skills requeridas (Node.js/TypeScript) e respeitar limite.
     expect(text).toContain('Construiu APIs em Node.js com TypeScript.');
-    // A segunda bullet "Liderou migração de monólito." não menciona skill requerida; 
+    // A segunda bullet "Liderou migração de monólito." não menciona skill requerida;
     // "Melhorou observabilidade..." também não; "Escreveu documentação técnica." também não.
     // Com required skills nodejs/typescript, só a primeira menciona; então pega a primeira + próxima na ordem original.
     const bulletCountFromExp1 = [
@@ -207,8 +241,16 @@ describe('renderTailoredDocx', () => {
     const profile = makeProfile();
     const plan = makePlan(profile);
 
-    const a = await renderTailoredDocx({ plan, profile, meta: { createdAtIso: '2026-01-01T00:00:00.000Z', creator: 'AutoJob' } });
-    const b = await renderTailoredDocx({ plan, profile, meta: { createdAtIso: '2026-01-01T00:00:00.000Z', creator: 'AutoJob' } });
+    const a = await renderTailoredDocx({
+      plan,
+      profile,
+      meta: { createdAtIso: '2026-01-01T00:00:00.000Z', creator: 'AutoJob' },
+    });
+    const b = await renderTailoredDocx({
+      plan,
+      profile,
+      meta: { createdAtIso: '2026-01-01T00:00:00.000Z', creator: 'AutoJob' },
+    });
 
     expect(a.contentHash).toBe(b.contentHash);
     expect(a.template).toEqual(b.template);
@@ -232,14 +274,48 @@ describe('renderTailoredDocx', () => {
       jobAnalysisId: UUID.analysis,
       template: { id: 'classic', version: '1.0.0' },
       operations: [
-        { op: 'select' as const, itemId: 'contact-1', section: ResumeSection.CONTACT, reason: { matchedRequirements: [], relevanceScore: 1 } },
-        { op: 'select' as const, itemId: 'skill-go', section: ResumeSection.SKILLS, reason: { matchedRequirements: ['req-go'], relevanceScore: 1 } },
-        { op: 'select' as const, itemId: 'skill-ts', section: ResumeSection.SKILLS, reason: { matchedRequirements: ['req-ts'], relevanceScore: 2 } },
-        { op: 'reorder' as const, section: ResumeSection.SKILLS, orderedIds: ['skill-go', 'skill-ts'] },
-        { op: 'highlight' as const, itemId: 'skill-ts', section: ResumeSection.SKILLS, mode: 'bold' as const },
-        { op: 'select' as const, itemId: 'exp-2', section: ResumeSection.EXPERIENCE, reason: { matchedRequirements: [], relevanceScore: 0 } },
+        {
+          op: 'select' as const,
+          itemId: 'contact-1',
+          section: ResumeSection.CONTACT,
+          reason: { matchedRequirements: [], relevanceScore: 1 },
+        },
+        {
+          op: 'select' as const,
+          itemId: 'skill-go',
+          section: ResumeSection.SKILLS,
+          reason: { matchedRequirements: ['req-go'], relevanceScore: 1 },
+        },
+        {
+          op: 'select' as const,
+          itemId: 'skill-ts',
+          section: ResumeSection.SKILLS,
+          reason: { matchedRequirements: ['req-ts'], relevanceScore: 2 },
+        },
+        {
+          op: 'reorder' as const,
+          section: ResumeSection.SKILLS,
+          orderedIds: ['skill-go', 'skill-ts'],
+        },
+        {
+          op: 'highlight' as const,
+          itemId: 'skill-ts',
+          section: ResumeSection.SKILLS,
+          mode: 'bold' as const,
+        },
+        {
+          op: 'select' as const,
+          itemId: 'exp-2',
+          section: ResumeSection.EXPERIENCE,
+          reason: { matchedRequirements: [], relevanceScore: 0 },
+        },
         { op: 'reorder' as const, section: ResumeSection.EXPERIENCE, orderedIds: ['exp-2'] },
-        { op: 'select' as const, itemId: 'edu-1', section: ResumeSection.EDUCATION, reason: { matchedRequirements: [], relevanceScore: 1 } },
+        {
+          op: 'select' as const,
+          itemId: 'edu-1',
+          section: ResumeSection.EDUCATION,
+          reason: { matchedRequirements: [], relevanceScore: 1 },
+        },
         { op: 'reorder' as const, section: ResumeSection.EDUCATION, orderedIds: ['edu-1'] },
         { op: 'set-summary-variant' as const, summaryVariantId: 'sum-2' },
       ],

@@ -752,7 +752,10 @@ describe('parseResume — regressão DOCX (A2): bullet após linha em branco nã
 
     // Shape deve ser válido para o contrato compartilhado.
     const validation = ParsedResumeSchema.safeParse(parsed);
-    expect(validation.success, JSON.stringify(validation.success ? [] : validation.error.issues)).toBe(true);
+    expect(
+      validation.success,
+      JSON.stringify(validation.success ? [] : validation.error.issues),
+    ).toBe(true);
 
     // Nenhuma experiência com company/role vazios.
     for (const exp of parsed.experiences) {

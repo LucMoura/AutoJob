@@ -217,7 +217,8 @@ function extractSlug(href: string): string | undefined {
 function findCardWindow(html: string, anchorHtml: string, anchorIndex: number): string {
   const lookbackStart = Math.max(0, anchorIndex - 1500);
   const prefix = html.slice(lookbackStart, anchorIndex);
-  const containerRe = /<(?:div|li|article|section|tr)\b[^>]*(?:class="[^"]*(?:job|vaga|card|item|opportunity|box|listing)[^"]*"|data-[^=]*job[^=]*=)[^>]*>/gi;
+  const containerRe =
+    /<(?:div|li|article|section|tr)\b[^>]*(?:class="[^"]*(?:job|vaga|card|item|opportunity|box|listing)[^"]*"|data-[^=]*job[^=]*=)[^>]*>/gi;
   let last: RegExpExecArray | null = null;
   let m: RegExpExecArray | null;
   while ((m = containerRe.exec(prefix)) !== null) {
@@ -227,11 +228,13 @@ function findCardWindow(html: string, anchorHtml: string, anchorIndex: number): 
     const containerStart = lookbackStart + last.index;
     const afterAnchor = anchorIndex + anchorHtml.length;
     const tail = html.slice(afterAnchor, Math.min(html.length, afterAnchor + 3500));
-    const nextCardRe = /<(?:div|li|article|section|tr)\b[^>]*(?:class="[^"]*(?:job|vaga|card|item|opportunity|box|listing)[^"]*"|data-[^=]*job[^=]*=)[^>]*>/i;
+    const nextCardRe =
+      /<(?:div|li|article|section|tr)\b[^>]*(?:class="[^"]*(?:job|vaga|card|item|opportunity|box|listing)[^"]*"|data-[^=]*job[^=]*=)[^>]*>/i;
     const next = tail.match(nextCardRe);
-    const end = next && next.index !== undefined
-      ? Math.min(html.length, afterAnchor + next.index)
-      : Math.min(html.length, afterAnchor + 2200);
+    const end =
+      next && next.index !== undefined
+        ? Math.min(html.length, afterAnchor + next.index)
+        : Math.min(html.length, afterAnchor + 2200);
     return html.slice(containerStart, end);
   }
   const start = Math.max(0, anchorIndex - 600);
@@ -292,14 +295,16 @@ function extractCompany(window: string, _title: string): string | undefined {
   if (labeled) return labeled;
 
   // Heurística: "Empresa: X" ou linha curta após título em estruturas simples
-  const empresaLine = window.match(/(?:Empresa|Company)\s*[:\-]\s*([^<\n\r]{2,120})/i);
+  const empresaLine = window.match(/(?:Empresa|Company)\s*[:-]\s*([^<\n\r]{2,120})/i);
   if (empresaLine?.[1]) {
     const v = normalizeWhitespace(stripTags(empresaLine[1]));
     if (v) return v;
   }
 
   // Fallback: tenta pegar um <span>/<p> curto que pareça nome de empresa (não localização/tag)
-  const smallTexts = [...window.matchAll(/<(?:span|p|div|small)[^>]*>([\s\S]*?)<\/(?:span|p|div|small)>/gi)]
+  const smallTexts = [
+    ...window.matchAll(/<(?:span|p|div|small)[^>]*>([\s\S]*?)<\/(?:span|p|div|small)>/gi),
+  ]
     .map((m) => normalizeWhitespace(stripTags(m[1] ?? '')))
     .filter((t) => t.length >= 2 && t.length <= 80);
   for (const t of smallTexts) {
@@ -307,7 +312,12 @@ function extractCompany(window: string, _title: string): string | undefined {
     if (n === 'remoto' || n === 'home office' || n === 'hibrido' || n === 'presencial') continue;
     if (/^(ha|há)\s+\d+/.test(n)) continue;
     if (/\b(dia|dias|semana|semanas|mes|meses|hora|horas)\b/.test(n) && n.length < 20) continue;
-    if (/\b(sao paulo|rio de janeiro|brasilia|belo horizonte|curitiba|porto alegre|recife|salvador|fortaleza|florianopolis|remoto)\b/.test(n)) continue;
+    if (
+      /\b(sao paulo|rio de janeiro|brasilia|belo horizonte|curitiba|porto alegre|recife|salvador|fortaleza|florianopolis|remoto)\b/.test(
+        n,
+      )
+    )
+      continue;
     if (/^(estagio|junior|pleno|senior|clt|pj|freelancer|trainee)$/i.test(n)) continue;
     // Ignora se parece título (muito longo) ou tag de skill (curta sem espaço pode ser skill, mas empresa também pode)
     // Preferimos a primeira ocorrência razoável que não seja óbvia.
@@ -329,7 +339,9 @@ function extractLocation(window: string): string | undefined {
   if (labeled) return labeled;
 
   // Padrão "Cidade - ST" / "Cidade/ST" / "Cidade - Remoto"
-  const m = window.match(/>\s*([^<\n]{2,80}?\s*[-/|]\s*(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO|Remoto|Remote))\s*</i);
+  const m = window.match(
+    />\s*([^<\n]{2,80}?\s*[-/|]\s*(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO|Remoto|Remote))\s*</i,
+  );
   if (m?.[1]) {
     const v = normalizeWhitespace(stripTags(m[1]));
     if (v) return v;
@@ -342,7 +354,8 @@ function extractLocation(window: string): string | undefined {
 
 function extractTags(window: string): string[] {
   const tags: string[] = [];
-  const re = /<(?:span|a|div|li|button)[^>]*class="[^"]*(?:tag|badge|skill|stack|label|chip)[^"]*"[^>]*>([\s\S]*?)<\/(?:span|a|div|li|button)>/gi;
+  const re =
+    /<(?:span|a|div|li|button)[^>]*class="[^"]*(?:tag|badge|skill|stack|label|chip)[^"]*"[^>]*>([\s\S]*?)<\/(?:span|a|div|li|button)>/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(window)) !== null) {
     const v = normalizeWhitespace(stripTags(m[1] ?? ''));
@@ -377,7 +390,9 @@ function extractDateRaw(window: string): string | undefined {
   }
 
   // texto relativo "Há 2 dias", "Hoje", "Ontem"
-  const relative = window.match(/\b((?:h[áa]\s+\d+\s+(?:dia|dias|semana|semanas|m[eê]s|meses|hora|horas|minuto|minutos))|hoje|ontem)\b/i);
+  const relative = window.match(
+    /\b((?:h[áa]\s+\d+\s+(?:dia|dias|semana|semanas|m[eê]s|meses|hora|horas|minuto|minutos))|hoje|ontem)\b/i,
+  );
   if (relative?.[1]) return normalizeWhitespace(relative[1]);
 
   // data absoluta
@@ -411,10 +426,7 @@ function hasListingMarkers(html: string): boolean {
 
 function humanizeSlug(slug: string): string {
   // "desenvolvedor-react-junior-acme-sao-paulo" -> "Desenvolvedor react junior acme sao paulo"
-  const words = slug
-    .replace(/[-_]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const words = slug.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
   if (!words) return slug;
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -500,7 +512,13 @@ function parseListingHtml(html: string, pageUrl: string): ProgramathorRawPayload
     if (!title) continue;
 
     const titleNorm = stripAccents(title).toLowerCase();
-    if (titleNorm === 'vagas' || titleNorm === 'jobs' || titleNorm === 'ver vaga' || titleNorm === 'ver mais') continue;
+    if (
+      titleNorm === 'vagas' ||
+      titleNorm === 'jobs' ||
+      titleNorm === 'ver vaga' ||
+      titleNorm === 'ver mais'
+    )
+      continue;
 
     const company = extractCompany(window, title) ?? 'Não informada';
     const location = extractLocation(window);
@@ -508,7 +526,9 @@ function parseListingHtml(html: string, pageUrl: string): ProgramathorRawPayload
     const postedAtRaw = extractDateRaw(window);
 
     // Descrição curta se existir no card
-    const descMatch = window.match(/<(?:p|div)[^>]*class="[^"]*(?:description|descricao|resumo|summary|excerpt)[^"]*"[^>]*>([\s\S]*?)<\/(?:p|div)>/i);
+    const descMatch = window.match(
+      /<(?:p|div)[^>]*class="[^"]*(?:description|descricao|resumo|summary|excerpt)[^"]*"[^>]*>([\s\S]*?)<\/(?:p|div)>/i,
+    );
     const descriptionRaw = descMatch?.[1] ? stripTags(descMatch[1]) : undefined;
 
     seen.add(slug);
@@ -530,7 +550,9 @@ function parseListingHtml(html: string, pageUrl: string): ProgramathorRawPayload
   // Nenhum item: distinguir lista vazia legítima de parse inesperado
   if (hasEmptyListMarker(html)) return [];
   if (!hasListingMarkers(html)) {
-    throw new Error('Programathor page does not look like a job listing (no listing markers found)');
+    throw new Error(
+      'Programathor page does not look like a job listing (no listing markers found)',
+    );
   }
   throw new Error('Programathor listing markers found but no job items could be parsed');
 }
@@ -545,9 +567,7 @@ function matchesCriteria(job: ProgramathorRawPayload, criteria: DiscoverCriteria
     if (!anyMatch) return false;
   }
 
-  const locFilters = (criteria.locations ?? [])
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0);
+  const locFilters = (criteria.locations ?? []).map((l) => l.trim()).filter((l) => l.length > 0);
   if (locFilters.length > 0) {
     const locHay = stripAccents(job.location ?? '').toLowerCase();
     const anyLoc = locFilters.some((l) => {
@@ -649,7 +669,11 @@ function safeIsoFromRaw(value: string | undefined): string | undefined {
     if (!Number.isNaN(d.getTime())) return d.toISOString();
   }
   // Datetime com timezone explícita
-  if (/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(trimmed)) {
+  if (
+    /^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(
+      trimmed,
+    )
+  ) {
     const d = new Date(trimmed.replace(' ', 'T'));
     if (!Number.isNaN(d.getTime())) return d.toISOString();
   }
@@ -657,16 +681,23 @@ function safeIsoFromRaw(value: string | undefined): string | undefined {
   return undefined;
 }
 
-function inferWorkModeFromRaw(job: Pick<ProgramathorRawPayload, 'title' | 'descriptionRaw' | 'location' | 'tags'>): NormalizedJob['workMode'] {
+function inferWorkModeFromRaw(
+  job: Pick<ProgramathorRawPayload, 'title' | 'descriptionRaw' | 'location' | 'tags'>,
+): NormalizedJob['workMode'] {
   const tagsText = (job.tags ?? []).join(' ');
-  const text = stripAccents(`${job.title} ${job.descriptionRaw ?? ''} ${job.location ?? ''} ${tagsText}`).toLowerCase();
-  if (/\b(remoto|remote|home office|home-office|trabalho remoto|anywhere)\b/.test(text)) return 'remote';
+  const text = stripAccents(
+    `${job.title} ${job.descriptionRaw ?? ''} ${job.location ?? ''} ${tagsText}`,
+  ).toLowerCase();
+  if (/\b(remoto|remote|home office|home-office|trabalho remoto|anywhere)\b/.test(text))
+    return 'remote';
   if (/\b(hibrido|hybrid)\b/.test(text)) return 'hybrid';
   if (/\b(presencial|on-site|onsite)\b/.test(text)) return 'onsite';
   return 'unknown';
 }
 
-function inferSeniorityFromRaw(job: Pick<ProgramathorRawPayload, 'title' | 'descriptionRaw' | 'tags'>): NormalizedJob['seniorityLevel'] {
+function inferSeniorityFromRaw(
+  job: Pick<ProgramathorRawPayload, 'title' | 'descriptionRaw' | 'tags'>,
+): NormalizedJob['seniorityLevel'] {
   const tagsText = (job.tags ?? []).join(' ');
   const t = stripAccents(`${job.title} ${job.descriptionRaw ?? ''} ${tagsText}`).toLowerCase();
   // Ordem importa: mais específico antes.
@@ -753,7 +784,9 @@ async function fetchText(
   }
 }
 
-export function createProgramathorAdapter(options: ProgramathorAdapterOptions = {}): JobSourceAdapter {
+export function createProgramathorAdapter(
+  options: ProgramathorAdapterOptions = {},
+): JobSourceAdapter {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   const baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
   const userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
@@ -874,9 +907,15 @@ export function createProgramathorAdapter(options: ProgramathorAdapterOptions = 
         location,
         tags,
       });
-      const seniorityLevel = inferSeniorityFromRaw({ title, descriptionRaw: descriptionText, tags });
+      const seniorityLevel = inferSeniorityFromRaw({
+        title,
+        descriptionRaw: descriptionText,
+        tags,
+      });
       const contractType = normalizeContractType(textHint);
-      const postedAt = safeIsoFromRaw((raw.postedAtRaw ?? asString(payload?.postedAtRaw)) || undefined);
+      const postedAt = safeIsoFromRaw(
+        (raw.postedAtRaw ?? asString(payload?.postedAtRaw)) || undefined,
+      );
       const requirementsText = extractRequirementsText(descriptionText);
 
       const fingerprint = computeFingerprint('programathor', urlCanonical);

@@ -65,8 +65,16 @@ describe('worker/scheduler (T-0034)', () => {
     const add = vi.fn(async () => ({ id: 'job-1' }));
     const queue = { add } as any;
 
-    await scheduleDiscovery(queue, { adapterId: 'gupy', criteria: { keywords: ['a'] }, intervalMs: 1000 });
-    await scheduleDiscovery(queue, { adapterId: 'gupy', criteria: { keywords: ['b'] }, intervalMs: 2000 });
+    await scheduleDiscovery(queue, {
+      adapterId: 'gupy',
+      criteria: { keywords: ['a'] },
+      intervalMs: 1000,
+    });
+    await scheduleDiscovery(queue, {
+      adapterId: 'gupy',
+      criteria: { keywords: ['b'] },
+      intervalMs: 2000,
+    });
 
     const firstOpts = add.mock.calls[0][2];
     const secondOpts = add.mock.calls[1][2];
@@ -113,12 +121,19 @@ describe('worker/scheduler (T-0034)', () => {
 
   it('valida adapterId e intervalMs', async () => {
     const queue = { add: vi.fn() } as any;
-    await expect(scheduleDiscovery(queue, { adapterId: '  ', criteria: { keywords: ['x'] }, intervalMs: 1000 }))
-      .rejects.toThrow(/adapterId/);
-    await expect(scheduleDiscovery(queue, { adapterId: 'gupy', criteria: { keywords: ['x'] }, intervalMs: 0 }))
-      .rejects.toThrow(/intervalMs/);
-    await expect(enqueueDiscoveryOnce(queue, { adapterId: '', criteria: { keywords: ['x'] } }))
-      .rejects.toThrow(/adapterId/);
+    await expect(
+      scheduleDiscovery(queue, {
+        adapterId: '  ',
+        criteria: { keywords: ['x'] },
+        intervalMs: 1000,
+      }),
+    ).rejects.toThrow(/adapterId/);
+    await expect(
+      scheduleDiscovery(queue, { adapterId: 'gupy', criteria: { keywords: ['x'] }, intervalMs: 0 }),
+    ).rejects.toThrow(/intervalMs/);
+    await expect(
+      enqueueDiscoveryOnce(queue, { adapterId: '', criteria: { keywords: ['x'] } }),
+    ).rejects.toThrow(/adapterId/);
     expect(queue.add).not.toHaveBeenCalled();
   });
 });

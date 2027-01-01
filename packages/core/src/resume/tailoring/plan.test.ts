@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { AppError, TailoringPlanSchema } from '@autojob/shared';
-import { buildTailoringPlan, computeInputsHash, computePlanHash, canonicalJson, selectBulletIndexes, assertNoOrphanOperationIds } from './index.js';
+import {
+  buildTailoringPlan,
+  computePlanHash,
+  canonicalJson,
+  selectBulletIndexes,
+  assertNoOrphanOperationIds,
+} from './index.js';
 import type { BuildTailoringPlanInput, CanonicalProfileSnapshot } from './types.js';
 
 const IDS = {
@@ -27,7 +33,12 @@ function makeProfile(overrides: Partial<CanonicalProfileSnapshot> = {}): Canonic
       { id: 'sum-2', text: 'Engenheira de software.', isPrimary: false },
     ],
     skills: [
-      { id: 'skill-ts', name: 'TypeScript', nameNormalized: 'typescript', canonicalName: 'typescript' },
+      {
+        id: 'skill-ts',
+        name: 'TypeScript',
+        nameNormalized: 'typescript',
+        canonicalName: 'typescript',
+      },
       { id: 'skill-node', name: 'Node.js', nameNormalized: 'nodejs', canonicalName: 'nodejs' },
       { id: 'skill-python', name: 'Python', nameNormalized: 'python', canonicalName: 'python' },
       { id: 'skill-go', name: 'Go', nameNormalized: 'go', canonicalName: 'go' },
@@ -81,11 +92,21 @@ function makeProfile(overrides: Partial<CanonicalProfileSnapshot> = {}): Canonic
       },
     ],
     certifications: [
-      { id: 'cert-1', name: 'AWS CCP', issuer: 'AWS', issuedAt: { year: 2023, precision: 'year', raw: '2023' } },
+      {
+        id: 'cert-1',
+        name: 'AWS CCP',
+        issuer: 'AWS',
+        issuedAt: { year: 2023, precision: 'year', raw: '2023' },
+      },
       { id: 'cert-2', name: 'Scrum', issuer: 'Scrum.org' },
     ],
     languages: [
-      { id: 'lang-pt', language: 'Português', languageNormalized: 'portugues', proficiency: 'native' },
+      {
+        id: 'lang-pt',
+        language: 'Português',
+        languageNormalized: 'portugues',
+        proficiency: 'native',
+      },
       { id: 'lang-en', language: 'Inglês', languageNormalized: 'ingles', proficiency: 'advanced' },
     ],
     projects: [
@@ -112,18 +133,64 @@ function makeMatch() {
     jobId: IDS.job,
     jobAnalysisId: IDS.analysis,
     requirements: [
-      { id: 'req-ts', category: 'skill', text: 'TypeScript', canonicalValue: 'typescript', level: 'required' as const },
-      { id: 'req-node', category: 'skill', text: 'Node.js', canonicalValue: 'nodejs', level: 'required' as const },
-      { id: 'req-python', category: 'skill', text: 'Python', canonicalValue: 'python', level: 'preferred' as const },
-      { id: 'req-aws', category: 'certification', text: 'AWS', canonicalValue: 'aws', level: 'preferred' as const },
-      { id: 'req-en', category: 'language', text: 'Inglês', canonicalValue: 'ingles', level: 'required' as const },
+      {
+        id: 'req-ts',
+        category: 'skill',
+        text: 'TypeScript',
+        canonicalValue: 'typescript',
+        level: 'required' as const,
+      },
+      {
+        id: 'req-node',
+        category: 'skill',
+        text: 'Node.js',
+        canonicalValue: 'nodejs',
+        level: 'required' as const,
+      },
+      {
+        id: 'req-python',
+        category: 'skill',
+        text: 'Python',
+        canonicalValue: 'python',
+        level: 'preferred' as const,
+      },
+      {
+        id: 'req-aws',
+        category: 'certification',
+        text: 'AWS',
+        canonicalValue: 'aws',
+        level: 'preferred' as const,
+      },
+      {
+        id: 'req-en',
+        category: 'language',
+        text: 'Inglês',
+        canonicalValue: 'ingles',
+        level: 'required' as const,
+      },
     ],
     matches: [
-      { requirementId: 'req-ts', state: 'matched' as const, matchedBy: [{ kind: 'skill' as const, itemId: 'skill-ts', evidence: 'literal' }] },
-      { requirementId: 'req-node', state: 'matched' as const, matchedBy: [{ kind: 'skill' as const, itemId: 'skill-node', evidence: 'literal' }] },
-      { requirementId: 'req-python', state: 'partial' as const, matchedBy: [{ kind: 'skill' as const, itemId: 'skill-python', evidence: 'literal' }] },
+      {
+        requirementId: 'req-ts',
+        state: 'matched' as const,
+        matchedBy: [{ kind: 'skill' as const, itemId: 'skill-ts', evidence: 'literal' }],
+      },
+      {
+        requirementId: 'req-node',
+        state: 'matched' as const,
+        matchedBy: [{ kind: 'skill' as const, itemId: 'skill-node', evidence: 'literal' }],
+      },
+      {
+        requirementId: 'req-python',
+        state: 'partial' as const,
+        matchedBy: [{ kind: 'skill' as const, itemId: 'skill-python', evidence: 'literal' }],
+      },
       { requirementId: 'req-aws', state: 'missing' as const, matchedBy: [] },
-      { requirementId: 'req-en', state: 'matched' as const, matchedBy: [{ kind: 'language' as const, itemId: 'lang-en', evidence: 'literal' }] },
+      {
+        requirementId: 'req-en',
+        state: 'matched' as const,
+        matchedBy: [{ kind: 'language' as const, itemId: 'lang-en', evidence: 'literal' }],
+      },
     ],
   };
 }
@@ -146,10 +213,6 @@ function makeInput(overrides: Partial<BuildTailoringPlanInput> = {}): BuildTailo
     template: { id: 'ats-classic', version: '1.0.0' },
     ...overrides,
   };
-}
-
-function opsOf(plan: ReturnType<typeof buildTailoringPlan>, op: string) {
-  return plan.operations.filter((o) => o.op === op);
 }
 
 describe('buildTailoringPlan (PR-2)', () => {
@@ -189,19 +252,33 @@ describe('buildTailoringPlan (PR-2)', () => {
       }),
     );
 
-    const selectedSkills = plan.operations.filter((o) => o.op === 'select' && o.section === 'skills');
-    const selectedExps = plan.operations.filter((o) => o.op === 'select' && o.section === 'experience');
-    const truncates = plan.operations.filter((o) => o.op === 'truncate' && o.section === 'experience');
+    const selectedSkills = plan.operations.filter(
+      (o) => o.op === 'select' && o.section === 'skills',
+    );
+    const selectedExps = plan.operations.filter(
+      (o) => o.op === 'select' && o.section === 'experience',
+    );
+    const truncates = plan.operations.filter(
+      (o) => o.op === 'truncate' && o.section === 'experience',
+    );
 
     expect(selectedSkills).toHaveLength(2);
     // os mais relevantes (ts, node) devem ser mantidos
-    expect(selectedSkills.map((o) => (o as { itemId: string }).itemId).sort()).toEqual(['skill-node', 'skill-ts']);
+    expect(selectedSkills.map((o) => (o as { itemId: string }).itemId).sort()).toEqual([
+      'skill-node',
+      'skill-ts',
+    ]);
 
     expect(selectedExps).toHaveLength(1);
     expect((selectedExps[0] as { itemId: string }).itemId).toBe('exp-1'); // mais relevante
 
     expect(truncates).toHaveLength(1);
-    expect(truncates[0]).toMatchObject({ op: 'truncate', itemId: 'exp-1', section: 'experience', maxBullets: 2 });
+    expect(truncates[0]).toMatchObject({
+      op: 'truncate',
+      itemId: 'exp-1',
+      section: 'experience',
+      maxBullets: 2,
+    });
   });
 
   it('includeProjects/includeCertifications false omite seções', () => {
@@ -219,7 +296,9 @@ describe('buildTailoringPlan (PR-2)', () => {
     );
 
     expect(plan.operations.some((o) => 'section' in o && o.section === 'project')).toBe(false);
-    expect(plan.operations.some((o) => 'section' in o && o.section === 'certification')).toBe(false);
+    expect(plan.operations.some((o) => 'section' in o && o.section === 'certification')).toBe(
+      false,
+    );
     // outras seções permanecem
     expect(plan.operations.some((o) => 'section' in o && o.section === 'education')).toBe(true);
     expect(plan.operations.some((o) => 'section' in o && o.section === 'contact')).toBe(true);
@@ -243,7 +322,15 @@ describe('buildTailoringPlan (PR-2)', () => {
   it('órfão detectado => TAILORING_PLAN_INVALID', () => {
     const plan = buildTailoringPlan(makeInput());
     // corrompe propositalmente para validar guarda TP-1
-    const badOps = [...plan.operations, { op: 'select', itemId: 'ghost-999', section: 'skills', reason: { matchedRequirements: [], relevanceScore: 0 } }] as typeof plan.operations;
+    const badOps = [
+      ...plan.operations,
+      {
+        op: 'select',
+        itemId: 'ghost-999',
+        section: 'skills',
+        reason: { matchedRequirements: [], relevanceScore: 0 },
+      },
+    ] as typeof plan.operations;
     expect(() => assertNoOrphanOperationIds(badOps, makeProfile())).toThrowError(AppError);
     try {
       assertNoOrphanOperationIds(badOps, makeProfile());
@@ -256,14 +343,26 @@ describe('buildTailoringPlan (PR-2)', () => {
 
   it('reorder de experiências por relevance e por recency é estável/determinístico', () => {
     const byRelevance = buildTailoringPlan(
-      makeInput({ config: { ...makeInput().config, orderExperiencesBy: 'relevance', maxExperiences: 3 } }),
+      makeInput({
+        config: { ...makeInput().config, orderExperiencesBy: 'relevance', maxExperiences: 3 },
+      }),
     );
     const byRecency = buildTailoringPlan(
-      makeInput({ config: { ...makeInput().config, orderExperiencesBy: 'recency', maxExperiences: 3 } }),
+      makeInput({
+        config: { ...makeInput().config, orderExperiencesBy: 'recency', maxExperiences: 3 },
+      }),
     );
 
-    const relOrder = (byRelevance.operations.find((o) => o.op === 'reorder' && o.section === 'experience') as { orderedIds: string[] }).orderedIds;
-    const recOrder = (byRecency.operations.find((o) => o.op === 'reorder' && o.section === 'experience') as { orderedIds: string[] }).orderedIds;
+    const relOrder = (
+      byRelevance.operations.find((o) => o.op === 'reorder' && o.section === 'experience') as {
+        orderedIds: string[];
+      }
+    ).orderedIds;
+    const recOrder = (
+      byRecency.operations.find((o) => o.op === 'reorder' && o.section === 'experience') as {
+        orderedIds: string[];
+      }
+    ).orderedIds;
 
     // relevance: exp-1 (2 reqs matched/partial: ts,node) > exp-2 (python partial) > exp-3
     expect(relOrder[0]).toBe('exp-1');
@@ -275,8 +374,14 @@ describe('buildTailoringPlan (PR-2)', () => {
   });
 
   it('reorder de skills por relevância desc, nome normalizado asc', () => {
-    const plan = buildTailoringPlan(makeInput({ config: { ...makeInput().config, maxSkillsListed: 4 } }));
-    const skillOrder = (plan.operations.find((o) => o.op === 'reorder' && o.section === 'skills') as { orderedIds: string[] }).orderedIds;
+    const plan = buildTailoringPlan(
+      makeInput({ config: { ...makeInput().config, maxSkillsListed: 4 } }),
+    );
+    const skillOrder = (
+      plan.operations.find((o) => o.op === 'reorder' && o.section === 'skills') as {
+        orderedIds: string[];
+      }
+    ).orderedIds;
     // ts e node: score 2 (required matched). python: score 1 (preferred partial). go: 0.
     // tie ts/node by normalized name: nodejs < typescript
     expect(skillOrder).toEqual(['skill-node', 'skill-ts', 'skill-python', 'skill-go']);
@@ -284,15 +389,23 @@ describe('buildTailoringPlan (PR-2)', () => {
 
   it('educação sempre incluída e reorder por end/start desc', () => {
     const plan = buildTailoringPlan(makeInput());
-    const eduSelects = plan.operations.filter((o) => o.op === 'select' && o.section === 'education');
+    const eduSelects = plan.operations.filter(
+      (o) => o.op === 'select' && o.section === 'education',
+    );
     expect(eduSelects).toHaveLength(1);
-    const eduReorder = plan.operations.find((o) => o.op === 'reorder' && o.section === 'education') as { orderedIds: string[] };
+    const eduReorder = plan.operations.find(
+      (o) => o.op === 'reorder' && o.section === 'education',
+    ) as { orderedIds: string[] };
     expect(eduReorder.orderedIds).toEqual(['edu-1']);
   });
 
   it('highlight apenas itens com requisito required matched/partial', () => {
     const plan = buildTailoringPlan(makeInput());
-    const highlights = plan.operations.filter((o) => o.op === 'highlight') as Array<{ itemId: string; section: string; mode: string }>;
+    const highlights = plan.operations.filter((o) => o.op === 'highlight') as Array<{
+      itemId: string;
+      section: string;
+      mode: string;
+    }>;
     const highlightedIds = highlights.map((h) => h.itemId).sort();
     // skill-ts (req required matched), skill-node (required matched), lang-en (required matched), exp-1 mentions ts/node required
     expect(highlightedIds).toContain('skill-ts');
@@ -307,7 +420,12 @@ describe('buildTailoringPlan (PR-2)', () => {
 
   it('planHash depende de template+operations (não de createdAt/planId/inputsHash)', () => {
     const a = buildTailoringPlan(makeInput());
-    const b = buildTailoringPlan(makeInput({ planId: '99999999-9999-4999-8999-999999999999', createdAt: '2030-01-01T00:00:00.000Z' }));
+    const b = buildTailoringPlan(
+      makeInput({
+        planId: '99999999-9999-4999-8999-999999999999',
+        createdAt: '2030-01-01T00:00:00.000Z',
+      }),
+    );
     expect(a.planHash).toBe(b.planHash);
     expect(a.inputsHash).toBe(b.inputsHash); // inputsHash também não inclui planId/createdAt
     expect(a.planId).not.toBe(b.planId);
@@ -316,7 +434,9 @@ describe('buildTailoringPlan (PR-2)', () => {
 
   it('inputsHash muda quando config relevante muda', () => {
     const a = buildTailoringPlan(makeInput());
-    const b = buildTailoringPlan(makeInput({ config: { ...makeInput().config, maxSkillsListed: 2 } }));
+    const b = buildTailoringPlan(
+      makeInput({ config: { ...makeInput().config, maxSkillsListed: 2 } }),
+    );
     expect(a.inputsHash).not.toBe(b.inputsHash);
   });
 
@@ -332,7 +452,16 @@ describe('buildTailoringPlan (PR-2)', () => {
     for (const op of plan.operations) {
       const keys = Object.keys(op).sort();
       for (const k of keys) {
-        expect(['op', 'itemId', 'section', 'reason', 'orderedIds', 'mode', 'maxBullets', 'summaryVariantId']).toContain(k);
+        expect([
+          'op',
+          'itemId',
+          'section',
+          'reason',
+          'orderedIds',
+          'mode',
+          'maxBullets',
+          'summaryVariantId',
+        ]).toContain(k);
       }
     }
   });

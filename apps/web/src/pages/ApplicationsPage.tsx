@@ -80,7 +80,6 @@ export function ApplicationsPage() {
 
   useEffect(() => {
     void load(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenOk]);
 
   const onConfirm = async (app: ApplicationDto) => {
@@ -105,7 +104,9 @@ export function ApplicationsPage() {
     setActionError(null);
     setActionId(app.id);
     try {
-      const updated = await failApplication(app.id, { reason: 'Falha informada manualmente no dashboard' });
+      const updated = await failApplication(app.id, {
+        reason: 'Falha informada manualmente no dashboard',
+      });
       setItems((prev) => prev.map((it) => (it.id === app.id ? updated : it)));
     } catch (err) {
       setActionError(formatApiError(err));
@@ -150,7 +151,11 @@ export function ApplicationsPage() {
       )}
 
       {state === 'error' && (
-        <Banner kind="error" title="Não foi possível carregar as candidaturas" onRetry={() => void load(meta.page)}>
+        <Banner
+          kind="error"
+          title="Não foi possível carregar as candidaturas"
+          onRetry={() => void load(meta.page)}
+        >
           <p>{error}</p>
         </Banner>
       )}
@@ -159,7 +164,8 @@ export function ApplicationsPage() {
         <Card>
           <p className="text-sm text-slate-700">Nenhuma candidatura encontrada.</p>
           <p className="mt-1 text-xs text-slate-500">
-            Quando uma candidatura for criada, ela aparecerá aqui. O sistema não confirma envio automaticamente sem evidência.
+            Quando uma candidatura for criada, ela aparecerá aqui. O sistema não confirma envio
+            automaticamente sem evidência.
           </p>
         </Card>
       )}
@@ -193,7 +199,8 @@ export function ApplicationsPage() {
             <tbody>
               {items.map((app) => {
                 const busy = actionId === app.id;
-                const confirmed = app.status === 'submitted' || app.confirmation?.confirmed === true;
+                const confirmed =
+                  app.status === 'submitted' || app.confirmation?.confirmed === true;
                 return (
                   <tr key={app.id} className="border-b last:border-0 align-top">
                     <td className="py-2 pr-3">
@@ -205,7 +212,9 @@ export function ApplicationsPage() {
                     </td>
                     <td className="py-2 pr-3 text-slate-700">
                       <div className="font-mono text-xs break-all max-w-[220px]">{app.jobId}</div>
-                      <div className="text-xs text-slate-500 mt-1">App: <span className="font-mono">{app.id.slice(0, 8)}…</span></div>
+                      <div className="text-xs text-slate-500 mt-1">
+                        App: <span className="font-mono">{app.id.slice(0, 8)}…</span>
+                      </div>
                     </td>
                     <td className="py-2 pr-3 text-slate-700">{modeLabel(app.mode)}</td>
                     <td className="py-2 pr-3 text-slate-600 text-xs whitespace-nowrap">
@@ -222,13 +231,17 @@ export function ApplicationsPage() {
                             {app.confirmedAt ? formatDate(app.confirmedAt) : 'Sem data'}
                           </div>
                           {app.confirmation?.method && (
-                            <div className="text-xs text-slate-500">Método: {app.confirmation.method}</div>
+                            <div className="text-xs text-slate-500">
+                              Método: {app.confirmation.method}
+                            </div>
                           )}
                         </div>
                       ) : (
                         <div>
                           <div className="text-xs font-medium text-amber-700">Não confirmada</div>
-                          <div className="text-xs text-slate-500">Sem evidência de envio confirmado.</div>
+                          <div className="text-xs text-slate-500">
+                            Sem evidência de envio confirmado.
+                          </div>
                         </div>
                       )}
                     </td>
@@ -251,7 +264,11 @@ export function ApplicationsPage() {
                           disabled={busy || !canConfirm(app.status)}
                           className="rounded-md bg-green-700 px-2 py-1 text-xs font-medium text-white hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50"
                           aria-label={`Confirmar candidatura ${app.id}`}
-                          title={canConfirm(app.status) ? 'Marcar como enviada/confirmada' : 'Candidatura já finalizada'}
+                          title={
+                            canConfirm(app.status)
+                              ? 'Marcar como enviada/confirmada'
+                              : 'Candidatura já finalizada'
+                          }
                         >
                           {busy ? '...' : 'Confirmar'}
                         </button>
@@ -261,7 +278,9 @@ export function ApplicationsPage() {
                           disabled={busy || !canFail(app.status)}
                           className="rounded-md border border-red-300 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                           aria-label={`Marcar candidatura ${app.id} como falha`}
-                          title={canFail(app.status) ? 'Marcar como falha' : 'Candidatura já finalizada'}
+                          title={
+                            canFail(app.status) ? 'Marcar como falha' : 'Candidatura já finalizada'
+                          }
                         >
                           Falhou
                         </button>
