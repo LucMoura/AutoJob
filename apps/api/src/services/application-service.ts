@@ -658,6 +658,56 @@ export function createApplicationService({
     return { data: applicationDto(updated.row, updated.events) };
   }
 
+  async function approveApplication(id: string) {
+    const appId = parseIdOrThrow(id);
+    const existing = await (db as any).application.findUnique({
+      where: { id: appId },
+      include: { events: { orderBy: { id: 'desc' }, take: 10 } },
+    });
+    if (!existing) throw notFound('APPLICATION_NOT_FOUND', { id: appId });
+
+    const from = existing.status as ApplicationStatus;
+    const to = ApplicationStatus.APPROVED;
+    if (from === to) return { data: applicationDto(existing, existing.events ?? []) };
+    if (!canTransitionApplicationStatus(from, to)) {
+      throw conflict('APPLICATION_INVALID_TRANSITION', { id: appId, from, to });
+    }
+
+    const now = clock();
+    const updated = await db.$transaction(async (tx) => {
+      const row = await (tx as any).application.update({
+        where: { id: appId },
+        data: { status: to, failReason: null, pausedReason: null, updatedAt: now },
+      });
+      await (tx as any).applicationEvent.create({
+        data: {
+          applicationId: appId,
+          type: 'application.status_changed',
+          fromStatus: from,
+          toStatus: to,
+          actor: 'user',
+          payload: { action: 'approve' },
+          createdAt: now,
+        },
+      });
+      const recent = await (tx as any).applicationEvent.findMany({
+        where: { applicationId: appId },
+        orderBy: { id: 'desc' },
+        take: 10,
+      });
+      return { row, events: recent };
+    });
+
+    events.publish({
+      type: 'application.status_changed',
+      actor: 'user',
+      refs: { applicationId: appId, jobId: String(existing.jobId) },
+      payload: { from, to, action: 'approve' },
+    });
+
+    return { data: applicationDto(updated.row, updated.events) };
+  }
+
   async function runApplication(id: string) {
     const appId = parseIdOrThrow(id);
     const existing = await (db as any).application.findUnique({ where: { id: appId } });
@@ -711,6 +761,7 @@ export function createApplicationService({
     getApplicationById,
     confirmApplication,
     failApplication,
+    approveApplication,
     runApplication,
   };
 }

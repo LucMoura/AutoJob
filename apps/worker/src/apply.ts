@@ -227,7 +227,7 @@ export function createApplyHandler(deps: ApplyHandlerDeps) {
           });
           await appendEvent(deps.db, {
             applicationId,
-            type: 'application_paused',
+            type: 'application.paused',
             fromStatus: current,
             toStatus: ApplicationStatus.PAUSED,
             actor: 'system',
@@ -283,7 +283,7 @@ export function createApplyHandler(deps: ApplyHandlerDeps) {
     });
     await appendEvent(deps.db, {
       applicationId,
-      type: 'application_in_progress',
+      type: 'application.in_progress',
       fromStatus,
       toStatus: ApplicationStatus.IN_PROGRESS,
       actor: 'system',
@@ -345,7 +345,7 @@ export function createApplyHandler(deps: ApplyHandlerDeps) {
       const state = await adapter.detectState();
       await appendEvent(deps.db, {
         applicationId,
-        type: 'apply_state_detected',
+        type: 'application.state_detected',
         fromStatus: ApplicationStatus.IN_PROGRESS,
         toStatus: ApplicationStatus.IN_PROGRESS,
         actor: 'system',
@@ -370,7 +370,7 @@ export function createApplyHandler(deps: ApplyHandlerDeps) {
         });
         await appendEvent(deps.db, {
           applicationId,
-          type: 'application_paused',
+          type: 'application.paused',
           fromStatus: ApplicationStatus.IN_PROGRESS,
           toStatus: ApplicationStatus.PAUSED,
           actor: 'system',
@@ -399,7 +399,7 @@ export function createApplyHandler(deps: ApplyHandlerDeps) {
         });
         await appendEvent(deps.db, {
           applicationId,
-          type: 'application_failed',
+          type: 'application.failed',
           fromStatus: ApplicationStatus.IN_PROGRESS,
           toStatus: ApplicationStatus.FAILED,
           actor: 'system',
@@ -446,7 +446,7 @@ export function createApplyHandler(deps: ApplyHandlerDeps) {
           });
           await appendEvent(deps.db, {
             applicationId,
-            type: 'application_paused',
+            type: 'application.paused',
             fromStatus: ApplicationStatus.IN_PROGRESS,
             toStatus: ApplicationStatus.PAUSED,
             actor: 'system',
@@ -470,7 +470,7 @@ export function createApplyHandler(deps: ApplyHandlerDeps) {
         });
         await appendEvent(deps.db, {
           applicationId,
-          type: 'application_failed',
+          type: 'application.failed',
           fromStatus: ApplicationStatus.IN_PROGRESS,
           toStatus: ApplicationStatus.FAILED,
           actor: 'system',
@@ -505,7 +505,7 @@ export function createApplyHandler(deps: ApplyHandlerDeps) {
         });
         await appendEvent(deps.db, {
           applicationId,
-          type: 'application_submitted',
+          type: 'application.submitted',
           fromStatus: ApplicationStatus.IN_PROGRESS,
           toStatus: ApplicationStatus.SUBMITTED,
           actor: 'system',
@@ -537,7 +537,7 @@ export function createApplyHandler(deps: ApplyHandlerDeps) {
       });
       await appendEvent(deps.db, {
         applicationId,
-        type: 'application_paused',
+        type: 'application.paused',
         fromStatus: ApplicationStatus.IN_PROGRESS,
         toStatus: ApplicationStatus.PAUSED,
         actor: 'system',
@@ -578,7 +578,7 @@ export function createApplyHandler(deps: ApplyHandlerDeps) {
         }).catch(() => null);
         await appendEvent(deps.db, {
           applicationId,
-          type: 'application_paused',
+          type: 'application.paused',
           fromStatus: ApplicationStatus.IN_PROGRESS,
           toStatus: ApplicationStatus.PAUSED,
           actor: 'system',
@@ -602,7 +602,7 @@ export function createApplyHandler(deps: ApplyHandlerDeps) {
       }).catch(() => null);
       await appendEvent(deps.db, {
         applicationId,
-        type: 'application_failed',
+        type: 'application.failed',
         fromStatus: ApplicationStatus.IN_PROGRESS,
         toStatus: ApplicationStatus.FAILED,
         actor: 'system',

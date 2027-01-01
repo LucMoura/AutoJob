@@ -555,4 +555,35 @@ describe('Applications API (T-0054)', () => {
     });
     expect(calls).toEqual([id]);
   });
+
+  it('POST /applications/:id/approve aprova pending_approval e permite run', async () => {
+    const calls: any[] = [];
+    const { app, fake } = await makeApp({
+      enqueueApply: async ({ applicationId }) => {
+        calls.push(applicationId);
+        return { jobId: `apply:${applicationId}`, queue: 'apply' };
+      },
+    });
+    const { job, tailored } = seedBase(fake);
+    const created = await request(app)
+      .post('/api/v1/applications')
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .send({ jobId: job.id, tailoredResumeId: tailored.id, mode: 'approved' }); // pending_approval
+    const id = created.body.data.id;
+    expect(created.body.data.status).toBe('pending_approval');
+
+    const approved = await request(app)
+      .post(`/api/v1/applications/${id}/approve`)
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .send();
+    expect(approved.status).toBe(200);
+    expect(approved.body.data.status).toBe('approved');
+
+    const run = await request(app)
+      .post(`/api/v1/applications/${id}/run`)
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .send();
+    expect(run.status).toBe(202);
+    expect(calls).toEqual([id]);
+  });
 });

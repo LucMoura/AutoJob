@@ -39,6 +39,13 @@ export function createApplicationsRouter(
     res.json(result);
   });
 
+  router.post('/applications/:id/approve', async (req, res) => {
+    const idParsed = UuidSchema.safeParse(req.params['id']);
+    if (!idParsed.success) throw zodValidationError(idParsed.error);
+    const result = await service.approveApplication(String(req.params['id']));
+    res.json(result);
+  });
+
   router.post('/applications/:id/run', async (req, res) => {
     const idParsed = UuidSchema.safeParse(req.params['id']);
     if (!idParsed.success) throw zodValidationError(idParsed.error);

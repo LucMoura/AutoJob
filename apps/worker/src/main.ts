@@ -25,7 +25,6 @@ import {
   finishDiscoverTaskRun,
   finishTaskRun,
   heartbeatDiscoverTaskRun,
-  heartbeatTaskRun,
   recoverStuckTaskRuns,
   startDiscoverTaskRun,
   startTaskRun,
