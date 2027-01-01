@@ -167,7 +167,11 @@ function makeDb() {
   return { db, profiles, jobs, tailoredResumes, applications, applicationEvents };
 }
 
-async function makeApp() {
+async function makeApp(
+  opts: {
+    enqueueApply?: (args: { applicationId: string }) => Promise<{ jobId: string; queue: string }>;
+  } = {},
+) {
   const storageDir = await fs.mkdtemp(path.join(os.tmpdir(), 'autojob-api-apps-'));
   const { logger } = makeLogger();
   const fake = makeDb();
@@ -178,6 +182,7 @@ async function makeApp() {
     logger,
     clock: () => new Date('2026-01-01T00:00:00.000Z'),
     version: '0.0.0-test',
+    enqueueApply: opts.enqueueApply,
   });
   return { app, fake };
 }
@@ -478,5 +483,76 @@ describe('Applications API (T-0054)', () => {
 
     expect(res.status).toBe(409);
     expect(res.body.error.details.reason).toBe('APPLICATION_INVALID_TRANSITION');
+  });
+
+  it('POST /applications/:id/run retorna 409 quando estado não elegível', async () => {
+    const { app, fake } = await makeApp();
+    const { job, tailored } = seedBase(fake);
+    const created = await request(app)
+      .post('/api/v1/applications')
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .send({ jobId: job.id, tailoredResumeId: tailored.id, mode: 'manual' }); // draft
+    const id = created.body.data.id;
+
+    const res = await request(app)
+      .post(`/api/v1/applications/${id}/run`)
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .send();
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.details.reason).toBe('APPLICATION_INVALID_TRANSITION');
+  });
+
+  it('POST /applications/:id/run retorna 503 quando fila não configurada (estado elegível)', async () => {
+    const { app, fake } = await makeApp();
+    const { job, tailored } = seedBase(fake);
+    const created = await request(app)
+      .post('/api/v1/applications')
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .send({ jobId: job.id, tailoredResumeId: tailored.id, mode: 'manual' });
+    const id = created.body.data.id;
+    // força estado elegível (approved) no fake db
+    const row = fake.applications.find((a: any) => a.id === id);
+    row.status = 'approved';
+
+    const res = await request(app)
+      .post(`/api/v1/applications/${id}/run`)
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .send();
+
+    expect(res.status).toBe(503);
+    expect(res.body.error.details.reason).toBe('APPLY_QUEUE_NOT_CONFIGURED');
+  });
+
+  it('POST /applications/:id/run enfileira quando configurado (202)', async () => {
+    const calls: any[] = [];
+    const { app, fake } = await makeApp({
+      enqueueApply: async ({ applicationId }) => {
+        calls.push(applicationId);
+        return { jobId: `apply:${applicationId}`, queue: 'apply' };
+      },
+    });
+    const { job, tailored } = seedBase(fake);
+    const created = await request(app)
+      .post('/api/v1/applications')
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .send({ jobId: job.id, tailoredResumeId: tailored.id, mode: 'manual' });
+    const id = created.body.data.id;
+    const row = fake.applications.find((a: any) => a.id === id);
+    row.status = 'approved';
+
+    const res = await request(app)
+      .post(`/api/v1/applications/${id}/run`)
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .send();
+
+    expect(res.status).toBe(202);
+    expect(res.body.data).toMatchObject({
+      applicationId: id,
+      queued: true,
+      queue: 'apply',
+      jobId: `apply:${id}`,
+    });
+    expect(calls).toEqual([id]);
   });
 });

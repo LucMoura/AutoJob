@@ -21,6 +21,7 @@ export interface ApplicationServiceDeps {
   db: Db;
   clock: () => Date;
   events: EventsHub;
+  enqueueApply?: (args: { applicationId: string }) => Promise<{ jobId: string; queue: string }>;
 }
 
 const ConfirmationMethodSchema = z.enum([
@@ -254,7 +255,12 @@ function buildTransitionPath(
   return null;
 }
 
-export function createApplicationService({ db, clock, events }: ApplicationServiceDeps) {
+export function createApplicationService({
+  db,
+  clock,
+  events,
+  enqueueApply,
+}: ApplicationServiceDeps) {
   async function getOwnedJobOrThrow(jobId: string) {
     const job = await db.job.findUnique({ where: { id: jobId } });
     if (!job) throw notFound('JOB_NOT_FOUND', { jobId });
@@ -652,11 +658,59 @@ export function createApplicationService({ db, clock, events }: ApplicationServi
     return { data: applicationDto(updated.row, updated.events) };
   }
 
+  async function runApplication(id: string) {
+    const appId = parseIdOrThrow(id);
+    const existing = await (db as any).application.findUnique({ where: { id: appId } });
+    if (!existing) throw notFound('APPLICATION_NOT_FOUND', { id: appId });
+
+    const status = existing.status as ApplicationStatus;
+    if (!canTransitionApplicationStatus(status, ApplicationStatus.IN_PROGRESS)) {
+      throw conflict('APPLICATION_INVALID_TRANSITION', {
+        id: appId,
+        from: status,
+        to: ApplicationStatus.IN_PROGRESS,
+        cause:
+          status === ApplicationStatus.IN_PROGRESS ? 'already_in_progress' : 'not_eligible_for_run',
+      });
+    }
+    if (!enqueueApply) {
+      throw new AppError({
+        code: ErrorCode.INTERNAL_ERROR,
+        message: 'Fila de aplicação não configurada (REDIS_URL ausente)',
+        statusCode: 503,
+        retryable: true,
+        details: { reason: 'APPLY_QUEUE_NOT_CONFIGURED' },
+      });
+    }
+
+    const enqueued = await enqueueApply({ applicationId: appId });
+    const now = clock();
+    // registra evento de enfileiramento (não muda status para in_progress; worker faz isso)
+    await (db as any).applicationEvent
+      .create({
+        data: {
+          applicationId: appId,
+          type: 'application.enqueue_requested',
+          fromStatus: status,
+          toStatus: status,
+          actor: 'user',
+          payload: { queue: enqueued.queue, jobId: enqueued.jobId },
+          createdAt: now,
+        },
+      })
+      .catch(() => null);
+
+    return {
+      data: { applicationId: appId, queued: true, queue: enqueued.queue, jobId: enqueued.jobId },
+    };
+  }
+
   return {
     createApplication,
     listApplications,
     getApplicationById,
     confirmApplication,
     failApplication,
+    runApplication,
   };
 }

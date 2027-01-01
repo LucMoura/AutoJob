@@ -26,6 +26,16 @@ const PAUSED_QUEUES_KEY = 'apply.paused_queues';
  * Defensivo: valores ausentes/malformados não pausam (fail-open para config inválida;
  * o fail-safe operacional é o kill switch explícito).
  */
+
+export async function isApplyKillSwitchEnabled(db: SettingsReader): Promise<boolean> {
+  const rows = await db.settings.findMany({
+    where: { key: { in: [KILL_SWITCH_KEY] } },
+    select: { key: true, value: true },
+  });
+  const row = rows.find((r) => r && r.key === KILL_SWITCH_KEY);
+  return row?.value === true;
+}
+
 export async function isQueuePaused(db: SettingsReader, queueName: string): Promise<boolean> {
   const rows = await db.settings.findMany({
     where: { key: { in: [KILL_SWITCH_KEY, PAUSED_QUEUES_KEY] } },

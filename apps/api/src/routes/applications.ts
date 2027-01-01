@@ -39,5 +39,12 @@ export function createApplicationsRouter(
     res.json(result);
   });
 
+  router.post('/applications/:id/run', async (req, res) => {
+    const idParsed = UuidSchema.safeParse(req.params['id']);
+    if (!idParsed.success) throw zodValidationError(idParsed.error);
+    const result = await service.runApplication(String(req.params['id']));
+    res.status(202).json(result);
+  });
+
   return router;
 }

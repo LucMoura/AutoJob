@@ -36,7 +36,7 @@
 - [x] T-0018 Validação anti-invenção + testes — **DONE** (hardening IC-1: detecção estrutural de conteúdo extra + contagem/assinatura de bullets; testes de mutação; QA+AUDITOR aprovados com ressalvas não bloqueantes)
 - [x] T-0026 API de tailoring (POST/GET/download) — **DONE (MVP)** (contrato architect; POST/GET/list/download; jobId obrigatório + job_analysis manual determinístico; DOCX primário + PDF por convenção; IC-1 gate; QA+AUDITOR aprovados com ressalvas: cobertura testes adicional, format/pdf metadata, POST 201 idempotente)
 - [ ] T-0019 Bump `vitest` (3.x → 4/5) para resolver vulns dev-only (QA T-0010)
-- [x] T-0025 E2E integração real Postgres/API/UI — **DONE (parcial UI browser)** (2026-12-29: E2E real Postgres+API reexecutado; A1 prisma/jiti corrigido com override `c12.jiti`; A2 parser DOCX corrigido (groupEntries+guarda) + teste regressão; A3 seed corrigido; A4 confirm idempotente conforme spec. PDF/DOCX upload+parse+confirm OK; UI build ok; smoke browser Playwright pendente). Ver `.tasks/T-0025-e2e-integracao-real.md`.
+- [x] T-0025 E2E integração real Postgres/API/UI — **DONE** (2026-12-29 API+DB real; 2027-01-01 smoke browser Playwright local: 7 rotas `/,/resume,/settings,/jobs,/task-runs,/applications,/control` renderizaram OK com API+DB real e token; screenshot em /tmp/opencode/autojob-smoke/smoke.png; cleanup DB/processos). Ver `.tasks/T-0025-e2e-integracao-real.md`.
 - [x] T-0020 `packages/db` migrations base (Prisma `0001_init`) — entregue como T-0008
 
 ## Backlog Fase 2 (Discovery)
@@ -95,3 +95,4 @@
 
 ## Registro (continuação)
 - 2027-01-01: Orquestrador retomou o projeto. Estado real auditado: Fases 2-4 MVP + Fase 5/6 parcial já implementadas (commits até `038ff68`). Higiene executada (lint/format) e validação completa verde. Próximos passos de maior valor: (1) smoke E2E browser T-0025, (2) integração worker ponta-a-ponta de apply com task_run/evidência, (3) wiring task_run completo para apply/maintenance, (4) reduzir warnings `any` em testes gradualmente, (5) bump vitest isolado.
+- 2027-01-01: (1) T-0025 smoke browser UI concluído com Playwright headless local + API real + DB temp (rotas principais OK). (2) MVP ponta-a-ponta apply implementado: `apps/worker/src/apply.ts` (handler com kill-switch/pause, transições, evidência, adapters), wiring fila `apply` no worker (concorrência 1, sem retry), helpers genéricos de task_run, endpoint `POST /api/v1/applications/:id/run` (enqueue BullMQ quando `REDIS_URL` configurado). Validação: build/test/lint/format ok; worker 30 testes. Pendente: QA/AUDITOR desta entrega, commit, hardening/e2e assistido real e task_run completo para demais filas.

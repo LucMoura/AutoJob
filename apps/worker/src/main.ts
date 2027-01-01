@@ -13,13 +13,22 @@ import { Redis } from 'ioredis';
 import { createDbClient } from '@autojob/db';
 import { isQueuePaused } from './control.js';
 import { createDiscoveryHandler } from './discovery.js';
-import { DISCOVER_QUEUE_NAME, DISCOVER_WORKER_OPTIONS } from './queues.js';
+import { createApplyHandler } from './apply.js';
+import {
+  APPLY_QUEUE_NAME,
+  APPLY_WORKER_OPTIONS,
+  DISCOVER_QUEUE_NAME,
+  DISCOVER_WORKER_OPTIONS,
+} from './queues.js';
 import { createDiscoverQueue, scheduleDiscovery } from './scheduler.js';
 import {
   finishDiscoverTaskRun,
+  finishTaskRun,
   heartbeatDiscoverTaskRun,
+  heartbeatTaskRun,
   recoverStuckTaskRuns,
   startDiscoverTaskRun,
+  startTaskRun,
   toTaskRunError,
 } from './task-runs.js';
 
@@ -196,6 +205,98 @@ async function main(): Promise<void> {
     });
   }
 
+  // Apply worker (concorrência 1, sem retry automático — ADR-0003 / T-0054).
+  const handleApply = createApplyHandler({
+    db,
+    logger: {
+      debug: (obj, msg) => console.debug('[worker][apply]', msg ?? '', safe(obj)),
+      info: (obj, msg) => console.info('[worker][apply]', msg ?? '', safe(obj)),
+      warn: (obj, msg) => console.warn('[worker][apply]', msg ?? '', safe(obj)),
+      error: (obj, msg) => console.error('[worker][apply]', msg ?? '', safe(obj)),
+    },
+    storageDir: process.env.AUTOJOB_STORAGE_DIR,
+  });
+
+  const applyWorker = new Worker(
+    APPLY_QUEUE_NAME,
+    async (job) => {
+      const bullmqJobId = String(job.id ?? job.name ?? `apply-${Date.now()}`);
+      const attemptSeq = Math.max(1, Math.floor((job.attemptsMade ?? 0) + 1));
+      const payload = (job.data ?? {}) as any;
+      const applicationId =
+        typeof payload.applicationId === 'string' ? payload.applicationId : undefined;
+
+      const taskRun = await startTaskRun(db, {
+        queue: APPLY_QUEUE_NAME,
+        idempotencyKey: bullmqJobId,
+        attemptSeq,
+        bullmqJobId,
+        applicationId: applicationId ?? null,
+        now: new Date(),
+      });
+
+      try {
+        const result = await handleApply(payload, {
+          taskRunId: taskRun.id,
+          signal: new AbortController().signal,
+        });
+        const status =
+          result.status === 'submitted'
+            ? 'succeeded'
+            : result.status === 'failed'
+              ? 'failed'
+              : 'paused';
+        await finishTaskRun(db, {
+          taskRunId: taskRun.id,
+          status,
+          progress: 100,
+          now: new Date(),
+          ...(status === 'failed'
+            ? {
+                error: {
+                  code: 'APPLY_FAILED',
+                  message: result.reason ?? 'Apply failed',
+                  retryable: false,
+                },
+              }
+            : {}),
+        });
+        return result;
+      } catch (err) {
+        await finishTaskRun(db, {
+          taskRunId: taskRun.id,
+          status: 'failed',
+          error: toTaskRunError(err),
+          now: new Date(),
+        }).catch((persistErr) => {
+          console.error('[worker] task_run:finish_failed', {
+            taskRunId: taskRun.id,
+            message: (persistErr as Error)?.message,
+          });
+        });
+        throw err;
+      }
+    },
+    { connection, ...APPLY_WORKER_OPTIONS },
+  );
+
+  applyWorker.on('ready', () => {
+    console.log(
+      `[worker] ready queue=${APPLY_QUEUE_NAME} concurrency=${APPLY_WORKER_OPTIONS.concurrency}`,
+    );
+  });
+  applyWorker.on('failed', (job, err) => {
+    console.error('[worker] job:failed', {
+      queue: APPLY_QUEUE_NAME,
+      jobId: job?.id,
+      name: job?.name,
+      message: err?.message,
+    });
+  });
+  applyWorker.on('error', (err) => {
+    console.error('[worker] error', { queue: APPLY_QUEUE_NAME, message: err?.message });
+  });
+
   let shuttingDown = false;
   const shutdown = async (signal: string) => {
     if (shuttingDown) {
@@ -216,6 +317,11 @@ async function main(): Promise<void> {
       await worker.close();
     } catch (err) {
       console.error('[worker] worker.close error', { message: (err as Error)?.message });
+    }
+    try {
+      await applyWorker.close();
+    } catch (err) {
+      console.error('[worker] applyWorker.close error', { message: (err as Error)?.message });
     }
     try {
       await discoverQueue.close();

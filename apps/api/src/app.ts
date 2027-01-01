@@ -45,6 +45,7 @@ export interface CreateAppDeps {
   version?: string;
   pdfRunner?: import('@autojob/core').SofficeRunner;
   jobAdapters?: AdapterRegistry;
+  enqueueApply?: (args: { applicationId: string }) => Promise<{ jobId: string; queue: string }>;
 }
 
 function readApiVersion(): string {
@@ -112,7 +113,12 @@ export function createApp(deps: CreateAppDeps): Express {
   });
 
   const platformSessionService = createPlatformSessionService({ db: deps.db, clock });
-  const applicationService = createApplicationService({ db: deps.db, clock, events });
+  const applicationService = createApplicationService({
+    db: deps.db,
+    clock,
+    events,
+    enqueueApply: deps.enqueueApply,
+  });
   const taskRunService = createTaskRunService({ db: deps.db, clock });
 
   const app = express();

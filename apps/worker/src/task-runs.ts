@@ -27,6 +27,7 @@ export type TaskRunRow = {
   attempts?: number;
   progress?: number | null;
   jobSourceId?: string | null;
+  applicationId?: string | null;
   error?: unknown;
   queuedAt?: Date;
   startedAt?: Date | null;
@@ -215,6 +216,99 @@ export async function finishDiscoverTaskRun(
   });
 }
 
+export type StartTaskRunArgs = {
+  queue: TaskRunQueue;
+  idempotencyKey: string;
+  attemptSeq?: number;
+  bullmqJobId?: string | null;
+  jobSourceId?: string | null;
+  applicationId?: string | null;
+  now?: Date;
+};
+
+/** Genérico (discover/apply). Idempotência: (queue, idempotencyKey, attemptSeq). */
+export async function startTaskRun(db: TaskRunDb, args: StartTaskRunArgs): Promise<TaskRunRow> {
+  const now = args.now ?? new Date();
+  const attemptSeq = args.attemptSeq && args.attemptSeq > 0 ? Math.floor(args.attemptSeq) : 1;
+  const bullmqJobId = args.bullmqJobId ?? args.idempotencyKey;
+  const existing = await db.taskRun.findUnique({
+    where: {
+      queue_idempotencyKey_attemptSeq: {
+        queue: args.queue,
+        idempotencyKey: args.idempotencyKey,
+        attemptSeq,
+      },
+    },
+  });
+  if (existing) {
+    return db.taskRun.update({
+      where: { id: existing.id },
+      data: {
+        status: 'running',
+        startedAt: existing.startedAt ?? now,
+        finishedAt: null,
+        lastHeartbeatAt: now,
+        attempts: (existing.attempts ?? 0) + 1,
+        progress: 0,
+        bullmqJobId,
+        ...(args.jobSourceId ? { jobSourceId: args.jobSourceId } : {}),
+        ...(args.applicationId ? { applicationId: args.applicationId } : {}),
+        error: null,
+      },
+    });
+  }
+  return db.taskRun.create({
+    data: {
+      queue: args.queue,
+      idempotencyKey: args.idempotencyKey,
+      attemptSeq,
+      bullmqJobId,
+      status: 'running',
+      attempts: 1,
+      progress: 0,
+      jobSourceId: args.jobSourceId ?? null,
+      applicationId: args.applicationId ?? null,
+      queuedAt: now,
+      startedAt: now,
+      finishedAt: null,
+      lastHeartbeatAt: now,
+      error: null,
+    },
+  });
+}
+
+export async function heartbeatTaskRun(
+  db: TaskRunDb,
+  args: { taskRunId: string; now?: Date; progress?: number | null },
+): Promise<void> {
+  const now = args.now ?? new Date();
+  const data: Record<string, unknown> = { lastHeartbeatAt: now };
+  if (args.progress !== undefined) data.progress = args.progress;
+  await db.taskRun.update({ where: { id: args.taskRunId }, data });
+}
+
+export async function finishTaskRun(
+  db: TaskRunDb,
+  args: {
+    taskRunId: string;
+    status: Extract<TaskRunStatus, 'succeeded' | 'failed' | 'paused' | 'cancelled'>;
+    error?: TaskRunError | null;
+    now?: Date;
+    progress?: number | null;
+  },
+): Promise<void> {
+  const now = args.now ?? new Date();
+  await db.taskRun.update({
+    where: { id: args.taskRunId },
+    data: {
+      status: args.status,
+      finishedAt: now,
+      lastHeartbeatAt: now,
+      error: args.error ?? null,
+      ...(args.progress !== undefined ? { progress: args.progress } : {}),
+    },
+  });
+}
 export function toTaskRunError(err: unknown): TaskRunError {
   if (err && typeof err === 'object') {
     const anyErr = err as {

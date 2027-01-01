@@ -6,10 +6,42 @@ async function main(): Promise<void> {
   const env = readApiEnv(process.env);
   const db = createDbClient({ databaseUrl: env.databaseUrl });
 
+  let enqueueApply:
+    ((args: { applicationId: string }) => Promise<{ jobId: string; queue: string }>) | undefined;
+  let redisConn: { quit: () => Promise<unknown>; disconnect: () => void } | undefined;
+  let applyQueue:
+    | {
+        add: (
+          name: string,
+          data: unknown,
+          opts: unknown,
+        ) => Promise<{ id?: string | number | null }>;
+        close: () => Promise<void>;
+      }
+    | undefined;
+  const redisUrl = (process.env['REDIS_URL'] ?? '').trim();
+  if (redisUrl) {
+    const { Queue } = await import('bullmq');
+    const { Redis } = await import('ioredis');
+    const connection = new Redis(redisUrl, { maxRetriesPerRequest: null, enableReadyCheck: false });
+    redisConn = connection as any;
+    const q = new Queue('apply', {
+      connection: connection as any,
+      defaultJobOptions: { attempts: 1 },
+    });
+    applyQueue = q as any;
+    enqueueApply = async ({ applicationId }) => {
+      const jobId = `apply:${applicationId}`;
+      await q.add('apply.run', { applicationId }, { jobId, attempts: 1 });
+      return { jobId, queue: 'apply' };
+    };
+  }
+
   const app = createApp({
     db,
     authToken: env.apiToken,
     storageDir: env.storageDir,
+    enqueueApply,
   });
 
   const server = app.listen(env.apiPort, env.apiHost, () => {
@@ -23,6 +55,15 @@ async function main(): Promise<void> {
       eventsHub.closeAll();
     }
     await new Promise<void>((resolve) => server.close(() => resolve()));
+    if (applyQueue) await applyQueue.close().catch(() => undefined);
+    if (redisConn)
+      await redisConn.quit().catch(() => {
+        try {
+          redisConn?.disconnect();
+        } catch {
+          // ignore
+        }
+      });
     await db.$disconnect().catch(() => undefined);
     process.exit(0);
   };
