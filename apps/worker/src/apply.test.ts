@@ -143,4 +143,61 @@ describe('createApplyHandler', () => {
     expect(res.status).toBe('paused');
     expect(adapter.stop).toHaveBeenCalled();
   });
+
+  it('skips without starting adapter when transition to in_progress is invalid', async () => {
+    const db = makeDb();
+    db.application.findUnique = vi.fn(async () => ({
+      id: 'app-1',
+      profileId: 'p1',
+      status: 'draft', // draft -> in_progress inválido
+      job: {
+        id: 'job-1',
+        platform: 'test-local',
+        urlCanonical: 'file:///tmp/form.html',
+        title: 'Dev',
+        company: 'ACME',
+        externalId: 'ext-1',
+      },
+      tailoredResume: { docxPath: 'resumes/tailored/r1.docx', planHash: 'h1', format: 'docx' },
+    }));
+    const adapter = baseAdapter();
+    const handler = createApplyHandler({
+      db,
+      logger: logger(),
+      resolveAdapter: () => adapter as any,
+      storageDir: '/tmp/opencode/storage',
+    });
+    const res = await handler({ applicationId: 'app-1' });
+    expect(res.status).toBe('skipped');
+    expect(res.reason).toContain('Transição inválida');
+    expect(adapter.start).not.toHaveBeenCalled();
+  });
+
+  it('skips terminal applications', async () => {
+    const db = makeDb();
+    db.application.findUnique = vi.fn(async () => ({
+      id: 'app-1',
+      profileId: 'p1',
+      status: 'submitted',
+      job: {
+        id: 'job-1',
+        platform: 'test-local',
+        urlCanonical: 'file:///tmp/form.html',
+        title: 'Dev',
+        company: 'ACME',
+        externalId: 'ext-1',
+      },
+      tailoredResume: { docxPath: 'resumes/tailored/r1.docx', planHash: 'h1', format: 'docx' },
+    }));
+    const adapter = baseAdapter();
+    const handler = createApplyHandler({
+      db,
+      logger: logger(),
+      resolveAdapter: () => adapter as any,
+      storageDir: '/tmp/opencode/storage',
+    });
+    const res = await handler({ applicationId: 'app-1' });
+    expect(res.status).toBe('skipped');
+    expect(adapter.start).not.toHaveBeenCalled();
+  });
 });

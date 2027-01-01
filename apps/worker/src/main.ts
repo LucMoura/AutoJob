@@ -244,21 +244,30 @@ async function main(): Promise<void> {
             ? 'succeeded'
             : result.status === 'failed'
               ? 'failed'
-              : 'paused';
+              : result.status === 'skipped' && (result.reason ?? '').includes('Transição inválida')
+                ? 'failed'
+                : 'paused';
+        const taskRunError =
+          status === 'failed'
+            ? {
+                code:
+                  result.status === 'skipped' ? 'APPLY_SKIPPED_INVALID_TRANSITION' : 'APPLY_FAILED',
+                message: result.reason ?? 'Apply failed',
+                retryable: false,
+              }
+            : result.status === 'skipped'
+              ? {
+                  code: 'APPLY_SKIPPED',
+                  message: result.reason ?? 'Apply skipped',
+                  retryable: false,
+                }
+              : undefined;
         await finishTaskRun(db, {
           taskRunId: taskRun.id,
           status,
           progress: 100,
           now: new Date(),
-          ...(status === 'failed'
-            ? {
-                error: {
-                  code: 'APPLY_FAILED',
-                  message: result.reason ?? 'Apply failed',
-                  retryable: false,
-                },
-              }
-            : {}),
+          ...(taskRunError ? { error: taskRunError } : {}),
         });
         return result;
       } catch (err) {
