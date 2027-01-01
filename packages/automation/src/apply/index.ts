@@ -29,3 +29,6 @@ export type { CreateTestLocalApplyAdapterOptions, TestLocalFixture } from './ada
 
 export { createGenericAssistedApplyAdapter, ASSISTED_MANUAL_REQUIRED, AssistedManualActionRequiredError } from './adapters/generic-assisted.js';
 export type { CreateGenericAssistedApplyAdapterOptions } from './adapters/generic-assisted.js';
+
+export { createGupyAssistedApplyAdapter } from './adapters/gupy-assisted.js';
+export type { CreateGupyAssistedApplyAdapterOptions } from './adapters/gupy-assisted.js';

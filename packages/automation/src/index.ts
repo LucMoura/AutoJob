@@ -80,6 +80,7 @@ export {
   createGenericAssistedApplyAdapter,
   ASSISTED_MANUAL_REQUIRED,
   AssistedManualActionRequiredError,
+  createGupyAssistedApplyAdapter,
 } from './apply/index.js';
 
-export type { CreateTestLocalApplyAdapterOptions, TestLocalFixture, CreateGenericAssistedApplyAdapterOptions } from './apply/index.js';
+export type { CreateTestLocalApplyAdapterOptions, TestLocalFixture, CreateGenericAssistedApplyAdapterOptions, CreateGupyAssistedApplyAdapterOptions } from './apply/index.js';
