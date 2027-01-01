@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { ApplicationDto } from '@autojob/shared';
-import { confirmApplication, failApplication, hasApiToken, listApplications } from '../api/client';
+import {
+  approveApplication,
+  confirmApplication,
+  failApplication,
+  hasApiToken,
+  listApplications,
+} from '../api/client';
 import { formatApiError } from '../api/errors';
 import { Banner, Card, Loading, PageTitle, formatDate } from '../components/Ui';
 
@@ -49,6 +55,10 @@ function canConfirm(status: string): boolean {
 
 function canFail(status: string): boolean {
   return !['submitted', 'failed', 'cancelled'].includes(status);
+}
+
+function canApprove(status: string): boolean {
+  return status === 'pending_approval';
 }
 
 export function ApplicationsPage() {
@@ -107,6 +117,19 @@ export function ApplicationsPage() {
       const updated = await failApplication(app.id, {
         reason: 'Falha informada manualmente no dashboard',
       });
+      setItems((prev) => prev.map((it) => (it.id === app.id ? updated : it)));
+    } catch (err) {
+      setActionError(formatApiError(err));
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const onApprove = async (app: ApplicationDto) => {
+    setActionError(null);
+    setActionId(app.id);
+    try {
+      const updated = await approveApplication(app.id);
       setItems((prev) => prev.map((it) => (it.id === app.id ? updated : it)));
     } catch (err) {
       setActionError(formatApiError(err));
@@ -258,6 +281,17 @@ export function ApplicationsPage() {
                     </td>
                     <td className="py-2">
                       <div className="flex flex-wrap gap-2">
+                        {canApprove(app.status) && (
+                          <button
+                            type="button"
+                            onClick={() => void onApprove(app)}
+                            disabled={busy}
+                            className="rounded-md border border-blue-300 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-800 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+                            aria-label={`Aprovar candidatura ${app.id}`}
+                          >
+                            Aprovar
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => void onConfirm(app)}

@@ -370,6 +370,14 @@ export function failApplication(id: string, body: { reason?: string } = {}, sign
   );
 }
 
+export function approveApplication(id: string, signal?: AbortSignal) {
+  return apiFetch<ApplicationDto>(
+    `/api/v1/applications/${encodeURIComponent(id)}/approve`,
+    { method: 'POST' },
+    { signal },
+  );
+}
+
 export function listPlatformSessions(signal?: AbortSignal) {
   return apiFetch<PlatformSessionApiItem[]>(
     '/api/v1/platform-sessions',
