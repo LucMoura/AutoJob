@@ -378,6 +378,14 @@ export function approveApplication(id: string, signal?: AbortSignal) {
   );
 }
 
+export function runApplication(id: string, signal?: AbortSignal) {
+  return apiFetch<{ applicationId: string; queued: boolean; queue: string; jobId: string }>(
+    `/api/v1/applications/${encodeURIComponent(id)}/run`,
+    { method: 'POST' },
+    { signal },
+  );
+}
+
 export function listPlatformSessions(signal?: AbortSignal) {
   return apiFetch<PlatformSessionApiItem[]>(
     '/api/v1/platform-sessions',

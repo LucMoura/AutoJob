@@ -6,6 +6,7 @@ import {
   failApplication,
   hasApiToken,
   listApplications,
+  runApplication,
 } from '../api/client';
 import { formatApiError } from '../api/errors';
 import { Banner, Card, Loading, PageTitle, formatDate } from '../components/Ui';
@@ -59,6 +60,10 @@ function canFail(status: string): boolean {
 
 function canApprove(status: string): boolean {
   return status === 'pending_approval';
+}
+
+function canRun(status: string): boolean {
+  return status === 'approved' || status === 'paused';
 }
 
 export function ApplicationsPage() {
@@ -131,6 +136,20 @@ export function ApplicationsPage() {
     try {
       const updated = await approveApplication(app.id);
       setItems((prev) => prev.map((it) => (it.id === app.id ? updated : it)));
+    } catch (err) {
+      setActionError(formatApiError(err));
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const onRun = async (app: ApplicationDto) => {
+    setActionError(null);
+    setActionId(app.id);
+    try {
+      await runApplication(app.id);
+      // status muda quando worker processar; recarrega lista
+      await load(meta.page);
     } catch (err) {
       setActionError(formatApiError(err));
     } finally {
@@ -290,6 +309,18 @@ export function ApplicationsPage() {
                             aria-label={`Aprovar candidatura ${app.id}`}
                           >
                             Aprovar
+                          </button>
+                        )}
+                        {canRun(app.status) && (
+                          <button
+                            type="button"
+                            onClick={() => void onRun(app)}
+                            disabled={busy}
+                            className="rounded-md border border-violet-300 bg-violet-50 px-2 py-1 text-xs font-medium text-violet-800 hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-50"
+                            aria-label={`Executar candidatura ${app.id}`}
+                            title="Enfileirar execução (assistida)"
+                          >
+                            Executar
                           </button>
                         )}
                         <button
