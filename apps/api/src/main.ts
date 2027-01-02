@@ -31,7 +31,7 @@ async function main(): Promise<void> {
     });
     applyQueue = q as any;
     enqueueApply = async ({ applicationId }) => {
-      const jobId = `apply:${applicationId}`;
+      const jobId = `apply-${applicationId}`; // BullMQ: ':' não permitido em custom jobId
       await q.add('apply.run', { applicationId }, { jobId, attempts: 1 });
       return { jobId, queue: 'apply' };
     };

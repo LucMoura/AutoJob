@@ -529,7 +529,7 @@ describe('Applications API (T-0054)', () => {
     const { app, fake } = await makeApp({
       enqueueApply: async ({ applicationId }) => {
         calls.push(applicationId);
-        return { jobId: `apply:${applicationId}`, queue: 'apply' };
+        return { jobId: `apply-${applicationId}`, queue: 'apply' };
       },
     });
     const { job, tailored } = seedBase(fake);
@@ -551,7 +551,7 @@ describe('Applications API (T-0054)', () => {
       applicationId: id,
       queued: true,
       queue: 'apply',
-      jobId: `apply:${id}`,
+      jobId: `apply-${id}`,
     });
     expect(calls).toEqual([id]);
   });
@@ -561,7 +561,7 @@ describe('Applications API (T-0054)', () => {
     const { app, fake } = await makeApp({
       enqueueApply: async ({ applicationId }) => {
         calls.push(applicationId);
-        return { jobId: `apply:${applicationId}`, queue: 'apply' };
+        return { jobId: `apply-${applicationId}`, queue: 'apply' };
       },
     });
     const { job, tailored } = seedBase(fake);

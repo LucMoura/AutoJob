@@ -25,7 +25,8 @@ export const APPLY_WORKER_OPTIONS = {
 } as const;
 
 export function buildApplyJobId(applicationId: string): string {
-  return `apply:${applicationId}`;
+  // BullMQ não permite ':' em custom jobId
+  return `apply-${applicationId}`;
 }
 
 export const DISCOVER_DEFAULT_JOB_OPTIONS = {
