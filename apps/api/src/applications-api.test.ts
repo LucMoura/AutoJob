@@ -556,6 +556,32 @@ describe('Applications API (T-0054)', () => {
     expect(calls).toEqual([id]);
   });
 
+  it('POST /applications/:id/run permite estado paused (retomada)', async () => {
+    const calls: any[] = [];
+    const { app, fake } = await makeApp({
+      enqueueApply: async ({ applicationId }) => {
+        calls.push(applicationId);
+        return { jobId: `apply-${applicationId}`, queue: 'apply' };
+      },
+    });
+    const { job, tailored } = seedBase(fake);
+    const created = await request(app)
+      .post('/api/v1/applications')
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .send({ jobId: job.id, tailoredResumeId: tailored.id, mode: 'manual' });
+    const id = created.body.data.id;
+    const row = fake.applications.find((a: any) => a.id === id);
+    row.status = 'paused';
+
+    const res = await request(app)
+      .post(`/api/v1/applications/${id}/run`)
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .send();
+
+    expect(res.status).toBe(202);
+    expect(calls).toEqual([id]);
+  });
+
   it('POST /applications/:id/approve aprova pending_approval e permite run', async () => {
     const calls: any[] = [];
     const { app, fake } = await makeApp({
