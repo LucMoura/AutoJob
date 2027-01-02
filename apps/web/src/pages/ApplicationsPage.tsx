@@ -73,6 +73,7 @@ export function ApplicationsPage() {
   const [meta, setMeta] = useState({ page: 1, pageSize: 20, total: 0 });
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [actionId, setActionId] = useState<string | null>(null);
 
   const load = async (page = 1) => {
@@ -99,6 +100,7 @@ export function ApplicationsPage() {
 
   const onConfirm = async (app: ApplicationDto) => {
     setActionError(null);
+    setActionNotice(null);
     setActionId(app.id);
     try {
       const updated = await confirmApplication(app.id, {
@@ -117,6 +119,7 @@ export function ApplicationsPage() {
 
   const onFail = async (app: ApplicationDto) => {
     setActionError(null);
+    setActionNotice(null);
     setActionId(app.id);
     try {
       const updated = await failApplication(app.id, {
@@ -132,6 +135,7 @@ export function ApplicationsPage() {
 
   const onApprove = async (app: ApplicationDto) => {
     setActionError(null);
+    setActionNotice(null);
     setActionId(app.id);
     try {
       const updated = await approveApplication(app.id);
@@ -145,10 +149,13 @@ export function ApplicationsPage() {
 
   const onRun = async (app: ApplicationDto) => {
     setActionError(null);
+    setActionNotice(null);
     setActionId(app.id);
     try {
-      await runApplication(app.id);
-      // status muda quando worker processar; recarrega lista
+      const res = await runApplication(app.id);
+      setActionNotice(
+        `Execução enfileirada (${res.queue}: ${res.jobId}). Atualize em instantes para ver o status.`,
+      );
       await load(meta.page);
     } catch (err) {
       setActionError(formatApiError(err));
